@@ -1,0 +1,12 @@
+[importlinter]
+root_package = apps
+
+[importlinter:contract:clean-architecture]
+name = Clean Architecture layers (api -> application -> domain -> persistence -> infrastructure)
+type = layers
+layers =
+    apps.api
+    apps.application
+    apps.domain
+    apps.persistence
+    apps.infrastructure

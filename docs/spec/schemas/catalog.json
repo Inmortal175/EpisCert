@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemas": {
+    "data_snapshot": "data_snapshot.schema.json",
+    "row_data": "row_data.schema.json",
+    "placement_box": "placement_box.schema.json",
+    "paragraph_format": "paragraph_format.schema.json",
+    "problem": "problem.schema.json"
+  }
+}

@@ -1,0 +1,1156 @@
+openapi: 3.1.0
+
+info:
+  title: Certificate Generation API
+  version: 1.0.0
+  description: |
+    API del Sistema de Generación de Certificados.
+    
+    **Convenciones**:
+    - Errores en formato RFC 7807 (`application/problem+json`).
+    - IDs son UUID v4.
+    - Fechas en ISO 8601 UTC.
+    - Los endpoints públicos (`/api/v1/public/*`) no requieren autenticación.
+    - Los endpoints de administración requieren `Bearer JWT`.
+
+servers:
+  - url: https://api.example.com/api/v1
+    description: Producción
+  - url: http://localhost:8000/api/v1
+    description: Desarrollo local
+
+tags:
+  - name: auth
+    description: Autenticación de administrador
+  - name: certificate-types
+    description: Gestión de tipos de certificado
+  - name: field-definitions
+    description: Definiciones de campos por tipo
+  - name: enrollments
+    description: Promociones y cargas de Excel
+  - name: templates
+    description: Plantillas y versiones
+  - name: issuance
+    description: Emisión de certificados
+  - name: certificates
+    description: Certificados emitidos
+  - name: verification
+    description: Verificación pública (DNI / QR)
+  - name: audit
+    description: Auditoría
+
+# ============================================================
+# SEGURIDAD
+# ============================================================
+security:
+  - BearerAuth: []
+
+paths:
+
+  # ============================================================
+  # AUTH
+  # ============================================================
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Login del administrador
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        "200":
+          description: Token JWT emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access, refresh]
+                properties:
+                  access: { type: string }
+                  refresh: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Renovar access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh]
+              properties:
+                refresh: { type: string }
+      responses:
+        "200":
+          description: Nuevo access token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  # ============================================================
+  # CERTIFICATE TYPES
+  # ============================================================
+  /certificate-types:
+    get:
+      tags: [certificate-types]
+      summary: Listar tipos de certificado
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: active
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateTypeList"
+    post:
+      tags: [certificate-types]
+      summary: Crear tipo de certificado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateTypeWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateTypeRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /certificate-types/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [certificate-types]
+      summary: Obtener tipo de certificado
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateTypeRead"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [certificate-types]
+      summary: Actualizar tipo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateTypeWrite"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateTypeRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+    delete:
+      tags: [certificate-types]
+      summary: Desactivar tipo (no elimina si tiene emisiones)
+      responses:
+        "204": { description: Desactivado }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ============================================================
+  # FIELD DEFINITIONS
+  # ============================================================
+  /certificate-types/{id}/fields:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [field-definitions]
+      summary: Listar campos de un tipo
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FieldDefinitionRead" }
+    post:
+      tags: [field-definitions]
+      summary: Crear campo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FieldDefinitionWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FieldDefinitionRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ============================================================
+  # ENROLLMENTS (PROMOCIONES)
+  # ============================================================
+  /enrollments:
+    get:
+      tags: [enrollments]
+      summary: Listar promociones
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: certificate_type_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/EnrollmentStatus" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentList"
+    post:
+      tags: [enrollments]
+      summary: Crear promoción
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrollmentWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentRead"
+
+  /enrollments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [enrollments]
+      summary: Obtener promoción
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentRead"
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /enrollments/{id}/upload:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [enrollments]
+      summary: Subir Excel de participantes
+      description: |
+        Procesa un archivo Excel y crea Person + PersonEnrollment.
+        Idempotente por SHA-256 del archivo.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, mapping]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                mapping:
+                  type: string
+                  description: JSON serializado con mapeo columna → FieldDefinition.key
+                  example: '{"A":"dni","B":"nombre","C":"nota"}'
+      responses:
+        "202":
+          description: Procesado (o ya procesado)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestionReport"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: El Enrollment no está en estado draft
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /enrollments/{id}/mark-ready:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [enrollments]
+      summary: Marcar promoción como lista para emitir
+      responses:
+        "200":
+          description: Estado actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnrollmentRead"
+        "409":
+          description: |
+            Guards fallan (sin plantilla publicada o sin PersonEnrollment pending)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /enrollments/{id}/person-enrollments:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [enrollments]
+      summary: Listar inscripciones de una promoción
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/PersonEnrollmentStatus" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonEnrollmentList"
+
+  # ============================================================
+  # TEMPLATES
+  # ============================================================
+  /templates:
+    get:
+      tags: [templates]
+      summary: Listar plantillas
+      parameters:
+        - name: certificate_type_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TemplateRead" }
+    post:
+      tags: [templates]
+      summary: Crear plantilla
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TemplateWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateRead"
+
+  /templates/{id}/versions:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [templates]
+      summary: Listar versiones de una plantilla
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TemplateVersionRead" }
+    post:
+      tags: [templates]
+      summary: Crear nueva versión (draft)
+      description: |
+        Si existe una versión publicada, se clona. Si no, se crea v1.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [pdf]
+              properties:
+                pdf:
+                  type: string
+                  format: binary
+                pdf_presigned:
+                  type: boolean
+                  default: false
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateVersionRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /template-versions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [templates]
+      summary: Obtener versión de plantilla
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateVersionRead"
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [templates]
+      summary: Eliminar versión draft
+      responses:
+        "204": { description: Eliminado }
+        "409":
+          description: No se puede eliminar una versión publicada
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /template-versions/{id}/placements:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [templates]
+      summary: Listar placements (fields + images) de una versión
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlacementBundle"
+    post:
+      tags: [templates]
+      summary: Crear placement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/FieldPlacementWrite"
+                - $ref: "#/components/schemas/ImagePlacementWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/FieldPlacementRead"
+                  - $ref: "#/components/schemas/ImagePlacementRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: La versión está publicada (INV-01)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /template-versions/{id}/publish:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [templates]
+      summary: Publicar versión (INV-01)
+      responses:
+        "200":
+          description: Publicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateVersionRead"
+        "409":
+          description: Ya publicada o sin placements
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /template-versions/{id}/preview:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [templates]
+      summary: Previsualizar con datos de prueba
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sample_data:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: PDF de preview
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+
+  # ============================================================
+  # ISSUANCE
+  # ============================================================
+  /enrollments/{id}/issue:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [issuance]
+      summary: Emitir certificados por lote
+      description: |
+        Idempotente por PersonEnrollment (INV-06).
+        Los errores por fila se aíslan (no abortan el lote).
+      responses:
+        "200":
+          description: Emisión completada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchResult"
+        "409":
+          description: Guards fallan
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  # ============================================================
+  # CERTIFICATES
+  # ============================================================
+  /certificates/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [certificates]
+      summary: Obtener certificado
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateRead"
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /certificates/{id}/download:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [certificates]
+      summary: Descargar PDF
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /certificates/{id}/revoke:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [certificates]
+      summary: Revocar certificado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        "200":
+          description: Revocado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateRevocationRead"
+        "409":
+          description: Ya revocado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  # ============================================================
+  # VERIFICATION (PÚBLICO)
+  # ============================================================
+  /public/verify:
+    get:
+      tags: [verification]
+      summary: Verificar certificados por DNI
+      security: []
+      parameters:
+        - name: dni
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{6,15}$"
+      responses:
+        "200":
+          description: Lista de certificados (posiblemente vacía)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationByDniResult"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /public/verify/{token}:
+    get:
+      tags: [verification]
+      summary: Verificar certificado por token QR
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 40
+            maxLength: 64
+      responses:
+        "200":
+          description: Certificado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationByTokenResult"
+        "404":
+          description: Token no encontrado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "410":
+          description: Token expirado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  # ============================================================
+  # AUDIT
+  # ============================================================
+  /audit-logs:
+    get:
+      tags: [audit]
+      summary: Listar auditoría
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: entity_type
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogList"
+
+# ============================================================
+# COMPONENTS
+# ============================================================
+components:
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    BadRequest:
+      description: Request inválido
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: No autenticado
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Sin permisos
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: No encontrado
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: Conflicto con el estado actual
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Rate limit excedido
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Segundos hasta poder reintentar
+        X-RateLimit-Limit:
+          schema: { type: integer }
+        X-RateLimit-Remaining:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+
+    # ---------------- Problem (RFC 7807) ----------------
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://docs.example/errors/enrollment-not-ready"
+        title: { type: string, example: "Enrollment not ready" }
+        status: { type: integer, example: 409 }
+        detail:
+          type: string
+          example: "El Enrollment debe estar en estado 'ready' para emitir."
+        instance: { type: string, format: uri }
+        code:
+          type: string
+          description: Código estable de dominio
+          example: "enrollment_not_ready"
+        errors:
+          type: array
+          description: Errores de validación de campo
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }
+        trace_id:
+          type: string
+          description: ID de traza para correlación
+
+    # ---------------- Paginación ----------------
+    PaginationMeta:
+      type: object
+      properties:
+        count: { type: integer }
+        page: { type: integer }
+        page_size: { type: integer }
+        total_pages: { type: integer }
+        next: { type: string, nullable: true }
+        previous: { type: string, nullable: true }
+
+    # ---------------- CertificateType ----------------
+    CertificateTypeWrite:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 50 }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, maxLength: 2000 }
+        active: { type: boolean, default: true }
+
+    CertificateTypeRead:
+      allOf:
+        - $ref: "#/components/schemas/CertificateTypeWrite"
+        - type: object
+          required: [id, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: string, format: date-time }
+
+    CertificateTypeList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/CertificateTypeRead" }
+
+    # ---------------- FieldDefinition ----------------
+    FieldSource:
+      type: string
+      enum: [person, enrollment, system, literal]
+
+    FieldDataType:
+      type: string
+      enum: [text, number, date, bool]
+
+    FieldDefinitionWrite:
+      type: object
+      required: [key, label, source, data_type]
+      properties:
+        key: { type: string, pattern: "^[a-z_][a-z0-9_]*$", maxLength: 50 }
+        label: { type: string, maxLength: 100 }
+        source: { $ref: "#/components/schemas/FieldSource" }
+        source_path:
+          type: string
+          maxLength: 255
+          description: |
+            Si source=person: ruta en el modelo Person (ej. "full_name").
+            Si source=enrollment: clave en row_data (ej. "nota").
+            Si source=system: nombre del campo de sistema (ej. "issue_date").
+            Si source=literal: valor literal fijo.
+        data_type: { $ref: "#/components/schemas/FieldDataType" }
+        required: { type: boolean, default: false }
+
+    FieldDefinitionRead:
+      allOf:
+        - $ref: "#/components/schemas/FieldDefinitionWrite"
+        - type: object
+          required: [id, certificate_type_id]
+          properties:
+            id: { type: string, format: uuid }
+            certificate_type_id: { type: string, format: uuid }
+
+    # ---------------- Enrollment ----------------
+    EnrollmentStatus:
+      type: string
+      enum: [draft, ready, issuing, issued, archived]
+
+    EnrollmentWrite:
+      type: object
+      required: [certificate_type_id, name]
+      properties:
+        certificate_type_id: { type: string, format: uuid }
+        name: { type: string, maxLength: 255 }
+        issue_date: { type: string, format: date, nullable: true }
+
+    EnrollmentRead:
+      allOf:
+        - $ref: "#/components/schemas/EnrollmentWrite"
+        - type: object
+          required: [id, status, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            status: { $ref: "#/components/schemas/EnrollmentStatus" }
+            created_at: { type: string, format: date-time }
+            counts:
+              type: object
+              properties:
+                total: { type: integer }
+                pending: { type: integer }
+                issued: { type: integer }
+                error: { type: integer }
+                skipped: { type: integer }
+
+    EnrollmentList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/EnrollmentRead" }
+
+    # ---------------- PersonEnrollment ----------------
+    PersonEnrollmentStatus:
+      type: string
+      enum: [pending, issued, error, skipped]
+
+    PersonEnrollmentRead:
+      type: object
+      required: [id, person_id, status]
+      properties:
+        id: { type: string, format: uuid }
+        person_id: { type: string, format: uuid }
+        source_row: { type: integer }
+        status: { $ref: "#/components/schemas/PersonEnrollmentStatus" }
+        error_message: { type: string, nullable: true }
+        # NOTA: NO se expone el DNI ni row_data completo por privacidad.
+
+    PersonEnrollmentList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/PersonEnrollmentRead" }
+
+    # ---------------- IngestionReport ----------------
+    IngestionReport:
+      type: object
+      required: [batch_id, total_rows, ok_rows, error_rows]
+      properties:
+        batch_id: { type: string, format: uuid }
+        total_rows: { type: integer }
+        ok_rows: { type: integer }
+        error_rows: { type: integer }
+        errors_csv_url: { type: string, format: uri, nullable: true }
+
+    # ---------------- Template ----------------
+    TemplateWrite:
+      type: object
+      required: [certificate_type_id, name]
+      properties:
+        certificate_type_id: { type: string, format: uuid }
+        name: { type: string, maxLength: 255 }
+        active: { type: boolean, default: true }
+
+    TemplateRead:
+      allOf:
+        - $ref: "#/components/schemas/TemplateWrite"
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+
+    TemplateVersionRead:
+      type: object
+      required: [id, template_id, version, page_count]
+      properties:
+        id: { type: string, format: uuid }
+        template_id: { type: string, format: uuid }
+        version: { type: integer }
+        pdf_uri: { type: string }
+        pdf_sha256: { type: string }
+        page_count: { type: integer }
+        width_pt: { type: number }
+        height_pt: { type: number }
+        pdf_presigned: { type: boolean }
+        published_at: { type: string, format: date-time, nullable: true }
+
+    # ---------------- Placements ----------------
+    PlacementBase:
+      type: object
+      required: [page, x_ratio, y_ratio, w_ratio, h_ratio]
+      properties:
+        page: { type: integer, minimum: 1 }
+        x_ratio: { type: number, minimum: 0, maximum: 1 }
+        y_ratio: { type: number, minimum: 0, maximum: 1 }
+        w_ratio: { type: number, minimum: 0, maximum: 1 }
+        h_ratio: { type: number, minimum: 0, maximum: 1 }
+        z_index: { type: integer, default: 0 }
+
+    ParagraphFormat:
+      type: object
+      properties:
+        align: { type: string, enum: [left, center, right, justify], default: left }
+        valign: { type: string, enum: [top, middle, bottom], default: top }
+        font_family: { type: string, default: "Helvetica" }
+        font_size_pt: { type: number, default: 12 }
+        color_hex: { type: string, pattern: "^#[0-9A-Fa-f]{6}$", default: "#000000" }
+        line_height: { type: number, default: 1.2 }
+        overflow: { type: string, enum: [clip, shrink, wrap], default: shrink }
+        uppercase: { type: boolean, default: false }
+        prefix: { type: string, maxLength: 50 }
+        suffix: { type: string, maxLength: 50 }
+        date_format: { type: string, default: "dd/MM/yyyy" }
+
+    FieldPlacementWrite:
+      allOf:
+        - $ref: "#/components/schemas/PlacementBase"
+        - type: object
+          required: [field_definition_id, kind]
+          properties:
+            kind: { type: string, enum: [field] }
+            field_definition_id: { type: string, format: uuid }
+            paragraph_format: { $ref: "#/components/schemas/ParagraphFormat" }
+
+    FieldPlacementRead:
+      allOf:
+        - $ref: "#/components/schemas/FieldPlacementWrite"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+
+    ImagePlacementWrite:
+      allOf:
+        - $ref: "#/components/schemas/PlacementBase"
+        - type: object
+          required: [asset_id, kind]
+          properties:
+            kind: { type: string, enum: [image] }
+            asset_id: { type: string, format: uuid }
+            only_if_presigned_false: { type: boolean, default: false }
+
+    ImagePlacementRead:
+      allOf:
+        - $ref: "#/components/schemas/ImagePlacementWrite"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+
+    PlacementBundle:
+      type: object
+      properties:
+        field_placements:
+          type: array
+          items: { $ref: "#/components/schemas/FieldPlacementRead" }
+        image_placements:
+          type: array
+          items: { $ref: "#/components/schemas/ImagePlacementRead" }
+
+    # ---------------- BatchResult ----------------
+    BatchResult:
+      type: object
+      required: [enrollment_id, issued, errors, skipped]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        issued: { type: integer }
+        errors: { type: integer }
+        skipped: { type: integer }
+        error_details:
+          type: array
+          items:
+            type: object
+            properties:
+              person_enrollment_id: { type: string, format: uuid }
+              error_code: { type: string }
+              error_message: { type: string }
+
+    # ---------------- Certificate ----------------
+    CertificateRead:
+      type: object
+      required: [id, certificate_type_id, issued_at, status, token]
+      properties:
+        id: { type: string, format: uuid }
+        certificate_type_id: { type: string, format: uuid }
+        template_version_id: { type: string, format: uuid }
+        issued_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time, nullable: true }
+        status: { type: string, enum: [issued, revoked] }
+        token: { type: string }
+        pdf_sha256: { type: string }
+        # NO se expone data_snapshot completo en este endpoint.
+
+    CertificateRevocationRead:
+      type: object
+      required: [id, certificate_id, reason, revoked_at]
+      properties:
+        id: { type: string, format: uuid }
+        certificate_id: { type: string, format: uuid }
+        reason: { type: string }
+        revoked_at: { type: string, format: date-time }
+        revoked_by: { type: string }
+
+    # ---------------- Verification (público) ----------------
+    VerificationByDniResult:
+      type: object
+      required: [certificates]
+      properties:
+        certificates:
+          type: array
+          items:
+            type: object
+            required: [certificate_type_name, issued_at, status, token]
+            properties:
+              certificate_type_name: { type: string }
+              issued_at: { type: string, format: date-time }
+              status: { type: string, enum: [issued, revoked] }
+              token: { type: string }
+              # NO se exponen dni, full_name, ni row_data.
+
+    VerificationByTokenResult:
+      type: object
+      required: [certificate_type_name, issued_at, status]
+      properties:
+        certificate_type_name: { type: string }
+        issued_at: { type: string, format: date-time }
+        status: { type: string, enum: [issued, revoked] }
+        revoked_at: { type: string, format: date-time, nullable: true }
+        revocation_reason: { type: string, nullable: true }
+        download_url: { type: string, format: uri, nullable: true }
+        # NO se exponen dni, full_name, ni row_data.
+
+    # ---------------- Audit ----------------
+    AuditLogRead:
+      type: object
+      required: [id, action, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        entity_type: { type: string }
+        entity_id: { type: string, format: uuid, nullable: true }
+        action: { type: string }
+        actor: { type: string, nullable: true }
+        metadata: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+
+    AuditLogList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/AuditLogRead" }

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.example/schemas/data_snapshot.schema.json",
+  "title": "DataSnapshot",
+  "description": "Snapshot autodescriptivo guardado en Certificate.data_snapshot (INV-08).",
+  "type": "object",
+  "required": ["template_version_id", "field_keys", "system_fields", "values"],
+  "additionalProperties": false,
+  "properties": {
+    "template_version_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "field_keys": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*$" },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "system_fields": {
+      "type": "object",
+      "required": ["issue_date", "certificate_code"],
+      "properties": {
+        "issue_date": { "type": "string", "format": "date" },
+        "certificate_code": { "type": "string" }
+      }
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null"]
+      }
+    }
+  }
+}

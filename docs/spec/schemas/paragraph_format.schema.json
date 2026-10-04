@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.example/schemas/paragraph_format.schema.json",
+  "title": "ParagraphFormat",
+  "description": "Formato de párrafo tipo Word, aplicado a un FieldPlacement.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "align": { "type": "string", "enum": ["left", "center", "right", "justify"], "default": "left" },
+    "valign": { "type": "string", "enum": ["top", "middle", "bottom"], "default": "top" },
+    "font_family": { "type": "string", "default": "Helvetica" },
+    "font_size_pt": { "type": "number", "minimum": 4, "maximum": 144, "default": 12 },
+    "color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#000000" },
+    "line_height": { "type": "number", "minimum": 0.8, "maximum": 3.0, "default": 1.2 },
+    "overflow": { "type": "string", "enum": ["clip", "shrink", "wrap"], "default": "shrink" },
+    "uppercase": { "type": "boolean", "default": false },
+    "prefix": { "type": "string", "maxLength": 50, "default": "" },
+    "suffix": { "type": "string", "maxLength": 50, "default": "" },
+    "date_format": { "type": "string", "default": "dd/MM/yyyy" }
+  }
+}

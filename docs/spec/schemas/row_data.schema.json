@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.example/schemas/row_data.schema.json",
+  "title": "RowData",
+  "description": "Datos crudos de una fila del Excel, antes de mapear a FieldDefinition.",
+  "type": "object",
+  "additionalProperties": {
+    "type": ["string", "number", "boolean", "null"]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.example/schemas/placement_box.schema.json",
+  "title": "PlacementBox",
+  "description": "Coordenadas relativas (0–1) sobre el lienzo. INV-03.",
+  "type": "object",
+  "required": ["page", "x_ratio", "y_ratio", "w_ratio", "h_ratio"],
+  "additionalProperties": false,
+  "properties": {
+    "page": { "type": "integer", "minimum": 1 },
+    "x_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+    "y_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+    "w_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "h_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "z_index": { "type": "integer", "default": 0 }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "x_ratio": { "type": "number" },
+        "w_ratio": { "type": "number" }
+      },
+      "description": "INV-03: x_ratio + w_ratio <= 1",
+      "$comment": "Validado con expresión: x_ratio + w_ratio <= 1"
+    },
+    {
+      "properties": {
+        "y_ratio": { "type": "number" },
+        "h_ratio": { "type": "number" }
+      },
+      "description": "INV-03: y_ratio + h_ratio <= 1",
+      "$comment": "Validado con expresión: y_ratio + h_ratio <= 1"
+    }
+  ]
+}
