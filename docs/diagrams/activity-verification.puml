@@ -1,0 +1,90 @@
+@startuml Activity_Verification
+!theme plain
+skinparam activity {
+  BackgroundColor #E0F7FA
+  BorderColor #00838F
+  DiamondBackgroundColor #FFF9C4
+  DiamondBorderColor #F9A825
+  FontSize 12
+}
+skinparam swimlane {
+  BorderColor #616161
+  TitleBackgroundColor #EEEEEE
+  TitleFontStyle bold
+}
+
+title Actividad — Verificación pública (UC-08, UC-09)
+
+|Verificador anónimo|
+start
+if (¿Cómo verifica?) then (por DNI)
+  :Ingresa DNI en el buscador;
+
+  |Sistema|
+  :Aplica rate limiting\n(por IP);
+
+  if (¿Excede límite?) then (sí)
+    :429 Too Many Requests; <<#FFCDD2>>
+    stop
+  endif
+
+  :Busca Person por DNI;
+  if (¿Person existe?) then (no)
+    :Retorna lista vacía;
+    :Registra AuditLog\n(action=verify_by_dni, result=not_found);
+    stop
+  else (sí)
+    :Obtiene todos los Certificate\nde esa Person\n(status issued o revoked);
+    :Para cada uno, deriva is_revoked\n(EXISTS CertificateRevocation);
+    :Retorna lista con:\n- certificate_type.name\n- issued_at\n- status (issued/revoked)\n- token (para ver detalle);
+    :Registra AuditLog\n(action=verify_by_dni, result=found, count=N);
+    stop
+  endif
+
+else (por QR)
+  :Escanea QR del certificado;
+
+  |Sistema|
+  :Extrae token de la URL\n{base}/verify/{token};
+
+  if (¿Token con formato válido?) then (no)
+    :400 Bad Request; <<#FFCDD2>>
+    stop
+  endif
+
+  :Busca VerificationToken por token;
+
+  if (¿Token existe?) then (no)
+    :Retorna 'Certificado no encontrado';
+    :Registra AuditLog\n(action=verify_by_qr, result=invalid_token);
+    stop
+  endif
+
+  if (¿Token expirado?) then (sí)
+    :Retorna 'Token expirado'; <<#FFCDD2>>
+    :Registra AuditLog\n(action=verify_by_qr, result=expired);
+    stop
+  endif
+
+  :Incrementa scan_count;
+  :Obtiene Certificate asociado;
+
+  if (¿Certificate revocado?) then (sí)
+    :Retorna vista con estado 'revocado':\n- certificate_type.name\n- issued_at\n- revoked_at\n- revocation.reason; <<#FFCDD2>>
+  else (no)
+    :Retorna vista válida:\n- certificate_type.name\n- issued_at\n- pdf_url (descarga opcional); <<#C7E9C0>>
+  endif
+
+  :Registra AuditLog\n(action=verify_by_qr, result=ok);
+  :Registra acceso en scan_log;
+
+  |Verificador anónimo|
+  :Ve el resultado de la verificación;
+  if (¿Descarga el PDF?) then (sí)
+    :Descarga certificado;
+  else (no)
+  endif
+  stop
+endif
+
+@enduml

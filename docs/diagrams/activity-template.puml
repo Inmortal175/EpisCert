@@ -1,0 +1,91 @@
+@startuml Activity_TemplatePublish
+!theme plain
+skinparam activity {
+  BackgroundColor #E1BEE7
+  BorderColor #6A1B9A
+  DiamondBackgroundColor #FFF9C4
+  DiamondBorderColor #F9A825
+  FontSize 12
+}
+skinparam swimlane {
+  BorderColor #616161
+  TitleBackgroundColor #EEEEEE
+  TitleFontStyle bold
+}
+
+title Actividad — Diseño y publicación de plantilla (UC-03, UC-04)
+
+|Administrador|
+start
+:Selecciona CertificateType;
+if (¿Ya existe Template?) then (no)
+  :Crea Template;
+else (sí)
+  :Selecciona Template existente;
+endif
+
+|Sistema|
+if (¿Hay alguna versión publicada?) then (sí)
+  :Toma la última versión publicada\ncomo base (clon);
+  :Incrementa version_number;
+else (no)
+  :Crea TemplateVersion v1\ndesde cero;
+endif
+
+|Administrador|
+:Sube PDF de la plantilla;
+if (¿El PDF ya está firmado?) then (sí)
+  :Marca pdf_presigned = true;
+else (no)
+  :Marca pdf_presigned = false;
+  :Sube imágenes de firma/sello\ncomo Asset;
+endif
+
+|Sistema|
+:Renderiza preview del PDF\n(pdfjs-dist en el editor);
+:Extrae dimensiones\n(width_pt, height_pt, page_count);
+
+|Administrador|
+repeat
+  :Coloca campos en el canvas\n(FieldPlacement);
+  :Configura formato de párrafo\n(ParagraphFormat);
+  if (¿Plantilla NO pre-firmada?) then (sí)
+    :Coloca firma/sello como\nImagePlacement\n(only_if_presigned_false = true);
+  endif
+  :Coloca logo institucional\nsi aplica (ImagePlacement);
+
+  |Sistema|
+  if (¿Placement fuera de bounds?) then (sí)
+    :Rechaza con error\n(INV-03: x+w <= 1, y+h <= 1); <<#FFCDD2>>
+  else (no)
+    if (¿FIELD_PLACEMENT.coherence OK?) then (no)
+      :Rechaza con error\n(INV-09: field_definition.certificate_type_id == template.certificate_type_id); <<#FFCDD2>>
+    else (sí)
+      :Guarda placement; <<#C7E9C0>>
+    endif
+  endif
+
+  |Administrador|
+repeat while (¿Sigue editando?) is (sí)
+
+:Previsualiza con datos de prueba;
+if (¿Conforme?) then (no)
+  :Vuelve a editar;
+else (sí)
+  |Sistema|
+  :Congela TemplateVersion\n(published_at = now());
+  :Bloquea INSERT/UPDATE/DELETE\nsobre placements (INV-01);
+
+  note right
+    A partir de este punto:
+    - No se puede modificar.
+    - Se puede clonar para nueva versión.
+    - Queda apta para emitir.
+  end note
+
+  :Registra AuditLog;
+endif
+
+stop
+
+@enduml

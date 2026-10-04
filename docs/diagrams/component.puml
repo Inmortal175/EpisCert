@@ -1,0 +1,192 @@
+@startuml Component_Certificados
+!theme plain
+skinparam component {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+  FontSize 11
+}
+skinparam interface {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+}
+skinparam database {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+}
+skinparam node {
+  BackgroundColor #FAFAFA
+  BorderColor #616161
+}
+skinparam cloud {
+  BackgroundColor #F3E5F5
+  BorderColor #6A1B9A
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #9E9E9E
+}
+
+title Diagrama de Componentes — Sistema de Generación de Certificados
+
+actor "Administrador" as Admin
+actor "Verificador\nanónimo" as Verifier
+
+package "Frontend (Next.js)" as FE {
+  component "Admin UI\n(App Router)" as AdminUI {
+    portin "HTTPS"
+  }
+  component "Verificación\npública" as PublicUI {
+    portin "HTTPS"
+  }
+  component "Editor de\nplantillas\n(react-konva + pdfjs)" as EditorUI
+  component "Capa de\ncontratos\n(zod + fetch)" as ApiClient
+
+  AdminUI --> ApiClient
+  PublicUI --> ApiClient
+  EditorUI --> ApiClient
+}
+
+Admin --> AdminUI : navegador
+Verifier --> PublicUI : navegador
+
+package "Backend (Django + DRF)" as BE {
+
+  component "API v1\n(REST)" as ApiV1 {
+    portin "HTTPS /api/v1\n[JWT]"
+    portin "HTTPS /api/public\n[anónimo]"
+  }
+
+  component "Auth\n(JWT simplejwt)" as Auth
+  component "RateLimiter\n(redis + throttling)" as Limiter
+
+  component "ExcelIngestion\nService" as ExcelSvc
+  component "TemplateVersion\nService" as TplSvc
+  component "Placement\nValidator" as Validator
+  component "Issuance\nService" as IssuanceSvc
+  component "Snapshot\nBuilder" as Snapshot
+  component "Verification\nService" as VerifySvc
+  component "Audit\nService" as AuditSvc
+
+  package "Rendering (dominio puro)" as RenderPkg {
+    component "Rendering\nService" as RenderSvc
+    component "RendererRegistry" as Registry
+    component "FieldRenderer\n(Text|Date|Number)" as Renderers
+    component "PdfComposer\n(ReportLab|Overlay)" as Composer
+    component "QrGenerator\n(qrcode + Pillow)" as QrGen
+  }
+
+  package "Repositories" as RepoPkg {
+    component "Person\nRepository" as PersonRepo
+    component "Enrollment\nRepository" as EnrollRepo
+    component "Template\nRepository" as TplRepo
+    component "Certificate\nRepository" as CertRepo
+    component "VerificationToken\nRepository" as TokenRepo
+    component "AuditLog\nRepository" as AuditRepo
+  }
+
+  component "StorageAdapter\n(filesystem | S3)" as Storage
+
+  ApiV1 --> Auth
+  ApiV1 --> Limiter
+  ApiV1 --> ExcelSvc
+  ApiV1 --> TplSvc
+  ApiV1 --> IssuanceSvc
+  ApiV1 --> VerifySvc
+  ApiV1 --> AuditSvc
+
+  ExcelSvc --> PersonRepo
+  ExcelSvc --> EnrollRepo
+  ExcelSvc --> AuditSvc
+
+  TplSvc --> TplRepo
+  TplSvc --> Validator
+  TplSvc --> Storage
+  TplSvc --> AuditSvc
+
+  IssuanceSvc --> Snapshot
+  IssuanceSvc --> RenderSvc
+  IssuanceSvc --> CertRepo
+  IssuanceSvc --> TokenRepo
+  IssuanceSvc --> EnrollRepo
+  IssuanceSvc --> Storage
+  IssuanceSvc --> QrGen
+  IssuanceSvc --> AuditSvc
+
+  Snapshot --> PersonRepo
+  Snapshot --> EnrollRepo
+
+  RenderSvc --> Registry
+  Registry --> Renderers
+  RenderSvc --> Composer
+  RenderSvc --> Storage
+
+  VerifySvc --> CertRepo
+  VerifySvc --> TokenRepo
+  VerifySvc --> AuditSvc
+
+  Validator --> TplRepo
+}
+
+ApiClient --> ApiV1 : HTTPS\nJSON (OpenAPI)
+
+database "PostgreSQL\n(15+)" as PG
+node "Redis\n(cache + rate limit\n+ broker Celery)" as Redis
+cloud "Object Storage\n(S3-compatible | FS)" as S3
+
+PersonRepo --> PG
+EnrollRepo --> PG
+TplRepo --> PG
+CertRepo --> PG
+TokenRepo --> PG
+AuditRepo --> PG
+
+Limiter --> Redis
+Storage --> S3
+
+node "Worker (Celery)" as Worker {
+  component "Issue batch\ntask" as WorkerTask
+}
+
+WorkerTask ..> IssuanceSvc : (importa servicio)
+Worker --> Redis : consume\ncola "issuance"
+Worker --> PG
+
+interface "IngestionReport\n[OpenAPI schema]" as IIngestion
+interface "BatchResult\n[OpenAPI schema]" as IBatch
+interface "CertificateView\n[OpenAPI schema]" as ICertView
+interface "TemplateVersion\n[OpenAPI schema]" as ITplVer
+
+ApiV1 ..> IIngestion : expone
+ApiV1 ..> IBatch : expone
+ApiV1 ..> ICertView : expone
+ApiV1 ..> ITplVer : expone
+
+note right of RenderPkg
+  Rendering NO depende de Django.
+  Recibe (template_version, snapshot,
+  image_placements) y devuelve bytes.
+  Es determinista: mismo input ⇒ mismo sha256.
+  Se puede testear sin BD.
+end note
+
+note right of Storage
+  StorageAdapter implementa una
+  interfaz común. Cambiar filesystem
+  por S3 no toca servicios.
+  (DIP: servicios dependen de la
+  abstracción, no del driver).
+end note
+
+note bottom of Redis
+  Redis cumple 3 roles:
+  - Rate limiting de endpoints públicos
+  - Cache de consultas de verificación
+  - Broker de Celery (fase 2)
+end note
+
+note bottom of Worker
+  Fase 2. En fase 1, la emisión
+  es sincrónica vía API.
+end note
+
+@enduml

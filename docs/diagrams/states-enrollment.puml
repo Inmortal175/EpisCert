@@ -1,0 +1,74 @@
+@startuml State_Enrollment
+!theme plain
+skinparam state {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+}
+
+title Diagrama de estados — Enrollment
+
+[*] --> Draft : crear Enrollment\n(certificate_type, name, issue_date)
+
+state Draft as "draft\n(editable: agregar/quitar personas)" {
+  Draft : entry / permite cargar Excel
+  Draft : entry / permite agregar PersonEnrollment manual
+}
+
+state Ready as "ready\n(listo para emitir)" {
+  Ready : entry / valida que exista\nTemplateVersion publicada
+  Ready : entry / valida que haya\n>= 1 PersonEnrollment pending
+}
+
+state Issuing as "issuing\n(emisión en curso)" {
+  Issuing : entry / marca PersonEnrollment en proceso
+  Issuing : do / emite lote (idempotente)
+}
+
+state Issued as "issued\n(todos emitidos)" {
+  Issued : entry / registra AuditLog
+  Issued : entry / notifica fin de lote (fase 2)
+}
+
+state Archived as "archived\n(histórico)" {
+  Archived : entry / solo lectura
+}
+
+Draft --> Ready : admin marca listo\n[plantilla publicada + personas cargadas]
+Draft --> Archived : descartar promoción\n[sin emisiones previas]
+
+Ready --> Draft : admin reabre\n[sin emisiones previas]
+Ready --> Issuing : iniciar emisión
+Ready --> Archived : descartar promoción\n[sin emisiones previas]
+
+Issuing --> Issued : todas las filas\nterminaron (issued o error)
+Issuing --> Ready : cancelar emisión\n[rollback de PersonEnrollment en vuelo]
+
+Issued --> Archived : archivar\n[después de N días o manual]
+
+note right of Ready
+  Guard para Ready:
+  - Existe TemplateVersion publicada
+    para el CertificateType.
+  - Existe al menos 1 PersonEnrollment
+    en estado pending.
+  Si falla, no se permite transición.
+end note
+
+note right of Issuing
+  Es idempotente: re-ejecutar
+  emisión sobre un PersonEnrollment
+  ya issued no crea otro Certificate.
+end note
+
+note bottom of Archived
+  Terminal. No admite transiciones.
+  Para re-emitir hay que crear
+  un nuevo Enrollment.
+end note
+
+@enduml

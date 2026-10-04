@@ -1,0 +1,135 @@
+@startuml Seq_ExcelIngestion
+!theme plain
+autonumber "<b>[00]"
+skinparam sequence {
+  ArrowColor #1565C0
+  ActorBorderColor #1565C0
+  LifeLineBorderColor #1565C0
+  LifeLineBackgroundColor #E3F2FD
+  ParticipantBorderColor #616161
+  ParticipantBackgroundColor #FAFAFA
+  NoteBackgroundColor #FFF9C4
+  NoteBorderColor #F9A825
+}
+
+title Secuencia — Carga de Excel de participantes (UC-02)
+
+actor "Administrador" as Admin
+participant "API\nDRF" as API
+participant "ExcelIngestion\nService" as Svc
+participant "Person\nRepository" as PersonRepo
+participant "PersonEnrollment\nRepository" as PERepo
+database "PostgreSQL" as DB
+participant "Storage\n(files)" as Storage
+
+Admin -> API : POST /enrollments/{id}/upload\n(multipart: file.xlsx, mapping)
+activate API
+API -> API : Validar auth + rol admin
+API -> API : Validar content-type + tamaño
+
+API -> Svc : ingest(enrollment_id, file, mapping)
+activate Svc
+
+Svc -> Storage : save(file)
+activate Storage
+Storage --> Svc : file_uri, file_sha256
+deactivate Storage
+
+Svc -> DB : SELECT EnrollmentBatch\nWHERE file_sha256 = ?
+activate DB
+DB --> Svc : batch | NULL
+deactivate DB
+
+alt Archivo ya procesado
+  Svc --> API : IngestionReport (del batch previo)
+  note right Svc
+    Idempotencia por SHA-256.
+    No se reprocesa el mismo archivo.
+  end note
+else Archivo nuevo
+  Svc -> DB : INSERT EnrollmentBatch\n(total_rows)
+  activate DB
+  DB --> Svc : batch_id
+  deactivate DB
+
+  Svc -> Svc : parse_xlsx(file)
+  loop Por cada fila
+    Svc -> Svc : row_data = extract(row)
+    Svc -> Svc : validate(row_data, FieldDefinitions)
+
+    alt Fila vacía
+      Svc -> PERepo : skip(row, motivo)
+    else DNI ausente o inválido
+      Svc -> PERepo : create_error_row(row, msg)
+    else DNI válido
+      Svc -> PersonRepo : find_by_dni(dni)
+      activate PersonRepo
+      PersonRepo -> DB : SELECT Person WHERE dni = ?
+      activate DB
+      DB --> PersonRepo : person | NULL
+      deactivate DB
+      PersonRepo --> Svc : person | NULL
+      deactivate PersonRepo
+
+      alt Person no existe
+        Svc -> PersonRepo : create(dni, full_name, email)
+        activate PersonRepo
+        PersonRepo -> DB : INSERT Person
+        activate DB
+        DB --> PersonRepo : person_id
+        deactivate DB
+        PersonRepo --> Svc : person
+        deactivate PersonRepo
+      else Person existe
+        note right Svc
+          Reutiliza Person existente.
+          No se duplica por DNI (INV-05).
+        end note
+      end
+
+      alt Faltan campos required
+        Svc -> PERepo : create_error_row(person, msg)
+      else row_data válido
+        Svc -> PERepo : find(enrollment_id, person_id)
+        activate PERepo
+        PERepo -> DB : SELECT PersonEnrollment\nWHERE (enrollment_id, person_id)
+        activate DB
+        DB --> PERepo : existing | NULL
+        deactivate DB
+        PERepo --> Svc : existing | NULL
+        deactivate PERepo
+
+        alt Ya existe (INV-04)
+          Svc -> Svc : skip (idempotencia)
+        else No existe
+          Svc -> PERepo : create(enrollment_id, person_id,\nrow_data, source_row, batch_id)
+          activate PERepo
+          PERepo -> DB : INSERT PersonEnrollment\n(status=pending)
+          activate DB
+          DB --> PERepo : pe_id
+          deactivate DB
+          PERepo --> Svc : person_enrollment
+          deactivate PERepo
+        end
+      end
+    end
+  end
+
+  Svc -> DB : UPDATE EnrollmentBatch\nSET ok_rows, error_rows
+  activate DB
+  DB --> Svc : OK
+  deactivate DB
+end
+
+Svc -> DB : INSERT AuditLog\n(action=excel_ingested)
+activate DB
+DB --> Svc : OK
+deactivate DB
+
+Svc --> API : IngestionReport
+deactivate Svc
+
+API --> Admin : 202 Accepted\n{ batch_id, ok_rows, error_rows, errors_csv_url }
+deactivate API
+
+@enduml

@@ -1,0 +1,215 @@
+@startuml ER_Certificados_v3
+!theme plain
+hide circle
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 80
+
+entity "PERSON" as person {
+  * id : UUID <<PK>>
+  --
+  * dni : VARCHAR(20) <<UNIQUE>>
+  * full_name : VARCHAR(255)
+    email : VARCHAR(255)
+  * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
+}
+
+entity "CERTIFICATE_TYPE" as ctype {
+  * id : UUID <<PK>>
+  --
+  * code : VARCHAR(50) <<UNIQUE>>
+  * name : VARCHAR(255)
+    description : TEXT
+  * active : BOOLEAN
+}
+
+entity "FIELD_DEFINITION" as fdef {
+  * id : UUID <<PK>>
+  --
+  * certificate_type_id : UUID <<FK>>
+  * key : VARCHAR(50)
+    label : VARCHAR(100)
+  * source : ENUM(person,enrollment,system,literal)
+    source_path : VARCHAR(255)
+  * data_type : ENUM(text,number,date,bool)
+  * required : BOOLEAN
+  --
+  <<UNIQUE(certificate_type_id, key)>>
+}
+
+entity "ENROLLMENT_BATCH" as batch {
+  * id : UUID <<PK>>
+  --
+  * file_uri : VARCHAR(500)
+  * file_sha256 : CHAR(64)
+    total_rows : INT
+    ok_rows : INT
+    error_rows : INT
+  * created_at : TIMESTAMPTZ
+}
+
+entity "ENROLLMENT" as enrollment {
+  * id : UUID <<PK>>
+  --
+  * certificate_type_id : UUID <<FK>>
+  * name : VARCHAR(255)
+    issue_date : DATE
+  * status : ENUM(draft,ready,issuing,issued,archived)
+}
+
+entity "PERSON_ENROLLMENT" as penroll {
+  * id : UUID <<PK>>
+  --
+  * enrollment_id : UUID <<FK>>
+  * person_id : UUID <<FK>>
+    batch_id : UUID <<FK, NULL>>
+    source_row : INT
+    row_data : JSONB
+  * status : ENUM(pending,issued,error,skipped)
+    error_message : TEXT
+  --
+  <<UNIQUE(enrollment_id, person_id)>>
+}
+
+entity "TEMPLATE" as template {
+  * id : UUID <<PK>>
+  --
+  * certificate_type_id : UUID <<FK>>
+  * name : VARCHAR(255)
+  * active : BOOLEAN
+}
+
+entity "TEMPLATE_VERSION" as tversion {
+  * id : UUID <<PK>>
+  --
+  * template_id : UUID <<FK>>
+  * version : INT
+  * pdf_uri : VARCHAR(500)
+  * pdf_sha256 : CHAR(64)
+    page_count : INT
+    width_pt : NUMERIC
+    height_pt : NUMERIC
+  * pdf_presigned : BOOLEAN
+    published_at : TIMESTAMPTZ <<NULL = editable>>
+  --
+  <<UNIQUE(template_id, version)>>
+}
+
+entity "FIELD_PLACEMENT" as fplace {
+  * id : UUID <<PK>>
+  --
+  * template_version_id : UUID <<FK>>
+  * field_definition_id : UUID <<FK>>
+  * page : INT
+  * x_ratio : NUMERIC(6,5)
+  * y_ratio : NUMERIC(6,5)
+  * w_ratio : NUMERIC(6,5)
+  * h_ratio : NUMERIC(6,5)
+    z_index : INT
+  --
+  <<UNIQUE(template_version_id, field_definition_id)>>
+  <<CHECK x_ratio+w_ratio<=1>>
+  <<CHECK y_ratio+h_ratio<=1>>
+}
+
+entity "PARAGRAPH_FORMAT" as pformat {
+  * id : UUID <<PK>>
+  --
+  * field_placement_id : UUID <<FK, UNIQUE>>
+  * align : ENUM(left,center,right,justify)
+  * valign : ENUM(top,middle,bottom)
+  * font_family : VARCHAR(100)
+  * font_size_pt : NUMERIC(5,2)
+    color_hex : CHAR(7)
+    line_height : NUMERIC(4,2)
+  * overflow : ENUM(clip,shrink,wrap)
+    uppercase : BOOLEAN
+    prefix : VARCHAR(50)
+    suffix : VARCHAR(50)
+    date_format : VARCHAR(30)
+}
+
+entity "ASSET" as asset {
+  * id : UUID <<PK>>
+  --
+  * kind : ENUM(signature,seal,logo)
+  * uri : VARCHAR(500)
+  * sha256 : CHAR(64)
+  * mime : VARCHAR(100)
+}
+
+entity "IMAGE_PLACEMENT" as iplace {
+  * id : UUID <<PK>>
+  --
+  * template_version_id : UUID <<FK>>
+  * asset_id : UUID <<FK>>
+  * page : INT
+  * x_ratio : NUMERIC(6,5)
+  * y_ratio : NUMERIC(6,5)
+  * w_ratio : NUMERIC(6,5)
+  * h_ratio : NUMERIC(6,5)
+    z_index : INT
+    only_if_presigned_false : BOOLEAN
+}
+
+entity "CERTIFICATE" as cert {
+  * id : UUID <<PK>>
+  --
+  * person_enrollment_id : UUID <<FK, UNIQUE>>
+  * template_version_id : UUID <<FK>>
+  * data_snapshot : JSONB
+  * pdf_uri : VARCHAR(500)
+  * pdf_sha256 : CHAR(64)
+  * issued_at : TIMESTAMPTZ
+    expires_at : TIMESTAMPTZ
+}
+
+entity "VERIFICATION_TOKEN" as vtoken {
+  * id : UUID <<PK>>
+  --
+  * certificate_id : UUID <<FK, UNIQUE>>
+  * token : VARCHAR(64) <<UNIQUE>>
+  * created_at : TIMESTAMPTZ
+    expires_at : TIMESTAMPTZ
+  * scan_count : INT
+}
+
+entity "CERTIFICATE_REVOCATION" as revoke {
+  * id : UUID <<PK>>
+  --
+  * certificate_id : UUID <<FK, UNIQUE>>
+  * reason : TEXT
+  * revoked_at : TIMESTAMPTZ
+    revoked_by : VARCHAR(100)
+}
+
+entity "AUDIT_LOG" as audit {
+  * id : UUID <<PK>>
+  --
+  * entity_type : VARCHAR(50)
+  * entity_id : UUID
+  * action : VARCHAR(50)
+    metadata : JSONB
+    actor : VARCHAR(100)
+  * created_at : TIMESTAMPTZ
+}
+
+person         ||--o{ penroll    : "tiene"
+ctype          ||--o{ fdef       : "declara"
+ctype          ||--o{ enrollment : "tipifica"
+ctype          ||--o{ template   : "usa"
+batch          ||--o{ penroll    : "origina"
+enrollment     ||--o{ penroll    : "agrupa"
+template       ||--o{ tversion   : "versiona"
+tversion       ||--o{ fplace     : "posiciona"
+fdef           ||--o{ fplace     : "se instancia en"
+fplace         ||--|| pformat    : "formatea"
+tversion       ||--o{ iplace     : "posiciona"
+asset          ||--o{ iplace     : "provee"
+penroll        ||--o| cert       : "genera"
+tversion       ||--o{ cert       : "renderiza"
+cert           ||--|| vtoken     : "expone"
+cert           ||--o| revoke     : "puede revocarse"
+
+@enduml

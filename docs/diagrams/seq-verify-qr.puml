@@ -1,0 +1,118 @@
+@startuml Seq_VerifyQR
+!theme plain
+autonumber "<b>[00]"
+skinparam sequence {
+  ArrowColor #00838F
+  ActorBorderColor #00838F
+  LifeLineBorderColor #00838F
+  LifeLineBackgroundColor #E0F7FA
+  ParticipantBorderColor #616161
+  ParticipantBackgroundColor #FAFAFA
+  NoteBackgroundColor #FFF9C4
+  NoteBorderColor #F9A825
+}
+
+title Secuencia — Verificación por QR (UC-09)
+
+actor "Verificador\nanónimo" as Verifier
+participant "Browser\n(Next.js)" as Browser
+participant "API\npública" as API
+participant "Verification\nService" as Svc
+participant "RateLimiter" as Limiter
+database "PostgreSQL" as DB
+
+Verifier -> Browser : Escanea QR
+activate Browser
+Browser -> Browser : extrae token de URL\n/verify/{token}
+
+Browser -> API : GET /api/public/verify/{token}
+activate API
+
+API -> Limiter : check(ip)
+activate Limiter
+alt Límite excedido
+  Limiter --> API : blocked
+  API --> Browser : 429 Too Many Requests
+else OK
+  Limiter --> API : allowed
+end
+deactivate Limiter
+
+API -> Svc : verify_by_token(token)
+activate Svc
+
+Svc -> Svc : validar formato del token
+alt Formato inválido
+  Svc --> API : InvalidToken
+  API --> Browser : 400 Bad Request
+else Formato OK
+  Svc -> DB : SELECT VerificationToken\nWHERE token = ?
+  activate DB
+  DB --> Svc : vtoken | NULL
+  deactivate DB
+
+  alt Token no existe
+    Svc -> DB : INSERT AuditLog\n(action=verify_by_qr, result=invalid_token)
+    Svc --> API : NotFound
+    API --> Browser : 404 Not Found
+    note right Svc
+      NO se filtra si el token existió
+      alguna vez. Respuesta uniforme.
+    end note
+  else Token existe
+    alt Token expirado
+      Svc -> DB : INSERT AuditLog\n(action=verify_by_qr, result=expired)
+      Svc --> API : Expired
+      API --> Browser : 410 Gone
+    else Token vigente
+      Svc -> DB : UPDATE VerificationToken\nSET scan_count = scan_count + 1
+      activate DB
+      DB --> Svc : OK
+      deactivate DB
+
+      Svc -> DB : SELECT Certificate + Template + CertificateType\nWHERE vtoken.certificate_id = ?
+      activate DB
+      DB --> Svc : cert_data
+      deactivate DB
+
+      Svc -> DB : SELECT is_revoked\nFROM CertificateRevocation\nWHERE certificate_id = :id
+      activate DB
+      DB --> Svc : is_revoked
+      deactivate DB
+
+      alt Revocado
+        Svc -> Svc : build_revoked_view(cert, revocation)
+        Svc -> DB : INSERT AuditLog\n(action=verify_by_qr, result=revoked)
+        note right Svc
+          La respuesta incluye:
+          - certificate_type.name
+          - issued_at
+          - revoked_at
+          - revocation.reason
+          NO incluye DNI.
+        end note
+      else Vigente
+        Svc -> Svc : build_valid_view(cert)
+        Svc -> DB : INSERT AuditLog\n(action=verify_by_qr, result=ok)
+        note right Svc
+          La respuesta incluye:
+          - certificate_type.name
+          - issued_at
+          - download_url (opcional)
+          NO incluye DNI.
+        end note
+      end
+
+      Svc --> API : CertificateView
+      API --> Browser : 200 OK + payload
+    end
+  end
+end
+
+deactivate Svc
+deactivate API
+
+Browser --> Verifier : Muestra vista del certificado
+deactivate Browser
+
+@enduml

@@ -1,0 +1,94 @@
+@startuml Seq_TemplatePublish
+!theme plain
+autonumber "<b>[00]"
+skinparam sequence {
+  ArrowColor #6A1B9A
+  ActorBorderColor #6A1B9A
+  LifeLineBorderColor #6A1B9A
+  LifeLineBackgroundColor #E1BEE7
+  ParticipantBorderColor #616161
+  ParticipantBackgroundColor #FAFAFA
+  NoteBackgroundColor #FFF9C4
+  NoteBorderColor #F9A825
+}
+
+title Secuencia — Publicación de versión de plantilla (UC-04)
+
+actor "Administrador" as Admin
+participant "API\nDRF" as API
+participant "TemplateVersion\nService" as Svc
+participant "Placement\nValidator" as Validator
+participant "Storage" as Storage
+database "PostgreSQL" as DB
+
+Admin -> API : POST /templates/{id}/versions/{v}/publish
+activate API
+API -> API : Validar auth + rol admin
+
+API -> Svc : publish(template_version_id)
+activate Svc
+
+Svc -> DB : SELECT TemplateVersion\nFOR UPDATE
+activate DB
+DB --> Svc : tv
+deactivate DB
+
+alt tv.published_at IS NOT NULL
+  Svc --> API : DomainError("Version already published")
+  note right Svc
+    INV-01: publicada ⇒ inmutable.
+    Idempotencia devuelve error explícito,
+    no re-publica silenciosamente.
+  end note
+else Versión en draft
+  Svc -> DB : SELECT FieldPlacement + ImagePlacement\nWHERE template_version_id = ?
+  activate DB
+  DB --> Svc : placements
+  deactivate DB
+
+  Svc -> Validator : validate_all(placements, tv)
+  activate Validator
+  Validator -> Validator : check ratios (INV-03)\n0<=x, y, x+w<=1, y+h<=1
+  Validator -> Validator : check page bounds
+  Validator -> Validator : check coherence (INV-09)\nfield_definition.certificate_type_id\n== tv.template.certificate_type_id
+
+  alt Invariantes violadas
+    Validator --> Svc : list[Violation]
+    Svc --> API : DomainError(violations)
+  else Invariantes OK
+    Validator --> Svc : OK
+  end
+  deactivate Validator
+
+  Svc -> Svc : validar >= 1 FieldPlacement
+
+  alt Sin FieldPlacement
+    Svc --> API : DomainError("Template has no placements")
+  else OK
+    Svc -> DB : BEGIN TRANSACTION
+    activate DB
+
+    Svc -> DB : UPDATE TemplateVersion\nSET published_at = now()
+    note right Svc
+      Este UPDATE dispara el trigger
+      PostgreSQL que bloquea INSERT/
+      UPDATE/DELETE futuros sobre
+      placements (INV-01).
+    end note
+
+    Svc -> DB : INSERT AuditLog\n(action=template_version_published)
+    Svc -> DB : COMMIT
+
+    DB --> Svc : OK
+    deactivate DB
+
+    Svc --> API : published_version
+  end
+end
+
+deactivate Svc
+
+API --> Admin : 200 OK\n{ version, published_at }
+deactivate API
+
+@enduml

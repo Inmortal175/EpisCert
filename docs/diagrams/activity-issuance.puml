@@ -1,0 +1,87 @@
+@startuml Activity_Issuance
+!theme plain
+skinparam activity {
+  BackgroundColor #FCE4EC
+  BorderColor #AD1457
+  DiamondBackgroundColor #FFF9C4
+  DiamondBorderColor #F9A825
+  FontSize 12
+}
+skinparam swimlane {
+  BorderColor #616161
+  TitleBackgroundColor #EEEEEE
+  TitleFontStyle bold
+}
+
+title Actividad — Emisión de certificados por lote (UC-05)
+
+|Administrador|
+start
+:Selecciona Enrollment en estado ready;
+:Inicia emisión;
+
+|Sistema|
+:Valida guards:
+- Enrollment.status == ready
+- Existe TemplateVersion publicada
+- Existe >= 1 PersonEnrollment pending;
+
+if (¿Guards OK?) then (no)
+  :Error de dominio\n(no se emite nada); <<#FFCDD2>>
+  stop
+else (sí)
+  :Transiciona Enrollment a issuing;
+endif
+
+:Obtiene lista de PersonEnrollment\nstatus=pending del Enrollment;
+
+while (¿Quedan PersonEnrollment?) is (sí)
+  :Toma siguiente PersonEnrollment;
+
+  if (¿Ya tiene Certificate?) then (sí)
+    :Skip (idempotencia INV-06); <<#FFF9C4>>
+  else (no)
+    :Construye data_snapshot:
+    - valores de Person (dni, full_name, email)
+    - valores de PersonEnrollment.row_data
+    - valores de sistema (issue_date, code)
+    - template_version_id
+    - field_keys usados;
+
+    :Llama RenderingService.render(\n  template_version,\n  data_snapshot,\n  image_placements\n);
+
+    if (¿Render falló?) then (sí)
+      :Marca PersonEnrollment = error; <<#FFCDD2>>
+      :Registra error_message + AuditLog;
+    else (no)
+      :Recibe bytes del PDF;
+      :Calcula SHA-256 del PDF;
+      :Persiste PDF en storage;
+      :Crea Certificate\n(person_enrollment_id, template_version_id,\n data_snapshot, pdf_uri, pdf_sha256, issued_at);
+      :Genera token opaco\n(secrets.token_urlsafe(32));
+      :Crea VerificationToken;
+      :Genera imagen QR con URL\n{base}/verify/{token};
+      :Inyecta QR en el PDF\n(según ImagePlacement del QR);
+      :Actualiza pdf_sha256 final;
+      :Marca PersonEnrollment = issued;
+      :Registra AuditLog;
+    endif
+  endif
+endwhile (no)
+
+:Calcula resultado del lote\n(issued, error, skipped);
+
+if (¿Hay errores?) then (sí)
+  :Enrollment permanece en issuing\no pasa a issued con advertencia;
+  :Notifica al Administrador\n(fase 2);
+else (no)
+  :Enrollment → issued;
+endif
+
+|Administrador|
+:Revisa resultado del lote;
+:Descarga reporte;
+
+stop
+
+@enduml

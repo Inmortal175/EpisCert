@@ -1,0 +1,179 @@
+@startuml Deploy_Production
+!theme plain
+skinparam node {
+  BackgroundColor #FAFAFA
+  BorderColor #616161
+  FontSize 11
+}
+skinparam database {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+}
+skinparam cloud {
+  BackgroundColor #F3E5F5
+  BorderColor #6A1B9A
+}
+skinparam artifact {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+}
+skinparam folder {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+}
+skinparam actor {
+  BackgroundColor #FFEBEE
+  BorderColor #C62828
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+}
+
+title Despliegue en Producción — Single-tenant (Docker Compose)
+
+cloud "Internet" as Internet {
+  actor "Administrador" as Admin
+  actor "Verificador\nanónimo" as Verifier
+}
+
+node "Edge Node (VM / VPS)" as Edge {
+
+  node "Reverse Proxy\n(Nginx | Traefik)" as Proxy {
+    artifact "TLS 443\n(Let's Encrypt)" as TLS
+    artifact "Rate limit\nperimetral" as ProxyRL
+    port "80 → 443" as P80
+    port "443" as P443
+  }
+
+  note right of Proxy
+    - Termina TLS.
+    - Enruta /api/* → backend:8000
+    - Enruta /*     → frontend:3000
+    - Sirve /static y /media (volumen compartido).
+    - Emite cabeceras de seguridad
+      (HSTS, CSP, X-Frame-Options).
+  end note
+}
+
+Admin --> P443
+Verifier --> P443
+Internet --> P80
+
+node "App Node (misma VM o separada)" as AppNode {
+
+  node "Docker Network: cert_internal\n(sin exposición pública)" as Net {
+
+    node "Container: frontend" as FECont {
+      artifact "Next.js\n(Node 20 LTS)" as NextApp
+      artifact "Puerto 3000" as FEPort
+      folder "Build artifacts\n(.next/standalone)" as FEBuild
+      NextApp --> FEPort
+      FEBuild --> NextApp
+    }
+
+    node "Container: backend" as BECont {
+      artifact "Gunicorn\n(workers = 2*CPU+1)" as Gunicorn
+      artifact "Django + DRF\n(puerto 8000)" as Django
+      artifact "drf-spectacular\n(OpenAPI)" as Spec
+      folder "Volumen: /app/media" as BEMedia
+      folder "Volumen: /app/staticfiles" as BEStatic
+      Gunicorn --> Django
+      Django --> BEMedia
+      Django --> BEStatic
+      Django --> Spec
+    }
+
+    node "Container: worker" as WorkerCont {
+      artifact "Celery Worker\n(cola issuance)" as Celery
+      folder "Volumen: /app/media" as WorkerMedia
+      Celery --> WorkerMedia
+    }
+
+    node "Container: beat" as BeatCont {
+      artifact "Celery Beat\n(tareas programadas)" as Beat
+    }
+
+    node "Container: redis" as RedisCont {
+      database "Redis 7" as Redis {
+        artifact "DB 0: cache" as RCache
+        artifact "DB 1: rate limit" as RRate
+        artifact "DB 2: broker Celery" as RBroker
+        artifact "DB 3: result backend" as RResult
+      }
+    }
+
+    node "Container: postgres" as PGCont {
+      database "PostgreSQL 15" as PG {
+        artifact "Base: cert_prod" as PGDB
+        artifact "Usuario: cert_app" as PGUser
+      }
+      folder "Volumen: pgdata\n(/var/lib/postgresql/data)" as PGData
+      PG --> PGData
+    }
+  }
+}
+
+folder "Volumen compartido\n/media (PDFs y assets)" as SharedMedia
+note right of SharedMedia
+  Montado en:
+  - backend:/app/media
+  - worker:/app/media
+  - proxy:/var/www/media (solo lectura)
+end note
+
+BEMedia <--> SharedMedia
+WorkerMedia <--> SharedMedia
+Proxy --> SharedMedia : sirve /media
+
+cloud "Servicios externos" as External {
+  cloud "Object Storage\n(S3 | MinIO | Backblaze)" as S3
+  cloud "Sentry / GlitchTip\n(error tracking)" as Sentry
+  cloud "SMTP\n(notificaciones fase 2)" as SMTP
+  cloud "Backups externos\n(pg_dump + rsync de /media)" as Backup
+}
+
+Proxy --> FECont : HTTP interno\n:3000
+Proxy --> BECont : HTTP interno\n:8000
+
+FECont --> BECont : fetch server-side\n(SSR + RSC)\nhttp://backend:8000
+BECont --> RedisCont : TCP :6379
+BECont --> PGCont : TCP :5432
+WorkerCont --> RedisCont : TCP :6379
+WorkerCont --> PGCont : TCP :5432
+BeatCont --> RedisCont : TCP :6379
+
+BECont ..> S3 : HTTPS (opcional)
+WorkerCont ..> S3 : HTTPS (opcional)
+BECont ..> Sentry : HTTPS
+BECont ..> SMTP : TCP :587 (fase 2)
+PGCont ..> Backup : cron\npg_dump
+SharedMedia ..> Backup : rsync
+
+note bottom of BECont
+  Variables de entorno críticas:
+  - DJANGO_SETTINGS_MODULE
+  - SECRET_KEY (desde vault/secret manager)
+  - DATABASE_URL=postgres://cert_app:...@postgres:5432/cert_prod
+  - REDIS_URL=redis://redis:6379
+  - ALLOWED_HOSTS
+  - CORS_ALLOWED_ORIGINS=https://dominio
+  - STORAGE_BACKEND=fs|s3
+  - SENTRY_DSN
+  - RATE_LIMIT_VERIFY=60/min
+end note
+
+note bottom of PGCont
+  Persistencia:
+  - Volumen pgdata (no bind mount).
+  - Backups: pg_dump diario cifrado.
+  - Retención: 30 días.
+end note
+
+note right of Net
+  La red cert_internal NO
+  expone puertos al host.
+  Solo el proxy publica 80/443.
+end note
+
+@enduml

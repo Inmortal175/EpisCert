@@ -1,0 +1,88 @@
+@startuml Activity_ExcelIngestion
+!theme plain
+skinparam activity {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+  DiamondBackgroundColor #FFF9C4
+  DiamondBorderColor #F9A825
+  FontSize 12
+}
+skinparam swimlane {
+  BorderColor #616161
+  TitleBackgroundColor #EEEEEE
+  TitleFontStyle bold
+}
+
+title Actividad — Ingesta de Excel de participantes (UC-02)
+
+|Administrador|
+start
+:Selecciona Enrollment (draft);
+:Sube archivo Excel (.xlsx);
+:Confirma mapeo de columnas Excel\n→ FieldDefinition (key);
+
+|Sistema|
+:Calcula SHA-256 del archivo;
+if (¿Archivo ya procesado?) then (sí)
+  :Reutiliza EnrollmentBatch existente;
+  :Muestra reporte previo;
+  stop
+else (no)
+  :Crea EnrollmentBatch\n(total_rows = filas del Excel);
+endif
+
+:Parsea filas (openpyxl);
+
+while (¿Quedan filas?) is (sí)
+  :Toma siguiente fila;
+
+  if (¿Fila vacía?) then (sí)
+    :Marcar fila como skipped\n(motivo: fila vacía); <<#FFCDD2>>
+    :Incrementa error_rows; <<#FFCDD2>>
+  else (no)
+    :Extrae DNI de la columna mapeada;
+
+    if (¿DNI presente y válido?) then (no)
+      :Crea PersonEnrollment status=error\n(motivo: DNI ausente o inválido); <<#FFCDD2>>
+      :Registra error_message;
+    else (sí)
+      :Busca Person por DNI;
+
+      if (¿Person existe?) then (no)
+        :Crea Person\n(dni, full_name, email);
+      else (sí)
+        :Reutiliza Person existente;
+      endif
+
+      :Valida row_data contra\nFieldDefinitions required;
+
+      if (¿Faltan campos required?) then (sí)
+        :Crea PersonEnrollment status=error\n(motivo: campos faltantes); <<#FFCDD2>>
+      else (no)
+        if (¿PersonEnrollment ya existe\npara (Enrollment, Person)?) then (sí)
+          :Omite (idempotencia INV-04); <<#FFF9C4>>
+          :Incrementa ok_rows; <<#FFF9C4>>
+        else (no)
+          :Crea PersonEnrollment status=pending\n(row_data, source_row, batch_id);
+          :Incrementa ok_rows; <<#C7E9C0>>
+        endif
+      endif
+    endif
+  endif
+endwhile (no)
+
+:Actualiza EnrollmentBatch\n(ok_rows, error_rows);
+:Cierra batch;
+
+|Administrador|
+:Revisa reporte de ingesta;
+if (¿Hay filas con error?) then (sí)
+  :Descarga CSV de errores;
+  :Decide corregir y reintentar\n(fuera del flujo);
+else (no)
+  :Continúa a publicación de plantilla\no emisión;
+endif
+
+stop
+
+@enduml

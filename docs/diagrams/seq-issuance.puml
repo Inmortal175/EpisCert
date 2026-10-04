@@ -1,0 +1,208 @@
+@startuml Seq_Issuance
+!theme plain
+autonumber "<b>[00]"
+skinparam sequence {
+  ArrowColor #AD1457
+  ActorBorderColor #AD1457
+  LifeLineBorderColor #AD1457
+  LifeLineBackgroundColor #FCE4EC
+  ParticipantBorderColor #616161
+  ParticipantBackgroundColor #FAFAFA
+  NoteBackgroundColor #FFF9C4
+  NoteBorderColor #F9A825
+}
+
+title Secuencia — Emisión de certificados por lote (UC-05)
+
+actor "Administrador" as Admin
+participant "API\nDRF" as API
+participant "Issuance\nService" as Issuance
+participant "Snapshot\nBuilder" as Snapshot
+participant "Rendering\nService" as Render
+participant "Renderer\nRegistry" as Registry
+participant "Pdf\nComposer" as Composer
+participant "QrGenerator" as Qr
+participant "Storage" as Storage
+database "PostgreSQL" as DB
+
+Admin -> API : POST /enrollments/{id}/issue
+activate API
+API -> API : Validar auth + rol admin
+
+API -> Issuance : issue_batch(enrollment_id)
+activate Issuance
+
+Issuance -> DB : SELECT Enrollment FOR UPDATE
+activate DB
+DB --> Issuance : enrollment
+deactivate DB
+
+Issuance -> Issuance : assert enrollment.status == READY
+Issuance -> DB : SELECT TemplateVersion\nWHERE template.certificate_type_id = ?\nAND published_at IS NOT NULL
+activate DB
+DB --> Issuance : template_version | NULL
+deactivate DB
+
+alt Guards fallan
+  Issuance --> API : DomainError(...)
+  note right Issuance
+    Guards:
+    - enrollment.status == READY
+    - template_version publicada existe
+    - >= 1 PersonEnrollment pending
+  end note
+else Guards OK
+  Issuance -> DB : UPDATE Enrollment\nSET status = ISSUING
+  activate DB
+  DB --> Issuance : OK
+  deactivate DB
+
+  Issuance -> DB : SELECT PersonEnrollment\nWHERE enrollment_id = ?\nAND status = PENDING
+  activate DB
+  DB --> Issuance : pending[]
+  deactivate DB
+
+  loop Por cada PersonEnrollment
+    alt Ya tiene Certificate (INV-06)
+      note right Issuance
+        Idempotencia: no re-emite.
+      end note
+    else No tiene Certificate
+      Issuance -> Snapshot : build(person_enrollment, template_version)
+      activate Snapshot
+      Snapshot -> DB : SELECT Person + row_data
+      activate DB
+      DB --> Snapshot : data
+      deactivate DB
+      Snapshot -> Snapshot : merge con system_fields\n(issue_date, code, template_version_id)
+      Snapshot -> Snapshot : agregar meta: field_keys
+      Snapshot --> Issuance : data_snapshot (INV-08)
+      deactivate Snapshot
+
+      Issuance -> Render : render(template_version, data_snapshot, image_placements)
+      activate Render
+
+      Render -> Storage : get_pdf(template_version.pdf_uri)
+      activate Storage
+      Storage --> Render : pdf_bytes
+      deactivate Storage
+
+      Render -> DB : SELECT FieldPlacement + ParagraphFormat
+      activate DB
+      DB --> Render : placements[]
+      deactivate DB
+
+      loop Por cada FieldPlacement
+        Render -> Registry : get_for(field_definition)
+        activate Registry
+        Registry --> Render : FieldRenderer
+        deactivate Registry
+
+        Render -> Render : value = field.resolve(snapshot)
+        Render -> Render : renderer.render(value, paragraph_format)
+        note right Render
+          overflow=shrink aplica reducción
+          de font antes de desbordar.
+        end note
+      end
+
+      alt pdf_presigned
+        Render -> Composer : OverlayComposer.compose(...)
+      else pdf nuevo
+        Render -> Composer : ReportLabComposer.compose(...)
+      end
+      activate Composer
+
+      Composer -> Composer : aplicar placements con z_index
+      Composer -> Composer : componer ImagePlacements\n(firma/sello/logo)\nsi only_if_presigned_false
+
+      alt Render falla
+        Composer --> Render : RenderError
+        Render --> Issuance : RenderError
+        deactivate Composer
+        deactivate Render
+
+        Issuance -> DB : UPDATE PersonEnrollment\nSET status=ERROR, error_message=?
+        activate DB
+        DB --> Issuance : OK
+        deactivate DB
+        Issuance -> DB : INSERT AuditLog\n(action=issuance_failed)
+      else Render OK
+        Composer --> Render : pdf_bytes
+        deactivate Composer
+
+        Render -> Render : sha256(pdf_bytes)
+        Render -> Storage : save(pdf_bytes)
+        activate Storage
+        Storage --> Render : pdf_uri
+        deactivate Storage
+
+        Render --> Issuance : { pdf_uri, pdf_sha256 }
+        deactivate Render
+
+        Issuance -> DB : INSERT Certificate\n(person_enrollment_id,\n template_version_id,\n data_snapshot, pdf_uri, pdf_sha256,\n issued_at)
+        activate DB
+        DB --> Issuance : certificate
+        deactivate DB
+
+        Issuance -> Qr : generate_token()
+        activate Qr
+        Qr --> Issuance : token (32 bytes urlsafe)
+        deactivate Qr
+
+        Issuance -> DB : INSERT VerificationToken\n(certificate_id, token)
+        activate DB
+        DB --> Issuance : vtoken
+        deactivate DB
+
+        Issuance -> Qr : render_qr_image(url)
+        activate Qr
+        Qr --> Issuance : qr_png_bytes
+        deactivate Qr
+
+        Issuance -> Render : inject_qr(pdf_uri, qr_png_bytes, qr_placement)
+        activate Render
+        Render -> Storage : get_pdf(pdf_uri)
+        Storage --> Render : pdf_bytes
+        Render -> Render : overlay QR en placement
+        Render -> Render : recompute sha256
+        Render -> Storage : save(final_pdf)
+        Storage --> Render : final_pdf_uri
+        Render --> Issuance : { final_pdf_uri, final_sha256 }
+        deactivate Render
+
+        Issuance -> DB : UPDATE Certificate\nSET pdf_uri=?, pdf_sha256=?
+        activate DB
+        DB --> Issuance : OK
+        deactivate DB
+
+        Issuance -> DB : UPDATE PersonEnrollment\nSET status=ISSUED
+        activate DB
+        DB --> Issuance : OK
+        deactivate DB
+
+        Issuance -> DB : INSERT AuditLog\n(action=certificate_issued)
+      end
+    end
+  end
+
+  Issuance -> DB : SELECT count(*) GROUP BY status\nFROM PersonEnrollment WHERE enrollment_id=?
+  activate DB
+  DB --> Issuance : counters
+  deactivate DB
+
+  alt Hay errores
+    Issuance -> DB : UPDATE Enrollment\nSET status=ISSUED (con advertencia)
+  else Sin errores
+    Issuance -> DB : UPDATE Enrollment\nSET status=ISSUED
+  end
+
+  Issuance --> API : BatchResult
+end
+
+deactivate Issuance
+
+API --> Admin : 200 OK\n{ issued, errors, skipped }
+deactivate API
+
+@enduml

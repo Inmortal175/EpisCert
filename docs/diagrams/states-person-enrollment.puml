@@ -1,0 +1,67 @@
+@startuml State_PersonEnrollment
+!theme plain
+skinparam state {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+  FontSize 12
+}
+skinparam note {
+  BackgroundColor #FFF9C4
+  BorderColor #F9A825
+}
+
+title Diagrama de estados — PersonEnrollment
+
+[*] --> Pending : fila cargada desde Excel\n(Person resuelta por DNI)
+
+state Pending as "pending\n(lista para emitir)" {
+  Pending : entry / row_data validado\ncontra FieldDefinitions
+}
+
+state Issued as "issued\n(certificado generado)" {
+  Issued : entry / Certificate creado
+  Issued : entry / VerificationToken emitido
+}
+
+state Error as "error\n(fila fallida)" {
+  Error : entry / guarda error_message
+}
+
+state Skipped as "skipped\n(descartada manualmente)" {
+  Skipped : entry / motivo registrado
+}
+
+[*] --> Skipped : fila descartada en validación\n(campos obligatorios ausentes\n+ admin decide omitir)
+
+Pending --> Issued : IssuanceService.issue(...)\n[OK]
+Pending --> Error : error de render\n/ error de constraint\n/ error de storage
+Pending --> Skipped : admin descarta fila\n(datos incorrectos no corregibles)
+Pending --> Pending : admin corrige row_data\ny reintenta validación
+
+Error --> Pending : reintentar emisión\n(corregidos los datos)
+Error --> Skipped : admin descarta la fila
+
+Issued --> [*] : (estado final del flujo normal)
+
+note right of Pending
+  Guard para emitir:
+  - Enrollment padre en estado issuing
+  - TemplateVersion publicada
+  - row_data satisface los
+    FieldDefinitions required
+end note
+
+note right of Error
+  Se guarda error_message y
+  AuditLog. NO se crea Certificate.
+  Puede reintentarse infinitas veces
+  (idempotencia sobre PersonEnrollment).
+end note
+
+note right of Skipped
+  Terminal. No genera Certificate.
+  Se registra motivo para auditoría.
+  No permite reintentos.
+end note
+
+@enduml

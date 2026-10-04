@@ -1,0 +1,111 @@
+@startuml Seq_VerifyDNI
+!theme plain
+autonumber "<b>[00]"
+skinparam sequence {
+  ArrowColor #00695C
+  ActorBorderColor #00695C
+  LifeLineBorderColor #00695C
+  LifeLineBackgroundColor #E0F2F1
+  ParticipantBorderColor #616161
+  ParticipantBackgroundColor #FAFAFA
+  NoteBackgroundColor #FFF9C4
+  NoteBorderColor #F9A825
+}
+
+title Secuencia — Verificación por DNI (UC-08)
+
+actor "Verificador\nanónimo" as Verifier
+participant "Browser\n(Next.js)" as Browser
+participant "API\npública" as API
+participant "Verification\nService" as Svc
+participant "RateLimiter" as Limiter
+database "PostgreSQL" as DB
+
+Verifier -> Browser : Ingresa DNI
+activate Browser
+Browser -> Browser : valida formato local\n(no consulta aún)
+
+Browser -> API : GET /api/public/verify?dni=12345678
+activate API
+
+API -> Limiter : check(ip, dni)
+activate Limiter
+alt Límite excedido
+  Limiter --> API : blocked
+  API --> Browser : 429 Too Many Requests
+  note right Limiter
+    Rate limit doble: por IP
+    y por DNI, para evitar
+    enumeración masiva.
+  end note
+else OK
+  Limiter --> API : allowed
+end
+deactivate Limiter
+
+API -> Svc : verify_by_dni(dni)
+activate Svc
+
+Svc -> Svc : validar formato DNI
+alt Formato inválido
+  Svc --> API : InvalidDni
+  API --> Browser : 400 Bad Request
+else Formato OK
+  Svc -> DB : SELECT Person WHERE dni = ?
+  activate DB
+  DB --> Svc : person | NULL
+  deactivate DB
+
+  alt Person no existe
+    Svc -> DB : INSERT AuditLog\n(action=verify_by_dni, result=not_found)
+    activate DB
+    DB --> Svc : OK
+    deactivate DB
+    Svc --> API : []
+    API --> Browser : 200 OK { certificates: [] }
+    note right Svc
+      Respuesta uniforme aunque
+      el DNI no exista. No se
+      filtra existencia.
+    end note
+  else Person existe
+    Svc -> DB : SELECT Certificate + Template + CertificateType\nJOIN person_enrollment\nWHERE person_id = ?
+    activate DB
+    DB --> Svc : certs[]
+    deactivate DB
+
+    alt Sin certificados
+      Svc -> DB : INSERT AuditLog\n(action=verify_by_dni, result=empty)
+      Svc --> API : []
+      API --> Browser : 200 OK { certificates: [] }
+    else Con certificados
+      loop Por cada certificado
+        Svc -> Svc : build_summary(cert)
+        note right Svc
+          Cada summary incluye:
+          - certificate_type.name
+          - issued_at
+          - status (issued | revoked)
+          - token (para ir al detalle QR)
+          NO incluye DNI.
+        end note
+      end
+
+      Svc -> DB : INSERT AuditLog\n(action=verify_by_dni, result=found, count=N)
+      activate DB
+      DB --> Svc : OK
+      deactivate DB
+
+      Svc --> API : CertificateSummary[]
+      API --> Browser : 200 OK { certificates: [ ... ] }
+    end
+  end
+end
+
+deactivate Svc
+deactivate API
+
+Browser --> Verifier : Lista certificados
+deactivate Browser
+
+@enduml

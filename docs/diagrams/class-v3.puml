@@ -1,0 +1,267 @@
+@startuml Class_Certificados_v3
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 70
+
+class Person {
+  - id : UUID
+  - dni : str
+  - full_name : str
+  - email : str
+  - created_at : datetime
+  - updated_at : datetime
+  + __str__() : str
+  + is_registered() : bool
+}
+
+class CertificateType {
+  - id : UUID
+  - code : str
+  - name : str
+  - active : bool
+  + fields() : list[FieldDefinition]
+  + templates() : list[Template]
+}
+
+class FieldDefinition {
+  - id : UUID
+  - key : str
+  - source : FieldSource
+  - source_path : str
+  - data_type : FieldDataType
+  - required : bool
+  + resolve(person, enrollment_row) : Any
+}
+
+class EnrollmentBatch {
+  - id : UUID
+  - file_uri : str
+  - file_sha256 : str
+  - total_rows : int
+  - ok_rows : int
+  - error_rows : int
+  + ingestion_report() : Report
+}
+
+class Enrollment {
+  - id : UUID
+  - name : str
+  - issue_date : date
+  - status : EnrollmentStatus
+  + add_participant(person, row_data) : PersonEnrollment
+  + can_issue() : bool
+}
+
+class PersonEnrollment {
+  - id : UUID
+  - source_row : int
+  - row_data : dict
+  - status : PersonEnrollmentStatus
+  - error_message : str
+  + snapshot(fields) : dict
+  + mark_issued()
+  + mark_error(msg)
+}
+
+class Template {
+  - id : UUID
+  - name : str
+  - active : bool
+  + new_version(pdf) : TemplateVersion
+  + latest_published() : TemplateVersion
+}
+
+class TemplateVersion {
+  - id : UUID
+  - version : int
+  - pdf_uri : str
+  - pdf_sha256 : str
+  - page_count : int
+  - width_pt : float
+  - height_pt : float
+  - pdf_presigned : bool
+  - published_at : datetime | None
+  + is_editable() : bool
+  + publish()
+  + add_field_placement(field_def, box) : FieldPlacement
+  + add_image_placement(asset, box) : ImagePlacement
+  - _assert_editable()
+}
+
+class FieldPlacement {
+  - id : UUID
+  - page : int
+  - x_ratio : float
+  - y_ratio : float
+  - w_ratio : float
+  - h_ratio : float
+  - z_index : int
+  + validate_bounds()
+}
+
+class ParagraphFormat {
+  - align : Align
+  - valign : VAlign
+  - font_family : str
+  - font_size_pt : float
+  - color_hex : str
+  - line_height : float
+  - overflow : Overflow
+  - uppercase : bool
+  - prefix : str
+  - suffix : str
+  - date_format : str
+  + apply(text) : StyledText
+}
+
+class Asset {
+  - id : UUID
+  - kind : AssetKind
+  - uri : str
+  - sha256 : str
+  - mime : str
+}
+
+class ImagePlacement {
+  - id : UUID
+  - page : int
+  - x_ratio : float
+  - y_ratio : float
+  - w_ratio : float
+  - h_ratio : float
+  - z_index : int
+  - only_if_presigned_false : bool
+  + applies(template_version) : bool
+}
+
+class Certificate {
+  - id : UUID
+  - data_snapshot : dict
+  - pdf_uri : str
+  - pdf_sha256 : str
+  - issued_at : datetime
+  - expires_at : datetime | None
+  + is_revoked() : bool
+  + revoke(reason, actor) : CertificateRevocation
+}
+
+class VerificationToken {
+  - id : UUID
+  - token : str
+  - created_at : datetime
+  - expires_at : datetime | None
+  - scan_count : int
+  + register_scan()
+  + is_valid() : bool
+}
+
+class CertificateRevocation {
+  - id : UUID
+  - reason : str
+  - revoked_at : datetime
+  - revoked_by : str
+}
+
+class AuditLog {
+  - id : UUID
+  - entity_type : str
+  - entity_id : UUID
+  - action : str
+  - metadata : dict
+  - actor : str
+  - created_at : datetime
+}
+
+interface FieldRenderer {
+  + supports(field : FieldDefinition) : bool
+  + render(value, format) : RenderResult
+}
+
+class TextRenderer
+class DateRenderer
+class NumberRenderer
+
+class RendererRegistry {
+  - renderers : list[FieldRenderer]
+  + register(r : FieldRenderer)
+  + get_for(field) : FieldRenderer
+}
+
+interface PdfComposer {
+  + compose(template_version, snapshot, image_placements) : bytes
+}
+
+class ReportLabComposer
+class OverlayComposer
+
+interface QrGenerator {
+  + generate(payload : str) : bytes
+}
+
+interface PersonRepository {
+  + find_by_dni(dni) : Person | None
+  + upsert(dni, data) : Person
+}
+
+interface CertificateRepository {
+  + find_by_dni(dni) : list[Certificate]
+  + find_by_token(token) : Certificate | None
+  + save(cert) : Certificate
+}
+
+class IssuanceService {
+  - persons : PersonRepository
+  - certs : CertificateRepository
+  - renderer : RendererRegistry
+  - composer : PdfComposer
+  - qr : QrGenerator
+  + issue(person_enrollment, template_version) : Certificate
+  + issue_batch(enrollment) : BatchResult
+}
+
+class VerificationService {
+  - certs : CertificateRepository
+  + by_dni(dni) : list[CertificateView]
+  + by_token(token) : CertificateView | None
+}
+
+class ExcelIngestionService {
+  + ingest(file, enrollment) : EnrollmentBatch
+  - _resolve_person(row) : Person
+  - _validate_row(row, fields) : ValidationResult
+}
+
+Person "1" -- "0..*" PersonEnrollment
+CertificateType "1" -- "0..*" FieldDefinition
+CertificateType "1" -- "0..*" Enrollment
+CertificateType "1" -- "0..*" Template
+EnrollmentBatch "1" -- "0..*" PersonEnrollment
+Enrollment "1" -- "0..*" PersonEnrollment
+Template "1" -- "0..*" TemplateVersion
+TemplateVersion "1" -- "0..*" FieldPlacement
+FieldDefinition "1" -- "0..*" FieldPlacement
+FieldPlacement "1" -- "1" ParagraphFormat
+TemplateVersion "1" -- "0..*" ImagePlacement
+Asset "1" -- "0..*" ImagePlacement
+PersonEnrollment "1" -- "0..1" Certificate
+TemplateVersion "1" -- "0..*" Certificate
+Certificate "1" -- "1" VerificationToken
+Certificate "1" -- "0..1" CertificateRevocation
+
+TextRenderer ..|> FieldRenderer
+DateRenderer ..|> FieldRenderer
+NumberRenderer ..|> FieldRenderer
+ReportLabComposer ..|> PdfComposer
+OverlayComposer ..|> PdfComposer
+RendererRegistry o-- FieldRenderer
+IssuanceService ..> PersonRepository
+IssuanceService ..> CertificateRepository
+IssuanceService ..> RendererRegistry
+IssuanceService ..> PdfComposer
+IssuanceService ..> QrGenerator
+VerificationService ..> CertificateRepository
+ExcelIngestionService ..> PersonRepository
+
+@enduml
