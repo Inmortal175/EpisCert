@@ -14,10 +14,32 @@
 - Ciclo Red → Green → Refactor. Nunca al revés.
 
 ## Arquitectura
-- Clean Architecture: `api → application → domain → persistence → infrastructure`.
-- Las reglas se enforcean con `import-linter` (`.importlinter`).
-- `apps/domain/` NO importa `django`, `models`, ni `psycopg2`.
-- Servicios dependen de interfaces (DIP), no de implementaciones.
+
+Clean Architecture con regla de dependencia hacia adentro:
+
+```
+infrastructure  ←  lo más externo (Django, DRF, Celery, adapters)
+     ↓
+api             ←  adaptador de entrada (HTTP)
+persistence     ←  adaptador de salida (ORM, repositorios)
+     ↓
+application     ←  casos de uso (servicios)
+     ↓
+domain          ←  núcleo puro (reglas de negocio, sin dependencias externas)
+```
+
+### Reglas duras
+- `apps.domain` NO importa: django, rest_framework, celery,
+  apps.persistence, apps.infrastructure, apps.api, apps.application.
+- `apps.application` NO importa Django models directamente. Usa
+  interfaces de repositorio.
+- `apps.persistence` implementa las interfaces definidas en domain.
+  Es el ÚNICO lugar donde vive el ORM de Django.
+- `apps.api` orquesta: valida request, llama a application,
+  serializa response.
+
+### Verificación
+`lint-imports` corre en CI y bloquea merges que rompan las capas.
 
 ## Stack
 - Backend: Django 5 + DRF + drf-spectacular + PostgreSQL 15 + Redis 7.
