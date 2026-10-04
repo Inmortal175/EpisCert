@@ -1,7 +1,7 @@
 # ADR-013 — Clean Architecture y regla de dependencia hacia adentro
 
 **Estado**: Aceptado
-**Fecha**: 2025-06-15
+**Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend
 **Requisitos afectados**: RNF-13 (mantenibilidad), RNF-10 (integridad), RNF-20 (preparación ISO 27001)
 **Controles ISO 27001**: A.8.28 (desarrollo seguro)

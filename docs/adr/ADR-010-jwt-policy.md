@@ -1,7 +1,7 @@
 # ADR-010 — Política de tokens JWT
 
 **Estado**: Aceptado
-**Fecha**: 2025-06-15
+**Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend
 **Requisitos afectados**: RF-19, RNF-21, RNF-22, RNF-28, RNF-29
 **Controles ISO 27001**: A.5.17, A.8.5, A.8.24

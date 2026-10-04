@@ -1,7 +1,7 @@
 # ADR-011 — Defensa en profundidad para endpoints públicos
 
 **Estado**: Aceptado
-**Fecha**: 2025-06-15
+**Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend
 **Requisitos afectados**: RF-20, RF-21, RNF-06, RNF-08, RNF-24, RNF-25, RNF-26
 **Controles ISO 27001**: A.5.7, A.8.11, A.8.12, A.8.16, A.8.20

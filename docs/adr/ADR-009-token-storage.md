@@ -1,7 +1,7 @@
 # ADR-009 — Almacenamiento de tokens JWT en el cliente
 
 **Estado**: Aceptado
-**Fecha**: 2025-06-15
+**Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend, Dev frontend
 **Requisitos afectados**: RF-19, RNF-23, RN-19.8
 **Controles ISO 27001**: A.8.5, A.8.24

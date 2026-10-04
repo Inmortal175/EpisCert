@@ -1,7 +1,7 @@
 # ADR-012 — REST en lugar de GraphQL para fase 1
 
 **Estado**: Aceptado
-**Fecha**: 2025-06-15
+**Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend, Dev frontend
 **Requisitos afectados**: RNF-01, RNF-02, RNF-13
 **Controles ISO 27001**: A.8.20, A.8.28
