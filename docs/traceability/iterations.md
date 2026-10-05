@@ -101,6 +101,33 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   trigger INV-01).
 - **Commit:** `feat(templates): add PlacementValidator and TemplateVersionService with publish and clone`.
 
+## Iteración 5 — Rendering + QrGenerator (cerrada)
+
+- **Objetivo:** render determinista de PDFs (texto + imágenes), generación
+  del QR e inyección, y emisión completa con storage (RNF-03, RF-09/10,
+  INV-07/08, ADR-005/006/016).
+- **Entregado:**
+  - `apps/domain/rendering/`: `font_whitelist`, `renderers`
+    (text/date/number), `renderer_registry`, `paragraph_formatter`,
+    `composers` (ReportLab + Overlay + metadata fija) y `qr_injector`.
+  - `apps/domain/qr/generator.py` (`QrGenerator`, PNG determinista).
+  - `apps/domain/storage/` (puerto) + `apps/infrastructure/storage/`
+    (`LocalFilesystemStorage`, anti path-traversal).
+  - `IssuanceService` completo: snapshot → render → QR → storage →
+    `Certificate` + `VerificationToken` + `AuditLog`.
+  - `AssetKind.QR` + migración `0005_asset_kind_qr` + ADR-016.
+  - Tests: 8 render + 5 determinismo (incl. golden hash) + 6 QR + 7 storage
+    + 9 emisión.
+- **Resultado:** 144 passed / 0 failed. Cobertura global 92%. `lint-imports`
+  4 kept; `ruff` limpio.
+- **Determinismo:** hash de referencia
+  `b9d4018ea28ee94173acae5318cc437eb7c75084c778db49b6a4b53bb3a2687a`
+  (golden test en `test_render_determinism.py`).
+- **Deuda:** endpoints HTTP (T-034, T-043, T-060..) para Iteración 6; la
+  rama `except` defensiva de `ExcelIngestionService` y el pipeline de
+  overlays presigned con imágenes siguen parcialmente sin cubrir.
+- **Commit:** `feat(rendering): add RenderingService, QrGenerator and deterministic PDF composition`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

@@ -229,6 +229,14 @@ class TestINV06IssuanceIdempotency:
             pdf_sha256="0" * 64, page_count=1,
             width_pt=595.0, height_pt=842.0, pdf_presigned=False,
         )
+        from apps.persistence.models import Asset, ImagePlacement
+        qr_asset = Asset.objects.create(
+            kind="qr", uri="qr://placeholder", sha256="0" * 64, mime="image/png",
+        )
+        ImagePlacement.objects.create(
+            template_version=version, asset=qr_asset, page=1,
+            x_ratio=0.8, y_ratio=0.8, w_ratio=0.15, h_ratio=0.1,
+        )
         version.publish()
 
         IssuanceService().issue(pe, version)

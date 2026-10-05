@@ -16,6 +16,7 @@ def admin_user(db):
 
 @pytest.fixture
 def storage_tmp(tmp_path, settings):
-    """Redirige MEDIA_ROOT a un directorio temporal por test."""
+    """Redirect storage roots to a per-test temporary directory."""
     settings.MEDIA_ROOT = tmp_path
+    settings.STORAGE_ROOT = str(tmp_path)
     return tmp_path

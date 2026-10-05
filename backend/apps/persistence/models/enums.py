@@ -34,6 +34,7 @@ class AssetKind(models.TextChoices):
     SIGNATURE = "signature", "Firma"
     SEAL = "seal", "Sello"
     LOGO = "logo", "Logo"
+    QR = "qr", "QR"
 
 
 class Align(models.TextChoices):

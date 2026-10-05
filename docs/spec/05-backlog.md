@@ -16,11 +16,11 @@
 | 2 | 9 | 9 | 0 | 0 |
 | 3 | 7 | 6 | 1 | 0 |
 | 4 | 7 | 6 | 1 | 0 |
-| 5 | 6 | 0 | 6 | 0 |
+| 5 | 8 | 8 | 0 | 0 |
 | 6 | 6 | 0 | 6 | 0 |
 | 7 | 6 | 0 | 6 | 0 |
 | 8 | 8 | 0 | 8 | 0 |
-| Total | 59 | 31 | 28 | 0 |
+| Total | 61 | 39 | 22 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -78,16 +78,18 @@
 | T-045 | Tests de AuditLog (publish/clone) | RF-14 | done | T-041, T-042 |
 | T-046 | Activar concurrencia en CI dedicado | INV-01 | done | T-044 |
 
-## Iteración 5 — Rendering + QR (pendiente)
+## Iteración 5 — Rendering + QR (cerrada)
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-050 | RenderingService con ReportLab | RF-09, RNF-03, ADR-005 | pending | — |
-| T-051 | OverlayComposer con pypdf | RF-09, ADR-005 | pending | T-050 |
-| T-052 | QrGenerator (imagen QR) | RF-10, INV-07 | pending | — |
-| T-053 | Inyección de QR con pypdf | RF-09, RN-09.5 | pending | T-050, T-052 |
-| T-054 | IssuanceService completo (con render) | RF-09 | pending | T-050..T-053 |
-| T-055 | Tests de determinismo (RNF-03) | RNF-03 | pending | T-050 |
+| T-050 | RenderingService con ReportLab + renderers + formatter | RF-09, RNF-03, ADR-005 | done | — |
+| T-051 | OverlayComposer con pypdf | RF-09, ADR-005 | done | T-050 |
+| T-052 | QrGenerator (imagen QR) | RF-10, INV-07 | done | — |
+| T-053 | Inyección de QR con pypdf | RF-09, RN-09.5 | done | T-050, T-052 |
+| T-054 | IssuanceService completo (con render) | RF-09 | done | T-050..T-053 |
+| T-055 | Tests de determinismo (RNF-03) + golden hash | RNF-03 | done | T-050 |
+| T-056 | StorageAdapter (puerto) + LocalFilesystemStorage | ADR-006, RNF-34 | done | — |
+| T-057 | `AssetKind.QR` + migración 0005 + ADR-016 | RF-10, RN-10.3 | done | — |
 
 ## Iteración 6 — Endpoints de administración (pendiente)
 

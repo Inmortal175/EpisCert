@@ -1,16 +1,19 @@
 """Issuance service (INV-06, RF-09).
 
-Minimal for iteration 2: creates the Certificate, the VerificationToken
-and marks the PersonEnrollment as issued. Rendering and QR image
-injection arrive in iteration 5 (ADR-008 phase 1 is synchronous).
-No Django imports: persistence is reached through repository ports.
+Complete phase-1 issuance: snapshot, deterministic render, QR injection,
+storage and persistence. No Django imports: persistence and storage are
+reached through repository ports resolved from the registry (ADR-013).
 """
+import hashlib
 from datetime import UTC, date, datetime
 from typing import Any
 
 from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
+from apps.domain.qr.generator import QrGenerator
 from apps.domain.qr.token import generate_token
+from apps.domain.rendering import RenderingService
+from apps.domain.rendering.qr_injector import inject_qr
 
 from .snapshot import SnapshotBuilder
 
@@ -26,6 +29,11 @@ class IssuanceService:
         unit_of_work: Any | None = None,
         snapshot_builder: SnapshotBuilder | None = None,
         token_generator: Any | None = None,
+        rendering_service: Any | None = None,
+        qr_generator: Any | None = None,
+        storage: Any | None = None,
+        audit_log_repository: Any | None = None,
+        public_base_url: str | None = None,
     ) -> None:
         self._certificates = certificate_repository or get_repository("certificate")
         self._tokens = token_repository or get_repository("verification_token")
@@ -35,6 +43,13 @@ class IssuanceService:
         self._uow = unit_of_work or get_repository("unit_of_work")
         self._snapshot_builder = snapshot_builder or SnapshotBuilder()
         self._token_generator = token_generator or generate_token
+        self._storage = storage or get_repository("storage")
+        self._rendering = rendering_service or RenderingService(
+            asset_loader=self._storage.get
+        )
+        self._qr = qr_generator or QrGenerator()
+        self._audit = audit_log_repository or get_repository("audit_log")
+        self._public_base_url = public_base_url or get_repository("public_base_url")
 
     def issue(self, person_enrollment: Any, template_version: Any) -> Any:
         with self._uow.atomic():
@@ -51,17 +66,42 @@ class IssuanceService:
         if existing is not None:
             return existing
 
+        snapshot = self._build_snapshot(person_enrollment, template_version)
+        image_placements = self._render_image_placements(template_version)
+        pdf_bytes = self._rendering.render(template_version, snapshot, image_placements)
+
+        token = self._token_generator()
+        qr_url = f"{self._public_base_url}/verify/{token}"
+        qr_png = self._qr.generate(qr_url)
+        qr_placement = self._qr_placement(template_version)
+        final_bytes = inject_qr(
+            pdf_bytes,
+            qr_png,
+            qr_placement,
+            template_version.width_pt,
+            template_version.height_pt,
+        )
+        pdf_sha256 = hashlib.sha256(final_bytes).hexdigest()
+
+        pdf_uri = self._storage.save(
+            final_bytes, f"certificates/{person_enrollment.id}.pdf"
+        )
         certificate = self._certificates.create(
             person_enrollment=person_enrollment,
             template_version=template_version,
-            data_snapshot=self._build_snapshot(person_enrollment, template_version),
-            pdf_uri=f"pending://certificate/{person_enrollment.id}",
-            pdf_sha256="0" * 64,
+            data_snapshot=snapshot,
+            pdf_uri=pdf_uri,
+            pdf_sha256=pdf_sha256,
             issued_at=datetime.now(UTC),
         )
-        self._tokens.create(certificate=certificate, token=self._token_generator())
+        self._tokens.create(certificate=certificate, token=token)
         self._person_enrollments.mark_issued(person_enrollment)
-        # TODO(iter-5): AuditLog(action="certificate_issued") via audit repository.
+        self._audit.create(
+            action="certificate_issued",
+            entity_type="Certificate",
+            entity_id=certificate.id,
+            metadata={},
+        )
         return certificate
 
     def _build_snapshot(self, person_enrollment: Any, template_version: Any) -> dict:
@@ -83,6 +123,24 @@ class IssuanceService:
             template_version_id=template_version.id,
             field_keys=field_keys,
         )
+
+    @staticmethod
+    def _render_image_placements(template_version: Any) -> list:
+        return [
+            image
+            for image in template_version.image_placements.all()
+            if image.asset.kind != "qr"
+            and not (
+                template_version.pdf_presigned and image.only_if_presigned_false
+            )
+        ]
+
+    @staticmethod
+    def _qr_placement(template_version: Any) -> Any:
+        for image in template_version.image_placements.all():
+            if image.asset.kind == "qr":
+                return image
+        raise DomainError("no_qr_placement")
 
     @staticmethod
     def _issue_date(person_enrollment: Any) -> date:

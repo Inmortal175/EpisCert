@@ -144,7 +144,7 @@ entity "PARAGRAPH_FORMAT" as pformat {
 entity "ASSET" as asset {
   * id : UUID <<PK>>
   --
-  * kind : ENUM(signature,seal,logo)
+  * kind : ENUM(signature,seal,logo,qr)
   * uri : VARCHAR(500)
   * sha256 : CHAR(64)
   * mime : VARCHAR(100)

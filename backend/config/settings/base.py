@@ -152,6 +152,8 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 CORS_ALLOW_CREDENTIALS = True
 
 STORAGE_BACKEND = env("STORAGE_BACKEND", "filesystem")
+STORAGE_ROOT = env("STORAGE_ROOT", str(BASE_DIR / "media"))
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:8000")
 
 # Email (MailHog en desarrollo)
 EMAIL_HOST = env("EMAIL_HOST", "mailhog")
