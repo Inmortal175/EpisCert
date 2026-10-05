@@ -1,0 +1,41 @@
+"""Django models for the persistence layer.
+
+This is the only place in the project where Django ORM models live
+(ADR-013). Domain logic stays framework-free under `apps.domain`.
+"""
+from .asset import Asset
+from .audit_log import AuditLog
+from .certificate import Certificate
+from .certificate_revocation import CertificateRevocation
+from .certificate_type import CertificateType
+from .enrollment import Enrollment
+from .enrollment_batch import EnrollmentBatch
+from .field_definition import FieldDefinition
+from .field_placement import FieldPlacement, PlacementBoundsMixin
+from .image_placement import ImagePlacement
+from .paragraph_format import ParagraphFormat
+from .person import Person
+from .person_enrollment import PersonEnrollment
+from .template import Template
+from .template_version import TemplateVersion
+from .verification_token import VerificationToken
+
+__all__ = [
+    "Asset",
+    "AuditLog",
+    "Certificate",
+    "CertificateRevocation",
+    "CertificateType",
+    "Enrollment",
+    "EnrollmentBatch",
+    "FieldDefinition",
+    "FieldPlacement",
+    "ImagePlacement",
+    "ParagraphFormat",
+    "Person",
+    "PersonEnrollment",
+    "PlacementBoundsMixin",
+    "Template",
+    "TemplateVersion",
+    "VerificationToken",
+]

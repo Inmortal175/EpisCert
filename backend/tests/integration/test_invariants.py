@@ -34,11 +34,14 @@ class TestINV01TemplateVersionImmutable:
         assert version.published_at is not None
 
     def test_cannot_modify_field_placement_after_publish(self, admin_user):
-        from apps.persistence.models import (
-            CertificateType, Template, TemplateVersion,
-            FieldDefinition, FieldPlacement,
-        )
         from apps.domain.exceptions import DomainError
+        from apps.persistence.models import (
+            CertificateType,
+            FieldDefinition,
+            FieldPlacement,
+            Template,
+            TemplateVersion,
+        )
 
         ctype = CertificateType.objects.create(code="PY", name="Python")
         tpl = Template.objects.create(certificate_type=ctype, name="Diploma")
@@ -62,8 +65,8 @@ class TestINV01TemplateVersionImmutable:
             placement.save()
 
     def test_publish_twice_fails(self, admin_user):
-        from apps.persistence.models import CertificateType, Template, TemplateVersion
         from apps.domain.exceptions import DomainError
+        from apps.persistence.models import CertificateType, Template, TemplateVersion
 
         ctype = CertificateType.objects.create(code="PY", name="Python")
         tpl = Template.objects.create(certificate_type=ctype, name="Diploma")
@@ -85,7 +88,10 @@ class TestINV03PlacementRatios:
     @pytest.fixture
     def base_placement_data(self, admin_user):
         from apps.persistence.models import (
-            CertificateType, Template, TemplateVersion, FieldDefinition,
+            CertificateType,
+            FieldDefinition,
+            Template,
+            TemplateVersion,
         )
         ctype = CertificateType.objects.create(code="PY", name="Python")
         tpl = Template.objects.create(certificate_type=ctype, name="Diploma")
@@ -106,8 +112,9 @@ class TestINV03PlacementRatios:
         ("y_ratio", -0.50), ("w_ratio", 2.00), ("h_ratio", -1.00),
     ])
     def test_ratio_out_of_range_rejected(self, base_placement_data, field, value):
-        from apps.persistence.models import FieldPlacement
         from django.core.exceptions import ValidationError
+
+        from apps.persistence.models import FieldPlacement
 
         data = {**base_placement_data, "x_ratio": 0.1, "y_ratio": 0.1,
                 "w_ratio": 0.2, "h_ratio": 0.1}
@@ -118,8 +125,9 @@ class TestINV03PlacementRatios:
 
     @pytest.mark.parametrize("x,w", [(0.80, 0.30), (0.99, 0.02), (0.50, 0.51)])
     def test_placement_exceeding_canvas_rejected(self, base_placement_data, x, w):
-        from apps.persistence.models import FieldPlacement
         from django.core.exceptions import ValidationError
+
+        from apps.persistence.models import FieldPlacement
 
         data = {**base_placement_data, "x_ratio": x, "w_ratio": w,
                 "y_ratio": 0.1, "h_ratio": 0.1}
@@ -142,7 +150,10 @@ class TestINV03PlacementRatios:
 class TestINV04UniqueEnrollmentPerson:
     def test_duplicate_enrollment_person_rejected(self, admin_user):
         from apps.persistence.models import (
-            Person, CertificateType, Enrollment, PersonEnrollment,
+            CertificateType,
+            Enrollment,
+            Person,
+            PersonEnrollment,
         )
         p = Person.objects.create(dni="12345678", full_name="Juan Pérez")
         ctype = CertificateType.objects.create(code="PY", name="Python")
@@ -168,8 +179,8 @@ class TestINV05UniquePersonByDni:
                 Person.objects.create(dni="12345678", full_name="Otro Nombre")
 
     def test_person_resolver_reuses_existing(self, admin_user):
-        from apps.persistence.models import Person
         from apps.application.excel_ingestion.resolver import PersonResolver
+        from apps.persistence.models import Person
 
         existing = Person.objects.create(dni="12345678", full_name="Juan Pérez")
         resolved = PersonResolver().resolve(
@@ -195,8 +206,13 @@ class TestINV06IssuanceIdempotency:
     def test_issue_creates_certificate_and_marks_issued(self, admin_user, storage_tmp):
         from apps.application.issuance import IssuanceService
         from apps.persistence.models import (
-            Person, CertificateType, Enrollment, PersonEnrollment,
-            Template, TemplateVersion, Certificate,
+            Certificate,
+            CertificateType,
+            Enrollment,
+            Person,
+            PersonEnrollment,
+            Template,
+            TemplateVersion,
         )
         p = Person.objects.create(dni="12345678", full_name="Juan Pérez")
         ctype = CertificateType.objects.create(code="PY", name="Python")
@@ -225,8 +241,12 @@ class TestINV06IssuanceIdempotency:
         from apps.application.issuance import IssuanceService
         from apps.domain.exceptions import DomainError
         from apps.persistence.models import (
-            Person, CertificateType, Enrollment, PersonEnrollment,
-            Template, TemplateVersion,
+            CertificateType,
+            Enrollment,
+            Person,
+            PersonEnrollment,
+            Template,
+            TemplateVersion,
         )
         p = Person.objects.create(dni="12345678", full_name="Juan Pérez")
         ctype = CertificateType.objects.create(code="PY", name="Python")
@@ -298,11 +318,14 @@ class TestINV08SnapshotIsSelfDescriptive:
 
 class TestINV09PlacementCoherence:
     def test_wrong_certificate_type_rejected(self, admin_user):
-        from apps.persistence.models import (
-            CertificateType, Template, TemplateVersion,
-            FieldDefinition, FieldPlacement,
-        )
         from apps.domain.exceptions import DomainError
+        from apps.persistence.models import (
+            CertificateType,
+            FieldDefinition,
+            FieldPlacement,
+            Template,
+            TemplateVersion,
+        )
 
         py = CertificateType.objects.create(code="PY", name="Python")
         java = CertificateType.objects.create(code="JAVA", name="Java")
@@ -325,8 +348,11 @@ class TestINV09PlacementCoherence:
 
     def test_correct_certificate_type_accepted(self, admin_user):
         from apps.persistence.models import (
-            CertificateType, Template, TemplateVersion,
-            FieldDefinition, FieldPlacement,
+            CertificateType,
+            FieldDefinition,
+            FieldPlacement,
+            Template,
+            TemplateVersion,
         )
         py = CertificateType.objects.create(code="PY", name="Python")
         tpl = Template.objects.create(certificate_type=py, name="Diploma Python")
