@@ -5,6 +5,7 @@ storage and persistence. No Django imports: persistence and storage are
 reached through repository ports resolved from the registry (ADR-013).
 """
 import hashlib
+import logging
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -16,6 +17,8 @@ from apps.domain.rendering import RenderingService
 from apps.domain.rendering.qr_injector import inject_qr
 
 from .snapshot import SnapshotBuilder
+
+logger = logging.getLogger(__name__)
 
 
 class IssuanceService:
@@ -52,10 +55,6 @@ class IssuanceService:
         self._public_base_url = public_base_url or get_repository("public_base_url")
 
     def issue(self, person_enrollment: Any, template_version: Any) -> Any:
-        with self._uow.atomic():
-            return self._issue(person_enrollment, template_version)
-
-    def _issue(self, person_enrollment: Any, template_version: Any) -> Any:
         enrollment = person_enrollment.enrollment
         if enrollment.status != "issuing":
             raise DomainError("enrollment_not_issuing")
@@ -66,6 +65,17 @@ class IssuanceService:
         if existing is not None:
             return existing
 
+        try:
+            with self._uow.atomic():
+                return self._render_and_persist(person_enrollment, template_version)
+        except Exception as exc:  # noqa: BLE001 - isolate per-row failures (RN-09.6)
+            logger.exception(
+                "issuance failed for person_enrollment %s", person_enrollment.id
+            )
+            self._mark_failure(person_enrollment, exc)
+            raise
+
+    def _render_and_persist(self, person_enrollment: Any, template_version: Any) -> Any:
         snapshot = self._build_snapshot(person_enrollment, template_version)
         image_placements = self._render_image_placements(template_version)
         pdf_bytes = self._rendering.render(template_version, snapshot, image_placements)
@@ -103,6 +113,16 @@ class IssuanceService:
             metadata={},
         )
         return certificate
+
+    def _mark_failure(self, person_enrollment: Any, exc: Exception) -> None:
+        with self._uow.atomic():
+            self._person_enrollments.mark_error(person_enrollment, str(exc))
+            self._audit.create(
+                action="issuance_failed",
+                entity_type="PersonEnrollment",
+                entity_id=person_enrollment.id,
+                metadata={"error": str(exc)},
+            )
 
     def _build_snapshot(self, person_enrollment: Any, template_version: Any) -> dict:
         person = person_enrollment.person

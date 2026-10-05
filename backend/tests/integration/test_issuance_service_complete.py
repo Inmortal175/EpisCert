@@ -173,3 +173,41 @@ def test_issue_pipeline_is_deterministic(setup):
         setup["version"].height_pt,
     )
     assert sha256(final).hexdigest() == certificate.pdf_sha256
+
+
+class _BrokenRendering:
+    def render(self, *args, **kwargs):
+        raise RuntimeError("render boom")
+
+
+class _BrokenQr:
+    def generate(self, payload):
+        raise RuntimeError("qr boom")
+
+
+def test_issue_render_failure_marks_person_enrollment_error(setup):
+    from apps.persistence.models import AuditLog, Certificate
+
+    service = IssuanceService(rendering_service=_BrokenRendering())
+    with pytest.raises(RuntimeError, match="render boom"):
+        service.issue(setup["pe"], setup["version"])
+
+    setup["pe"].refresh_from_db()
+    assert setup["pe"].status == "error"
+    assert "render boom" in setup["pe"].error_message
+    assert Certificate.objects.filter(person_enrollment=setup["pe"]).count() == 0
+    assert AuditLog.objects.filter(action="issuance_failed").exists()
+
+
+def test_issue_qr_injection_failure_marks_person_enrollment_error(setup):
+    from apps.persistence.models import AuditLog, Certificate
+
+    service = IssuanceService(qr_generator=_BrokenQr())
+    with pytest.raises(RuntimeError, match="qr boom"):
+        service.issue(setup["pe"], setup["version"])
+
+    setup["pe"].refresh_from_db()
+    assert setup["pe"].status == "error"
+    assert "qr boom" in setup["pe"].error_message
+    assert Certificate.objects.filter(person_enrollment=setup["pe"]).count() == 0
+    assert AuditLog.objects.filter(action="issuance_failed").exists()

@@ -36,3 +36,15 @@ def test_rejects_non_file_uri(tmp_path):
 
 def test_conforms_to_storage_adapter(tmp_path):
     assert isinstance(LocalFilesystemStorage(tmp_path), StorageAdapter)
+
+
+def test_default_root_reads_settings(settings, tmp_path):
+    settings.STORAGE_ROOT = str(tmp_path)
+    storage = LocalFilesystemStorage()
+    uri = storage.save(b"x", "a.bin")
+    assert storage.get(uri) == b"x"
+
+
+def test_delete_missing_is_noop(tmp_path):
+    storage = LocalFilesystemStorage(tmp_path)
+    storage.delete(f"file://{tmp_path}/does-not-exist.pdf")

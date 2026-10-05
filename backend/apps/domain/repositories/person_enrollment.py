@@ -7,6 +7,10 @@ class PersonEnrollmentRepository(Protocol):
         """Set the PersonEnrollment status to issued."""
         ...
 
+    def mark_error(self, person_enrollment: Any, message: str) -> None:
+        """Set the PersonEnrollment status to error with a message (RN-09.6)."""
+        ...
+
     def exists(self, enrollment_id: Any, person_id: Any) -> bool:
         """Return True if (enrollment, person) already has a PersonEnrollment (INV-04)."""
         ...

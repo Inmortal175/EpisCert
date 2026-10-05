@@ -9,6 +9,11 @@ class DjangoPersonEnrollmentRepository:
         person_enrollment.status = PersonEnrollmentStatus.ISSUED
         person_enrollment.save(update_fields=["status"])
 
+    def mark_error(self, person_enrollment: PersonEnrollment, message: str) -> None:
+        person_enrollment.status = PersonEnrollmentStatus.ERROR
+        person_enrollment.error_message = message
+        person_enrollment.save(update_fields=["status", "error_message"])
+
     def exists(self, enrollment_id, person_id) -> bool:
         if person_id is None:
             return False
