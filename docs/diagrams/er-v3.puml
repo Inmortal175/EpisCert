@@ -62,15 +62,26 @@ entity "PERSON_ENROLLMENT" as penroll {
   * id : UUID <<PK>>
   --
   * enrollment_id : UUID <<FK>>
-  * person_id : UUID <<FK>>
+    person_id : UUID <<FK, NULL>>
     batch_id : UUID <<FK, NULL>>
     source_row : INT
     row_data : JSONB
   * status : ENUM(pending,issued,error,skipped)
     error_message : TEXT
   --
-  <<UNIQUE(enrollment_id, person_id)>>
+  <<UNIQUE(enrollment_id, person_id) WHERE status != 'skipped'>>
 }
+
+note bottom of penroll
+  person_id es NULL si la fila del Excel
+  no pudo resolverse (DNI ausente/inválido
+  o fila vacía). El PersonEnrollment se
+  conserva para trazabilidad (US-01, ADR-014).
+
+  UNIQUE parcial: excluye filas 'skipped',
+  de modo que un duplicado puede registrarse
+  como skipped conservando la persona (ADR-015).
+end note
 
 entity "TEMPLATE" as template {
   * id : UUID <<PK>>

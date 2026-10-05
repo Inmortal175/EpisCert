@@ -125,6 +125,11 @@ Característica: Unicidad de inscripción
 
 **Implementación**: `UniqueConstraint(fields=["enrollment", "person"])` + idempotencia por SHA-256.
 
+**Nota (ADR-015)**: la restricción es un **índice único parcial** que excluye
+las filas `skipped` (`WHERE status != 'skipped'`). Así una fila duplicada
+dentro del mismo Excel puede registrarse como `skipped` conservando la
+`person` (trazabilidad, US-01), sin violar INV-04 para filas no-skipped.
+
 ---
 
 ## INV-05 — Person única por DNI (upsert)

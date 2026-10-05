@@ -13,14 +13,14 @@
 | Iteración | Total | Done | Pending | Blocked |
 |---|---|---|---|---|
 | 1 | 10 | 10 | 0 | 0 |
-| 2 | 8 | 8 | 0 | 0 |
-| 3 | 5 | 0 | 5 | 0 |
+| 2 | 9 | 9 | 0 | 0 |
+| 3 | 7 | 6 | 1 | 0 |
 | 4 | 4 | 0 | 4 | 0 |
 | 5 | 6 | 0 | 6 | 0 |
 | 6 | 6 | 0 | 6 | 0 |
 | 7 | 6 | 0 | 6 | 0 |
 | 8 | 8 | 0 | 8 | 0 |
-| Total | 53 | 18 | 35 | 0 |
+| Total | 56 | 25 | 31 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -52,16 +52,19 @@
 | T-025 | Tests unitarios de SnapshotBuilder | INV-08 | done | T-024 |
 | T-026 | Tests unitarios de generate_token | INV-07 | done | T-023 |
 | T-027 | `IssuanceService.issue()` mínimo | INV-06, RF-09 | done | T-020..T-026 |
+| T-028 | Puerto `UnitOfWork` (atomicidad sin importar Django) | ADR-013 | done | T-020 |
 
-## Iteración 3 — ExcelIngestionService (pendiente)
+## Iteración 3 — ExcelIngestionService (cerrada)
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-030 | `ExcelIngestionService.ingest()` | RF-04, INV-04, INV-05 | pending | T-027 |
-| T-031 | Idempotencia por SHA-256 | RF-04, RN-04.1 | pending | T-030 |
-| T-032 | Validación de fila contra FieldDefinitions | RF-04, RN-04.2 | pending | T-030 |
-| T-033 | Reporte de ingesta (ok_rows, error_rows) | RF-04 | pending | T-030 |
+| T-030 | `ExcelIngestionService.ingest()` | RF-04, INV-04, INV-05 | done | T-027 |
+| T-031 | Idempotencia por SHA-256 | RF-04, RN-04.1 | done | T-030 |
+| T-032 | Validación de fila contra FieldDefinitions | RF-04, RN-04.2 | done | T-030 |
+| T-033 | Reporte de ingesta (ok/error/skipped rows) | RF-04 | done | T-030 |
 | T-034 | Endpoint POST /enrollments/{id}/upload | RF-04 | pending | T-030 |
+| T-035 | Migración 0003 person nullable + ADR-014 | US-01, ADR-014 | done | T-009 |
+| T-036 | Índice único parcial PersonEnrollment + ADR-015 | INV-04, ADR-015 | done | T-009 |
 
 ## Iteración 4 — TemplateVersionService (pendiente)
 

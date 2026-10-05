@@ -122,6 +122,12 @@ alineación, valign, fuente, tamaño, color, line-height, overflow, uppercase, p
 **NO es**: un certificado (eso es Certificate; la relación es 1:1 opcional).
 **Estados**: `pending → issued` / `pending → error` / `pending → skipped`.
 **Invariante**: `(enrollment_id, person_id)` es único (INV-04).
+**Excepción**: la unicidad es parcial: aplica a filas no-skipped
+(`WHERE status != 'skipped'`). Un duplicado dentro del mismo Excel se
+registra como `skipped` conservando la persona (ADR-015).
+**person NULL**: si la fila del Excel no pudo resolverse (DNI ausente/inválido
+o fila vacía), `person` queda `NULL`; el `PersonEnrollment` se conserva para
+trazabilidad de cada fila (US-01, ADR-014).
 **Es**: la unidad de trabajo del proceso de emisión.
 
 ---

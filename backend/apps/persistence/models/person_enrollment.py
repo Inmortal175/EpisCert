@@ -19,6 +19,8 @@ class PersonEnrollment(UUIDModel):
         Person,
         on_delete=models.PROTECT,
         related_name="person_enrollments",
+        null=True,
+        blank=True,
     )
     batch = models.ForeignKey(
         EnrollmentBatch,
@@ -44,7 +46,8 @@ class PersonEnrollment(UUIDModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["enrollment", "person"],
-                name="uq_person_enrollment_enrollment_person",
+                condition=~models.Q(status="skipped"),
+                name="uniq_enrollment_person_not_skipped",
             ),
         ]
 

@@ -120,7 +120,7 @@ type = forbidden
 source_modules = apps.application
 forbidden_modules =
     apps.persistence.models
-    django.db.models
+    django
 
 [importlinter:contract:domain-no-circular]
 name = No circular imports inside domain
@@ -160,6 +160,22 @@ apps/
     ├── celery/
     └── qr_image/
 ```
+
+### Puertos, registry y UnitOfWork
+- Los servicios de `application` dependen de **puertos** (`typing.Protocol`)
+  definidos en `apps/domain/repositories/`: `PersonRepository`,
+  `CertificateRepository`, `VerificationTokenRepository`,
+  `PersonEnrollmentRepository` y `UnitOfWork`.
+- Las implementaciones Django viven en `apps/persistence/repositories/` y se
+  registran en `apps/application/registry.py` desde
+  `PersistenceConfig.ready()`. Así `IssuanceService()` puede construirse sin
+  argumentos sin que `application` importe Django.
+- La atomicidad se expone como puerto `UnitOfWork.atomic()` (implementado con
+  `django.db.transaction.atomic()`), de modo que `application` no importa
+  `django` para gestionar transacciones.
+- Nota: el contrato `application-no-django-models` prohíbe `django` (no solo
+  `django.db.models`) porque import-linter no admite subpaquetes de paquetes
+  externos dentro de `forbidden_modules`.
 
 ### Verificación en la suite
 `backend/tests/architecture/test_layers.py` ejecuta `lint-imports` como un

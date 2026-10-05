@@ -49,6 +49,31 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   `pdf_sha256="0"*64`); `AuditLog` de emisión queda `TODO(iter-5)`.
 - **Commit:** `feat(application): add minimal IssuanceService and token tests`.
 
+## Iteración 3 — ExcelIngestionService (cerrada)
+
+- **Objetivo:** ingesta de Excel con idempotencia por SHA-256, upsert de
+  personas y aislamiento de errores por fila (US-01, RF-04).
+- **Entregado:**
+  - `apps/application/excel_ingestion/`: `parser.py` (openpyxl
+    `read_only=True, data_only=True`, sin ejecutar fórmulas), `report.py`
+    (`IngestionReport`), `service.py` (`ExcelIngestionService`).
+  - Puertos y adaptadores Django: `EnrollmentBatchRepository`,
+    `FieldDefinitionRepository`, `AuditLogRepository`, y
+    `PersonEnrollmentRepository` extendido (`exists`, `create`,
+    `count_by_status`).
+  - Migraciones `0003_person_enrollment_person_nullable` (ADR-014) y
+    `0004_person_enrollment_unique_excluding_skipped` (ADR-015).
+  - Tests: `test_excel_ingestion.py` (13 integración) y
+    `test_excel_parser.py` (4 unitarios).
+- **Resultado:** 59 passed / 0 failed. Cobertura global 89%
+  (`excel_ingestion` parser/report 100%, service 96%). `lint-imports` 4
+  kept; `ruff` limpio.
+- **Decisiones:** ADR-014 (`person` nullable para filas no resolubles),
+  ADR-015 (índice único parcial `WHERE status != 'skipped'`).
+- **Deuda:** el endpoint HTTP (`T-034`) queda para Iteración 6; la rama
+  defensiva `except` por fila (service.py 111-116) no se cubre por diseño.
+- **Commit:** `feat(excel): add ExcelIngestionService with idempotency and error isolation`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

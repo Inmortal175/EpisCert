@@ -8,3 +8,42 @@ class DjangoPersonEnrollmentRepository:
     def mark_issued(self, person_enrollment: PersonEnrollment) -> None:
         person_enrollment.status = PersonEnrollmentStatus.ISSUED
         person_enrollment.save(update_fields=["status"])
+
+    def exists(self, enrollment_id, person_id) -> bool:
+        if person_id is None:
+            return False
+        return (
+            PersonEnrollment.objects.filter(
+                enrollment_id=enrollment_id,
+                person_id=person_id,
+            )
+            .exclude(status=PersonEnrollmentStatus.SKIPPED)
+            .exists()
+        )
+
+    def create(
+        self,
+        *,
+        enrollment,
+        person,
+        batch,
+        source_row: int,
+        row_data: dict,
+        status: str,
+        error_message: str = "",
+    ) -> PersonEnrollment:
+        return PersonEnrollment.objects.create(
+            enrollment=enrollment,
+            person=person,
+            batch=batch,
+            source_row=source_row,
+            row_data=row_data,
+            status=status,
+            error_message=error_message,
+        )
+
+    def count_by_status(self, batch_id, status: str) -> int:
+        return PersonEnrollment.objects.filter(
+            batch_id=batch_id,
+            status=status,
+        ).count()
