@@ -1,0 +1,129 @@
+# Backlog de tareas
+
+## Convención
+
+- ID: T-NNN (numeración estable, no se reutiliza).
+- Origen: RF/RNF/US/INV/ADR que motiva la tarea.
+- Iteración: en qué iteración TDD se ejecuta.
+- Estado: pending | in_progress | done | blocked | wontfix.
+- Dependencias: IDs de otras tareas o "—".
+
+## Progreso global
+
+| Iteración | Total | Done | Pending | Blocked |
+|---|---|---|---|---|
+| 1 | 10 | 10 | 0 | 0 |
+| 2 | 8 | 8 | 0 | 0 |
+| 3 | 5 | 0 | 5 | 0 |
+| 4 | 4 | 0 | 4 | 0 |
+| 5 | 6 | 0 | 6 | 0 |
+| 6 | 6 | 0 | 6 | 0 |
+| 7 | 6 | 0 | 6 | 0 |
+| 8 | 8 | 0 | 8 | 0 |
+| Total | 53 | 18 | 35 | 0 |
+
+> Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
+> actualiza esta tabla y se commitea junto con el código.
+
+## Iteración 1 — Modelos Django + constraints + triggers (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-001 | `apps/domain/exceptions.py` (DomainError) + `base.py` (UUIDModel, TimeStampedModel, RatioField) | ADR-013 | done | — |
+| T-002 | `enums.py` (8 TextChoices) | ADR-001 | done | — |
+| T-003 | Modelos Person, CertificateType, FieldDefinition | INV-05, RF-01, RF-02 | done | T-001, T-002 |
+| T-004 | Modelos Enrollment, EnrollmentBatch, PersonEnrollment | RF-03, RF-04, INV-04 | done | T-001, T-002 |
+| T-005 | Modelos Template, TemplateVersion (+publish) | RF-08, INV-01 | done | T-001 |
+| T-006 | Modelos FieldPlacement, ParagraphFormat (bounds/coherencia/inmutabilidad) | INV-03, INV-09 | done | T-003, T-005 |
+| T-007 | Modelos Asset, ImagePlacement | RF-06 | done | T-005 |
+| T-008 | Modelos Certificate, VerificationToken, CertificateRevocation, AuditLog | INV-06, INV-07, RF-14 | done | T-004, T-005 |
+| T-009 | Migraciones 0001_initial + 0002_invariants_triggers | INV-01, INV-03, INV-04, INV-05, INV-09 | done | T-003..T-008 |
+| T-010 | `tests/integration/test_db_enforcement.py` (SQL crudo) | INV-01, INV-03, INV-09 | done | T-009 |
+
+## Iteración 2 — Métodos de dominio (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-020 | Registry + puertos de repositorio | ADR-013 | done | — |
+| T-021 | Repos Django + wiring en ready() | ADR-013 | done | T-020 |
+| T-022 | `PersonResolver.resolve()` | INV-05, RF-04 | done | T-020, T-021 |
+| T-023 | `generate_token()` puro | INV-07, RF-10 | done | — |
+| T-024 | `SnapshotBuilder.build()` | INV-08, RF-09 | done | — |
+| T-025 | Tests unitarios de SnapshotBuilder | INV-08 | done | T-024 |
+| T-026 | Tests unitarios de generate_token | INV-07 | done | T-023 |
+| T-027 | `IssuanceService.issue()` mínimo | INV-06, RF-09 | done | T-020..T-026 |
+
+## Iteración 3 — ExcelIngestionService (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-030 | `ExcelIngestionService.ingest()` | RF-04, INV-04, INV-05 | pending | T-027 |
+| T-031 | Idempotencia por SHA-256 | RF-04, RN-04.1 | pending | T-030 |
+| T-032 | Validación de fila contra FieldDefinitions | RF-04, RN-04.2 | pending | T-030 |
+| T-033 | Reporte de ingesta (ok_rows, error_rows) | RF-04 | pending | T-030 |
+| T-034 | Endpoint POST /enrollments/{id}/upload | RF-04 | pending | T-030 |
+
+## Iteración 4 — TemplateVersionService (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-040 | PlacementValidator (extraer de save()) | ADR-013, INV-03, INV-09 | pending | — |
+| T-041 | `TemplateVersionService.publish()` | RF-08, INV-01 | pending | T-040 |
+| T-042 | `TemplateVersionService.clone_version()` | RF-06, RN-06.3 | pending | T-041 |
+| T-043 | Endpoints de templates y versions | RF-06, RF-08 | pending | T-041 |
+
+## Iteración 5 — Rendering + QR (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-050 | RenderingService con ReportLab | RF-09, RNF-03, ADR-005 | pending | — |
+| T-051 | OverlayComposer con pypdf | RF-09, ADR-005 | pending | T-050 |
+| T-052 | QrGenerator (imagen QR) | RF-10, INV-07 | pending | — |
+| T-053 | Inyección de QR con pypdf | RF-09, RN-09.5 | pending | T-050, T-052 |
+| T-054 | IssuanceService completo (con render) | RF-09 | pending | T-050..T-053 |
+| T-055 | Tests de determinismo (RNF-03) | RNF-03 | pending | T-050 |
+
+## Iteración 6 — Endpoints de administración (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-060 | Auth JWT (login, refresh, me) | RF-19, ADR-009, ADR-010 | pending | — |
+| T-061 | Endpoints certificate-types | RF-01 | pending | T-060 |
+| T-062 | Endpoints enrollments | RF-03, RF-04 | pending | T-060 |
+| T-063 | Endpoints templates/versions | RF-06 | pending | T-060 |
+| T-064 | Endpoints issuance | RF-09 | pending | T-060 |
+| T-065 | Endpoints certificates (revoke) | RF-13 | pending | T-060 |
+
+## Iteración 7 — Verificación pública (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-070 | `VerificationService.by_dni()` | RF-11 | pending | — |
+| T-071 | `VerificationService.by_token()` | RF-12 | pending | — |
+| T-072 | Endpoint /public/verify (DNI) | RF-11 | pending | T-070 |
+| T-073 | Endpoint /public/verify/{token} | RF-12 | pending | T-071 |
+| T-074 | Rate limiting (IP + DNI) | RF-20, ADR-011 | pending | T-072, T-073 |
+| T-075 | Tests de privacidad (RNF-06) | RNF-06 | pending | T-072, T-073 |
+
+## Iteración 8 — Frontend (pendiente)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-080 | Setup Next.js + shadcn + Tailwind | — | pending | — |
+| T-081 | Página login + auth context | RF-19 | pending | T-080, T-060 |
+| T-082 | Página CRUD certificate-types | RF-01 | pending | T-080 |
+| T-083 | Página upload Excel | RF-04 | pending | T-080, T-034 |
+| T-084 | Editor de plantillas (react-konva) | RF-06 | pending | T-080, T-043 |
+| T-085 | Página emisión | RF-09 | pending | T-080, T-064 |
+| T-086 | Página verificación pública (DNI) | RF-11 | pending | T-080, T-072 |
+| T-087 | Página verificación pública (QR) | RF-12 | pending | T-080, T-073 |
+
+## Reglas de mantenimiento
+
+1. El agente lo mantiene actualizado. Al cerrar cada tarea, cambia su
+   estado a `done`. Al cerrar cada iteración, actualiza la tabla de
+   progreso global.
+2. Cada tarea nueva que aparezca se añade con un ID secuencial.
+3. Las tareas bloqueadas se marcan con `blocked` y se documenta el motivo.
+4. El backlog es un documento vivo. Se commitea junto con el código en
+   cada cierre de iteración.

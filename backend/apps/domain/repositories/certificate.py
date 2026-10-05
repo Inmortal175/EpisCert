@@ -1,0 +1,21 @@
+from typing import Any, Protocol, runtime_checkable
+
+
+@runtime_checkable
+class CertificateRepository(Protocol):
+    def get_by_person_enrollment(self, person_enrollment_id: Any) -> Any | None:
+        """Return the Certificate for a PersonEnrollment, or None (INV-06)."""
+        ...
+
+    def create(
+        self,
+        *,
+        person_enrollment: Any,
+        template_version: Any,
+        data_snapshot: dict,
+        pdf_uri: str,
+        pdf_sha256: str,
+        issued_at: Any,
+    ) -> Any:
+        """Persist and return a new Certificate."""
+        ...

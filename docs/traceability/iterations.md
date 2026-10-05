@@ -1,0 +1,59 @@
+# Registro de trazabilidad por iteración
+
+Documento vivo que resume **qué se hizo, por qué y con qué evidencia** en
+cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
+(estado por tarea) y a los ADRs (decisiones).
+
+## Fases previas (documentación y bootstrap)
+
+| Fase | Alcance | Evidencia | Commit |
+|---|---|---|---|
+| 0 | Bootstrap Django + Docker (Makefile, compose, settings, tests movidos a `backend/`) | `pytest --collect-only` = 24 tests; `lint-imports` OK | `e8f7507` |
+| A | Corrección de arquitectura (`.importlinter`, AGENTS, estructura, ADR-013) | `lint-imports` 4 contratos | `962362d` |
+| A | PDFs de diagramas en `docs/diagrams/pdf/` | 17 PDFs | `49c68d3` |
+| A | `.obsidian/` ignorado | `git ls-files` limpio | `b38f3a1` |
+| A | `04-performance.md`, 17 `.puml`, README, ADR-012 | `plantuml -checkonly` 17/17 | `7de7f72` |
+| B | Fechas de ADRs normalizadas | 5 archivos | `2fa4ee7` |
+| B | ADR-001..008 inferidos y aceptados | 13 ADRs totales | `6d43d97` |
+
+## Iteración 1 — Modelos Django + constraints + triggers (cerrada)
+
+- **Objetivo:** poner verdes los tests de modelo de `test_invariants.py`
+  (INV-01, INV-03, INV-04, INV-05, INV-09).
+- **Entregado:** 16 modelos en `apps/persistence/models/` (+ `base.py`,
+  `enums.py`), `DomainError` en `apps/domain/exceptions.py`, migraciones
+  `0001_initial` (CHECKs INV-03, UNIQUEs INV-04/05/07) y
+  `0002_invariants_triggers` (triggers INV-01 e INV-09).
+- **Extra:** `tests/integration/test_db_enforcement.py` (6 tests SQL crudo).
+- **Resultado:** 26 passed / 5 failed (los 5 rojos son de servicios aún no
+  implementados). Cobertura 94%. `lint-imports` y `ruff` limpios.
+- **Commit:** `63f7395`.
+
+## Iteración 2 — Métodos de dominio (cerrada)
+
+- **Objetivo:** puertos de repositorio (DIP) + `PersonResolver`,
+  `SnapshotBuilder` e `IssuanceService` mínimo (INV-05, INV-08, INV-06).
+- **Entregado:**
+  - `apps/application/registry.py` (service locator).
+  - Puertos en `apps/domain/repositories/` (Protocols) + `UnitOfWork`.
+  - Adaptadores Django en `apps/persistence/repositories/`, registrados en
+    `PersistenceConfig.ready()`.
+  - `PersonResolver.resolve()` (INV-05), `SnapshotBuilder.build()` (INV-08),
+    `generate_token()` (INV-07), `IssuanceService.issue()` (INV-06).
+  - Tests unitarios puros: `test_snapshot_builder.py`, `test_token_generator.py`,
+    `test_registry.py`.
+- **Resultado:** 42 passed / 0 failed. Cobertura global 90%
+  (`issuance/service.py` 95%, `snapshot.py`/`token.py`/`registry.py` 100%).
+  `lint-imports` 4 kept; `ruff` limpio.
+- **Deuda:** render y QR real son stubs (`pdf_uri="pending://..."`,
+  `pdf_sha256="0"*64`); `AuditLog` de emisión queda `TODO(iter-5)`.
+- **Commit:** `feat(application): add minimal IssuanceService and token tests`.
+
+## Convenciones de actualización
+
+1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.
+2. Al cerrar una iteración, se actualiza la tabla de progreso global del
+   backlog y se añade una sección aquí con objetivo, entregado, resultado y
+   commit.
+3. Las decisiones arquitectónicas se registran como ADR; las deuda técnica
+   se anota como `TODO(iter-N)` en el código y en este registro.
