@@ -16,10 +16,13 @@ class PersistenceConfig(AppConfig):
         from apps.persistence.repositories import (
             DjangoAuditLogRepository,
             DjangoCertificateRepository,
+            DjangoCertificateRevocationRepository,
             DjangoEnrollmentBatchRepository,
+            DjangoEnrollmentRepository,
             DjangoFieldDefinitionRepository,
             DjangoPersonEnrollmentRepository,
             DjangoPersonRepository,
+            DjangoTemplateRepository,
             DjangoTemplateVersionRepository,
             DjangoUnitOfWork,
             DjangoVerificationTokenRepository,
@@ -27,11 +30,16 @@ class PersistenceConfig(AppConfig):
 
         register_repository("person", DjangoPersonRepository())
         register_repository("certificate", DjangoCertificateRepository())
+        register_repository(
+            "certificate_revocation", DjangoCertificateRevocationRepository()
+        )
         register_repository("verification_token", DjangoVerificationTokenRepository())
         register_repository("person_enrollment", DjangoPersonEnrollmentRepository())
         register_repository("enrollment_batch", DjangoEnrollmentBatchRepository())
+        register_repository("enrollment", DjangoEnrollmentRepository())
         register_repository("field_definition", DjangoFieldDefinitionRepository())
         register_repository("audit_log", DjangoAuditLogRepository())
+        register_repository("template", DjangoTemplateRepository())
         register_repository("template_version", DjangoTemplateVersionRepository())
         register_repository("unit_of_work", DjangoUnitOfWork())
 

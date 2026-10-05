@@ -128,6 +128,32 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   overlays presigned con imágenes siguen parcialmente sin cubrir.
 - **Commit:** `feat(rendering): add RenderingService, QrGenerator and deterministic PDF composition`.
 
+## Iteración 6 — Endpoints HTTP de administración + auth JWT (cerrada)
+
+- **Objetivo:** API REST de administración con auth JWT en cookies, errores
+  RFC 7807, paginación y OpenAPI (RF-01..RF-17, ADR-009/010/011).
+- **Entregado:**
+  - Auth: `CookieJWTAuthentication`, `/auth/{login,refresh,logout,me}`,
+    `django-axes` (lockout RNF-30), cookies httpOnly + `SameSite=Strict`.
+  - `apps/api/`: `exception_handler` (RFC 7807), `pagination`, `axes`,
+    `schema` (extensión OpenAPI de auth), serializers y views por dominio.
+  - Endpoints: certificate-types/fields, enrollments (+upload/mark-ready/
+    issue/person-enrollments), templates/versions/placements/publish/preview,
+    certificates (download/revoke), audit-logs.
+  - Servicios: `EnrollmentService.mark_ready`, `IssuanceService.issue_batch`,
+    `TemplateVersionService.create_version/preview`, `RevocationService`.
+  - Nuevos puertos/repos: `EnrollmentRepository`, `TemplateRepository`,
+    `CertificateRevocationRepository` y extensiones de los existentes.
+  - `make schema-validate` (`spectacular --validate --fail-on-warn`).
+- **Resultado:** 219 passed / 0 failed. Cobertura global 91%. `lint-imports`
+  4 kept; `ruff` limpio; schema OpenAPI válido.
+- **Incidencias resueltas:** `UniqueValidator` vs `DomainError` (409),
+  `get_queryset` filtrando `get_object`, respuesta write→read en `create`,
+  `http_method_names` bloqueando `@action`, warnings de drf-spectacular.
+- **Deuda:** rate limiting fino de endpoints públicos (Iteración 7);
+  `schemathesis` como contrato (deuda); endpoints de verificación pública.
+- **Commit:** `feat(api): add admin endpoints with JWT auth`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

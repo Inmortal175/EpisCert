@@ -1,0 +1,252 @@
+"""API tests for templates, versions and placements (RF-06, RF-08)."""
+from io import BytesIO
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from reportlab.pdfgen import canvas
+from rest_framework.test import APIClient
+
+from apps.persistence.models import (
+    CertificateType,
+    FieldDefinition,
+    FieldPlacement,
+    ParagraphFormat,
+    Template,
+    TemplateVersion,
+)
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def auth_client(db):
+    get_user_model().objects.create_user(
+        username="admin", password="secret-pass-123"
+    )
+    client = APIClient()
+    client.post(
+        "/api/v1/auth/login",
+        {"username": "admin", "password": "secret-pass-123"},
+        format="json",
+    )
+    return client
+
+
+def _make_pdf() -> bytes:
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer)
+    pdf.drawString(10, 10, "x")
+    pdf.showPage()
+    pdf.save()
+    return buffer.getvalue()
+
+
+def _ctype_with_field(code="PY"):
+    ctype = CertificateType.objects.create(code=code, name=code)
+    field = FieldDefinition.objects.create(
+        certificate_type=ctype, key="nombre", label="Nombre", source="person",
+        source_path="full_name", data_type="text", required=True,
+    )
+    return ctype, field
+
+
+def _template_with_version(*, publish=False):
+    ctype, field = _ctype_with_field()
+    template = Template.objects.create(certificate_type=ctype, name="Diploma")
+    version = TemplateVersion.objects.create(
+        template=template, version=1, pdf_uri="s3://x", pdf_sha256="0" * 64,
+        page_count=1, width_pt=595.0, height_pt=842.0, pdf_presigned=False,
+    )
+    if publish:
+        placement = FieldPlacement.objects.create(
+            template_version=version, field_definition=field, page=1,
+            x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+        )
+        ParagraphFormat.objects.create(field_placement=placement)
+        version.publish()
+    return {"ctype": ctype, "field": field, "template": template, "version": version}
+
+
+def _placement_payload(field_definition_id, **ratios):
+    return {
+        "kind": "field",
+        "field_definition_id": str(field_definition_id),
+        "page": 1,
+        "x_ratio": "0.1",
+        "y_ratio": "0.2",
+        "w_ratio": "0.4",
+        "h_ratio": "0.05",
+        **ratios,
+    }
+
+
+def test_list_templates(auth_client):
+    ctype, _ = _ctype_with_field()
+    Template.objects.create(certificate_type=ctype, name="A")
+    Template.objects.create(certificate_type=ctype, name="B")
+    response = auth_client.get("/api/v1/templates")
+    assert response.status_code == 200
+    assert response.json()["count"] == 2
+
+
+def test_create_template(auth_client):
+    ctype, _ = _ctype_with_field()
+    response = auth_client.post(
+        "/api/v1/templates",
+        {"certificate_type_id": str(ctype.id), "name": "Diploma"},
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.json()["name"] == "Diploma"
+
+
+def test_list_template_versions(auth_client):
+    data = _template_with_version()
+    response = auth_client.get(f"/api/v1/templates/{data['template'].id}/versions")
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+
+
+def test_create_version_with_valid_pdf(auth_client, storage_tmp):
+    ctype, _ = _ctype_with_field()
+    template = Template.objects.create(certificate_type=ctype, name="Diploma")
+    upload = SimpleUploadedFile("t.pdf", _make_pdf(), content_type="application/pdf")
+    response = auth_client.post(
+        f"/api/v1/templates/{template.id}/versions",
+        {"pdf": upload, "pdf_presigned": "false"},
+        format="multipart",
+    )
+    assert response.status_code == 201
+    assert response.json()["version"] == 1
+
+
+def test_create_version_with_invalid_pdf_returns_400(auth_client, storage_tmp):
+    ctype, _ = _ctype_with_field()
+    template = Template.objects.create(certificate_type=ctype, name="Diploma")
+    upload = SimpleUploadedFile("t.pdf", b"not a pdf", content_type="application/pdf")
+    response = auth_client.post(
+        f"/api/v1/templates/{template.id}/versions",
+        {"pdf": upload},
+        format="multipart",
+    )
+    assert response.status_code == 400
+
+
+def test_create_version_with_js_embedded_returns_400(auth_client, storage_tmp):
+    ctype, _ = _ctype_with_field()
+    template = Template.objects.create(certificate_type=ctype, name="Diploma")
+    upload = SimpleUploadedFile(
+        "t.pdf", _make_pdf() + b"/JavaScript", content_type="application/pdf"
+    )
+    response = auth_client.post(
+        f"/api/v1/templates/{template.id}/versions",
+        {"pdf": upload},
+        format="multipart",
+    )
+    assert response.status_code == 400
+
+
+def test_delete_draft_version(auth_client):
+    data = _template_with_version()
+    response = auth_client.delete(f"/api/v1/template-versions/{data['version'].id}")
+    assert response.status_code == 204
+
+
+def test_delete_published_version_returns_409(auth_client):
+    data = _template_with_version(publish=True)
+    response = auth_client.delete(f"/api/v1/template-versions/{data['version'].id}")
+    assert response.status_code == 409
+
+
+def test_create_field_placement(auth_client):
+    data = _template_with_version()
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/placements",
+        _placement_payload(data["field"].id),
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.json()["z_index"] == 0
+
+
+def test_create_field_placement_out_of_bounds_returns_400(auth_client):
+    data = _template_with_version()
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/placements",
+        _placement_payload(data["field"].id, x_ratio="0.8", w_ratio="0.3"),
+        format="json",
+    )
+    assert response.status_code == 400
+
+
+def test_create_field_placement_wrong_type_returns_400(auth_client):
+    data = _template_with_version()
+    _, other_field = _ctype_with_field(code="JAVA")
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/placements",
+        _placement_payload(other_field.id),
+        format="json",
+    )
+    assert response.status_code == 400
+
+
+def test_create_field_placement_on_published_returns_409(auth_client):
+    data = _template_with_version(publish=True)
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/placements",
+        _placement_payload(data["field"].id),
+        format="json",
+    )
+    assert response.status_code == 409
+
+
+def test_publish_version(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/publish"
+    )
+    assert response.status_code == 200
+    assert response.json()["published_at"] is not None
+
+
+def test_publish_version_without_placements_returns_409(auth_client):
+    data = _template_with_version()
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/publish"
+    )
+    assert response.status_code == 409
+
+
+def test_publish_already_published_returns_409(auth_client):
+    data = _template_with_version(publish=True)
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/publish"
+    )
+    assert response.status_code == 409
+
+
+def test_preview_returns_pdf(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/preview",
+        {"sample_data": {"nombre": "Juan"}},
+        format="json",
+    )
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/pdf"
+
+
+def test_requires_authentication(db):
+    client = APIClient()
+    assert client.get("/api/v1/templates").status_code == 401

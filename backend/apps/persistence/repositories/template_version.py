@@ -16,6 +16,29 @@ class DjangoTemplateVersionRepository:
             .first()
         )
 
+    def get(self, template_version_id):
+        return (
+            TemplateVersion.objects.select_related("template")
+            .filter(id=template_version_id)
+            .first()
+        )
+
+    def list_by_template(self, template_id) -> list[TemplateVersion]:
+        return list(
+            TemplateVersion.objects.filter(template_id=template_id).order_by("-version")
+        )
+
+    def last_version_number(self, template_id) -> int:
+        latest = (
+            TemplateVersion.objects.filter(template_id=template_id)
+            .order_by("-version")
+            .first()
+        )
+        return latest.version if latest else 0
+
+    def delete(self, template_version) -> None:
+        template_version.delete()
+
     def get_published(self, template_id):
         return (
             TemplateVersion.objects.filter(
@@ -25,6 +48,22 @@ class DjangoTemplateVersionRepository:
             .order_by("-version")
             .first()
         )
+
+    def get_published_for_certificate_type(self, certificate_type_id):
+        return (
+            TemplateVersion.objects.filter(
+                template__certificate_type_id=certificate_type_id,
+                published_at__isnull=False,
+            )
+            .order_by("-version")
+            .first()
+        )
+
+    def exists_published_for_certificate_type(self, certificate_type_id) -> bool:
+        return TemplateVersion.objects.filter(
+            template__certificate_type_id=certificate_type_id,
+            published_at__isnull=False,
+        ).exists()
 
     def create(
         self,

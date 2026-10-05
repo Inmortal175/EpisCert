@@ -17,10 +17,10 @@
 | 3 | 7 | 6 | 1 | 0 |
 | 4 | 7 | 6 | 1 | 0 |
 | 5 | 8 | 8 | 0 | 0 |
-| 6 | 6 | 0 | 6 | 0 |
+| 6 | 9 | 9 | 0 | 0 |
 | 7 | 6 | 0 | 6 | 0 |
 | 8 | 8 | 0 | 8 | 0 |
-| Total | 61 | 39 | 22 | 0 |
+| Total | 64 | 48 | 16 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -91,16 +91,19 @@
 | T-056 | StorageAdapter (puerto) + LocalFilesystemStorage | ADR-006, RNF-34 | done | — |
 | T-057 | `AssetKind.QR` + migración 0005 + ADR-016 | RF-10, RN-10.3 | done | — |
 
-## Iteración 6 — Endpoints de administración (pendiente)
+## Iteración 6 — Endpoints de administración (cerrada)
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-060 | Auth JWT (login, refresh, me) | RF-19, ADR-009, ADR-010 | pending | — |
-| T-061 | Endpoints certificate-types | RF-01 | pending | T-060 |
-| T-062 | Endpoints enrollments | RF-03, RF-04 | pending | T-060 |
-| T-063 | Endpoints templates/versions | RF-06 | pending | T-060 |
-| T-064 | Endpoints issuance | RF-09 | pending | T-060 |
-| T-065 | Endpoints certificates (revoke) | RF-13 | pending | T-060 |
+| T-060 | Auth JWT (login, refresh, logout, me) con cookies httpOnly + axes | RF-19, ADR-009, ADR-010, RNF-30 | done | — |
+| T-061 | Endpoints certificate-types + fields | RF-01, RF-02 | done | T-060 |
+| T-062 | Endpoints enrollments (upload, mark-ready, issue, person-enrollments) | RF-03, RF-04, RF-05, RF-09 | done | T-060 |
+| T-063 | Endpoints templates/versions/placements/publish/preview | RF-06, RF-08 | done | T-060 |
+| T-064 | Endpoints issuance (`issue_batch`) | RF-09 | done | T-060 |
+| T-065 | Endpoints certificates (download, revoke) | RF-13, RF-15 | done | T-060 |
+| T-066 | Exception handler RFC 7807 + paginación | RF-14, RNF-35 | done | T-060 |
+| T-067 | Endpoint audit-logs + validación OpenAPI (`schema-validate`) | RF-14, RF-17 | done | T-060 |
+| T-068 | `RevocationService` + `EnrollmentService.mark_ready` + `TemplateVersionService.create_version/preview` | RF-05, RF-06, RF-13 | done | — |
 
 ## Iteración 7 — Verificación pública (pendiente)
 

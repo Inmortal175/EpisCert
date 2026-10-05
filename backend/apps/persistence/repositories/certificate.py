@@ -4,6 +4,9 @@ from apps.persistence.models import Certificate
 class DjangoCertificateRepository:
     """Certificate repository backed by the Django ORM."""
 
+    def get(self, certificate_id):
+        return Certificate.objects.filter(id=certificate_id).first()
+
     def get_by_person_enrollment(self, person_enrollment_id):
         return Certificate.objects.filter(
             person_enrollment_id=person_enrollment_id

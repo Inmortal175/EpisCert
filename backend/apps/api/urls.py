@@ -1,0 +1,26 @@
+"""API v1 URLs (admin)."""
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from apps.api.views.audit import AuditLogViewSet
+from apps.api.views.auth import LoginView, LogoutView, MeView, RefreshView
+from apps.api.views.certificate import CertificateViewSet
+from apps.api.views.certificate_type import CertificateTypeViewSet
+from apps.api.views.enrollment import EnrollmentViewSet
+from apps.api.views.template import TemplateVersionViewSet, TemplateViewSet
+
+router = DefaultRouter(trailing_slash=False)
+router.register("certificate-types", CertificateTypeViewSet, basename="certificate-type")
+router.register("enrollments", EnrollmentViewSet, basename="enrollment")
+router.register("templates", TemplateViewSet, basename="template")
+router.register("template-versions", TemplateVersionViewSet, basename="template-version")
+router.register("certificates", CertificateViewSet, basename="certificate")
+router.register("audit-logs", AuditLogViewSet, basename="audit-log")
+
+urlpatterns = [
+    path("auth/login", LoginView.as_view(), name="auth-login"),
+    path("auth/refresh", RefreshView.as_view(), name="auth-refresh"),
+    path("auth/logout", LogoutView.as_view(), name="auth-logout"),
+    path("auth/me", MeView.as_view(), name="auth-me"),
+    path("", include(router.urls)),
+]

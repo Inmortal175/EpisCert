@@ -16,6 +16,7 @@ from apps.domain.qr.token import generate_token
 from apps.domain.rendering import RenderingService
 from apps.domain.rendering.qr_injector import inject_qr
 
+from .batch import BatchResult
 from .snapshot import SnapshotBuilder
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,8 @@ class IssuanceService:
         certificate_repository: Any | None = None,
         token_repository: Any | None = None,
         person_enrollment_repository: Any | None = None,
+        enrollment_repository: Any | None = None,
+        template_version_repository: Any | None = None,
         unit_of_work: Any | None = None,
         snapshot_builder: SnapshotBuilder | None = None,
         token_generator: Any | None = None,
@@ -42,6 +45,10 @@ class IssuanceService:
         self._tokens = token_repository or get_repository("verification_token")
         self._person_enrollments = person_enrollment_repository or get_repository(
             "person_enrollment"
+        )
+        self._enrollments = enrollment_repository or get_repository("enrollment")
+        self._template_versions = template_version_repository or get_repository(
+            "template_version"
         )
         self._uow = unit_of_work or get_repository("unit_of_work")
         self._snapshot_builder = snapshot_builder or SnapshotBuilder()
@@ -74,6 +81,56 @@ class IssuanceService:
             )
             self._mark_failure(person_enrollment, exc)
             raise
+
+    def issue_batch(self, enrollment_id: Any) -> BatchResult:
+        enrollment = self._enrollments.get_for_update(enrollment_id)
+        if enrollment is None:
+            raise DomainError("not_found")
+        if enrollment.status != "ready":
+            raise DomainError("enrollment_not_ready")
+
+        template_version = self._template_versions.get_published_for_certificate_type(
+            enrollment.certificate_type_id
+        )
+        if template_version is None:
+            raise DomainError("no_published_template")
+
+        self._enrollments.set_status(enrollment, "issuing")
+        pending = self._person_enrollments.list_pending(enrollment_id)
+
+        issued = errors = skipped = 0
+        error_details: list[dict] = []
+        for person_enrollment in pending:
+            if self._certificates.get_by_person_enrollment(person_enrollment.id):
+                skipped += 1
+                continue
+            try:
+                self.issue(person_enrollment, template_version)
+                issued += 1
+            except Exception as exc:  # noqa: BLE001 - isolate per-row failures
+                errors += 1
+                error_details.append(
+                    {
+                        "person_enrollment_id": str(person_enrollment.id),
+                        "error_code": getattr(exc, "code", "error"),
+                        "error_message": str(exc),
+                    }
+                )
+
+        self._enrollments.set_status(enrollment, "issued")
+        self._audit.create(
+            action="enrollment_issued",
+            entity_type="Enrollment",
+            entity_id=enrollment.id,
+            metadata={"issued": issued, "errors": errors, "skipped": skipped},
+        )
+        return BatchResult(
+            enrollment_id=enrollment.id,
+            issued=issued,
+            errors=errors,
+            skipped=skipped,
+            error_details=error_details,
+        )
 
     def _render_and_persist(self, person_enrollment: Any, template_version: Any) -> Any:
         snapshot = self._build_snapshot(person_enrollment, template_version)

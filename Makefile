@@ -58,6 +58,9 @@ cov: ## Cobertura de tests
 lint-imports: ## Verifica reglas de arquitectura
 	$(BACKEND) lint-imports
 
+schema-validate: ## Valida el schema OpenAPI con drf-spectacular
+	$(BACKEND) python manage.py spectacular --validate --fail-on-warn
+
 verify: ## Verifica trazabilidad RF/RNF/INV
 	$(BACKEND) python scripts/verify_traceability.py
 

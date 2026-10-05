@@ -52,3 +52,19 @@ class DjangoPersonEnrollmentRepository:
             batch_id=batch_id,
             status=status,
         ).count()
+
+    def count_for_enrollment(self, enrollment_id, status: str) -> int:
+        return PersonEnrollment.objects.filter(
+            enrollment_id=enrollment_id,
+            status=status,
+        ).count()
+
+    def list_pending(self, enrollment_id) -> list[PersonEnrollment]:
+        return list(
+            PersonEnrollment.objects.filter(
+                enrollment_id=enrollment_id,
+                status=PersonEnrollmentStatus.PENDING,
+            )
+            .select_related("person", "enrollment__certificate_type")
+            .order_by("source_row")
+        )

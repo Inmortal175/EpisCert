@@ -32,3 +32,11 @@ class PersonEnrollmentRepository(Protocol):
     def count_by_status(self, batch_id: Any, status: str) -> int:
         """Return the number of PersonEnrollments of a batch in the given status."""
         ...
+
+    def count_for_enrollment(self, enrollment_id: Any, status: str) -> int:
+        """Return the number of PersonEnrollments of an Enrollment in a status."""
+        ...
+
+    def list_pending(self, enrollment_id: Any) -> list[Any]:
+        """Return the pending PersonEnrollments of an Enrollment."""
+        ...

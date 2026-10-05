@@ -7,8 +7,32 @@ class TemplateVersionRepository(Protocol):
         """Return the TemplateVersion locked with SELECT ... FOR UPDATE (ADR-007)."""
         ...
 
+    def get(self, template_version_id: Any) -> Any | None:
+        """Return the TemplateVersion by id, or None."""
+        ...
+
+    def list_by_template(self, template_id: Any) -> list[Any]:
+        """Return the versions of a Template (newest first)."""
+        ...
+
+    def last_version_number(self, template_id: Any) -> int:
+        """Return the highest version number of a Template (0 if none)."""
+        ...
+
+    def delete(self, template_version: Any) -> None:
+        """Delete a draft TemplateVersion."""
+        ...
+
     def get_published(self, template_id: Any) -> Any | None:
         """Return the latest published TemplateVersion of a Template, or None."""
+        ...
+
+    def get_published_for_certificate_type(self, certificate_type_id: Any) -> Any | None:
+        """Return a published TemplateVersion for a CertificateType, or None."""
+        ...
+
+    def exists_published_for_certificate_type(self, certificate_type_id: Any) -> bool:
+        """Return True if a published TemplateVersion exists for a type."""
         ...
 
     def create(
