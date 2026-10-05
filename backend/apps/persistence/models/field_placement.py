@@ -1,13 +1,14 @@
-from decimal import Decimal
-
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.domain.exceptions import DomainError
+from apps.domain.validation import PlacementValidator
 
 from .base import RatioField, UUIDModel
 from .field_definition import FieldDefinition
 from .template_version import TemplateVersion
+
+_validator = PlacementValidator()
 
 
 class PlacementBoundsMixin(models.Model):
@@ -25,24 +26,9 @@ class PlacementBoundsMixin(models.Model):
 
     def clean(self) -> None:
         super().clean()
-        errors: dict[str, str] = {}
-        for name in ("x_ratio", "y_ratio", "w_ratio", "h_ratio"):
-            value = getattr(self, name)
-            if value is None:
-                continue
-            if name in ("w_ratio", "h_ratio"):
-                out_of_bounds = value <= 0 or value > 1
-            else:
-                out_of_bounds = value < 0 or value > 1
-            if out_of_bounds:
-                errors[name] = "ratio_out_of_bounds"
-        if not errors and (
-            self.x_ratio + self.w_ratio > Decimal("1")
-            or self.y_ratio + self.h_ratio > Decimal("1")
-        ):
-            errors["__all__"] = "placement_exceeds_canvas"
-        if errors:
-            raise ValidationError(errors)
+        error = _validator.bounds_error(self)
+        if error is not None:
+            raise ValidationError({"__all__": error})
 
 
 class FieldPlacement(PlacementBoundsMixin, UUIDModel):
@@ -103,21 +89,14 @@ class FieldPlacement(PlacementBoundsMixin, UUIDModel):
         return f"{self.template_version_id}:{self.field_definition_id}"
 
     def save(self, *args, **kwargs):
-        self._assert_coherence()
+        _validator.validate_bounds(self)
+        _validator.validate_coherence(self)
         self._assert_parent_editable()
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         self._assert_parent_editable()
         return super().delete(*args, **kwargs)
-
-    def _assert_coherence(self) -> None:
-        if not (self.field_definition_id and self.template_version_id):
-            return
-        field_type_id = self.field_definition.certificate_type_id
-        template_type_id = self.template_version.template.certificate_type_id
-        if field_type_id != template_type_id:
-            raise DomainError("field_definition_wrong_type")
 
     def _assert_parent_editable(self) -> None:
         if self.template_version_id and not self.template_version.is_editable():

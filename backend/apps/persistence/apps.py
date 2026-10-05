@@ -20,6 +20,7 @@ class PersistenceConfig(AppConfig):
             DjangoFieldDefinitionRepository,
             DjangoPersonEnrollmentRepository,
             DjangoPersonRepository,
+            DjangoTemplateVersionRepository,
             DjangoUnitOfWork,
             DjangoVerificationTokenRepository,
         )
@@ -31,6 +32,7 @@ class PersistenceConfig(AppConfig):
         register_repository("enrollment_batch", DjangoEnrollmentBatchRepository())
         register_repository("field_definition", DjangoFieldDefinitionRepository())
         register_repository("audit_log", DjangoAuditLogRepository())
+        register_repository("template_version", DjangoTemplateVersionRepository())
         register_repository("unit_of_work", DjangoUnitOfWork())
 
         type(self)._repositories_registered = True

@@ -15,12 +15,12 @@
 | 1 | 10 | 10 | 0 | 0 |
 | 2 | 9 | 9 | 0 | 0 |
 | 3 | 7 | 6 | 1 | 0 |
-| 4 | 4 | 0 | 4 | 0 |
+| 4 | 7 | 6 | 1 | 0 |
 | 5 | 6 | 0 | 6 | 0 |
 | 6 | 6 | 0 | 6 | 0 |
 | 7 | 6 | 0 | 6 | 0 |
 | 8 | 8 | 0 | 8 | 0 |
-| Total | 56 | 25 | 31 | 0 |
+| Total | 59 | 31 | 28 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -66,14 +66,17 @@
 | T-035 | Migración 0003 person nullable + ADR-014 | US-01, ADR-014 | done | T-009 |
 | T-036 | Índice único parcial PersonEnrollment + ADR-015 | INV-04, ADR-015 | done | T-009 |
 
-## Iteración 4 — TemplateVersionService (pendiente)
+## Iteración 4 — TemplateVersionService + PlacementValidator (cerrada)
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-040 | PlacementValidator (extraer de save()) | ADR-013, INV-03, INV-09 | pending | — |
-| T-041 | `TemplateVersionService.publish()` | RF-08, INV-01 | pending | T-040 |
-| T-042 | `TemplateVersionService.clone_version()` | RF-06, RN-06.3 | pending | T-041 |
+| T-040 | `PlacementValidator` (puro) + tests unitarios | ADR-013, INV-03, INV-09 | done | T-006 |
+| T-041 | `TemplateVersionService.publish()` + tests | RF-08, INV-01 | done | T-040 |
+| T-042 | `TemplateVersionService.clone_version()` + tests | RF-06, RN-06.3 | done | T-041 |
 | T-043 | Endpoints de templates y versions | RF-06, RF-08 | pending | T-041 |
+| T-044 | Test de concurrencia (slow/flaky) | INV-01, ADR-007 | done | T-041 |
+| T-045 | Tests de AuditLog (publish/clone) | RF-14 | done | T-041, T-042 |
+| T-046 | Activar concurrencia en CI dedicado | INV-01 | done | T-044 |
 
 ## Iteración 5 — Rendering + QR (pendiente)
 

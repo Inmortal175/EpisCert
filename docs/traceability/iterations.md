@@ -74,6 +74,33 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   defensiva `except` por fila (service.py 111-116) no se cubre por diseño.
 - **Commit:** `feat(excel): add ExcelIngestionService with idempotency and error isolation`.
 
+## Iteración 4 — TemplateVersionService + PlacementValidator (cerrada)
+
+- **Objetivo:** validación pura de placements (INV-03/INV-09) y servicio de
+  publicación/clonado de versiones de plantilla (US-02, US-03, RF-06/08).
+- **Entregado:**
+  - `apps/domain/validation/placement_validator.py` (`PlacementValidator`
+    puro con `bounds_error`/`validate_bounds`/`coherence_error`/
+    `validate_coherence`); el modelo delega en él (`save()`/`clean()`).
+  - Puerto/adaptador `TemplateVersionRepository` (`get_for_update` con
+    `select_for_update`, `get_published`, `create`, `mark_published`,
+    `list_*_placements`, `clone_placements`).
+  - `TemplateVersionService.publish()` y `.clone_version()` con
+    `UnitOfWork`, `AuditLog` y copia profunda de placements.
+  - Tests: `test_placement_validator.py` (13) y
+    `test_template_version_service.py` (13, incluido concurrencia
+    `slow`/`flaky`).
+- **Resultado:** 85 passed / 0 failed. Cobertura global 89%
+  (`template_version/service.py` 100%, `placement_validator.py` 96%).
+  `lint-imports` 4 kept; `ruff` limpio.
+- **Infra:** añadido `pytest-rerunfailures` (dev) y markers `slow`/`flaky`.
+  Corregido `.env`: se quitó `DJANGO_SETTINGS_MODULE` para que pytest use
+  `config.settings.test` (el env var tenía prioridad sobre el ini).
+- **Deuda:** endpoints de templates (T-043) quedan para Iteración 6; el test
+  de concurrencia es best-effort (la garantía real es `SELECT FOR UPDATE` +
+  trigger INV-01).
+- **Commit:** `feat(templates): add PlacementValidator and TemplateVersionService with publish and clone`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

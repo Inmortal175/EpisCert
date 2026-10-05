@@ -4,7 +4,7 @@ from apps.domain.exceptions import DomainError
 
 from .asset import Asset
 from .base import UUIDModel
-from .field_placement import PlacementBoundsMixin
+from .field_placement import PlacementBoundsMixin, _validator
 from .template_version import TemplateVersion
 
 
@@ -67,6 +67,7 @@ class ImagePlacement(PlacementBoundsMixin, UUIDModel):
             raise DomainError("immutable_after_publish")
 
     def save(self, *args, **kwargs):
+        _validator.validate_bounds(self)
         self._assert_parent_editable()
         return super().save(*args, **kwargs)
 

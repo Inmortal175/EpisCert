@@ -8,6 +8,7 @@ from .enrollment_batch import EnrollmentBatchRepository
 from .field_definition import FieldDefinitionRepository
 from .person import PersonRepository
 from .person_enrollment import PersonEnrollmentRepository
+from .template_version import TemplateVersionRepository
 from .unit_of_work import UnitOfWork
 from .verification_token import VerificationTokenRepository
 
@@ -18,6 +19,7 @@ __all__ = [
     "FieldDefinitionRepository",
     "PersonEnrollmentRepository",
     "PersonRepository",
+    "TemplateVersionRepository",
     "UnitOfWork",
     "VerificationTokenRepository",
 ]
