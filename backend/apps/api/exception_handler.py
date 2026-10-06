@@ -1,12 +1,15 @@
 """RFC 7807 (`application/problem+json`) exception handler."""
 import logging
+import math
 import uuid
 
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
+from apps.api.net import client_ip
+from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
 
 logger = logging.getLogger(__name__)
@@ -28,6 +31,8 @@ DOMAIN_ERROR_STATUS: dict[str, int] = {
     "duplicate_field_key": status.HTTP_409_CONFLICT,
     "enrollment_has_no_published_template": status.HTTP_409_CONFLICT,
     "enrollment_has_no_pending_person_enrollments": status.HTTP_409_CONFLICT,
+    "token_not_found": status.HTTP_404_NOT_FOUND,
+    "token_expired": status.HTTP_410_GONE,
 }
 
 DOMAIN_ERROR_DETAIL: dict[str, str] = {
@@ -47,6 +52,8 @@ DOMAIN_ERROR_DETAIL: dict[str, str] = {
     "duplicate_field_key": "Ya existe un campo con esa clave en el tipo.",
     "enrollment_has_no_published_template": "No hay una plantilla publicada para el tipo del Enrollment.",
     "enrollment_has_no_pending_person_enrollments": "No hay inscripciones pendientes para marcar el Enrollment como listo.",
+    "token_not_found": "Certificado no encontrado.",
+    "token_expired": "El enlace de verificación ya no está disponible.",
 }
 
 _TITLES = {
@@ -81,6 +88,42 @@ def problem_response(request, *, status_code, code, detail, errors=None):
     return response
 
 
+def _rate_limited_response(request, exc):
+    _record_rate_limited(request)
+    response = problem_response(
+        request,
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        code="throttled",
+        detail="Demasiadas solicitudes. Intente de nuevo más tarde.",
+    )
+    wait = getattr(exc, "wait", None)
+    if wait is not None:
+        response["Retry-After"] = str(int(math.ceil(wait)))
+    return response
+
+
+def _record_rate_limited(request) -> None:
+    """Audit a blocked public request (RF-14, RNF-25).
+
+    Best-effort: a failing audit write must not turn a 429 into a 500.
+    """
+    if request is None:
+        return
+    try:
+        get_repository("audit_log").create(
+            action="verify_rate_limited",
+            entity_type="RateLimit",
+            entity_id=None,
+            metadata={
+                "ip": client_ip(request),
+                "endpoint": request.path,
+                "result": "rate_limited",
+            },
+        )
+    except Exception:  # noqa: BLE001 - audit must never break the response
+        logger.warning("could not record rate-limited audit log", exc_info=True)
+
+
 def problem_json_exception_handler(exc, context):
     request = context.get("request")
 
@@ -110,6 +153,9 @@ def problem_json_exception_handler(exc, context):
             detail="Los datos enviados son inválidos.",
             errors=errors,
         )
+
+    if isinstance(exc, Throttled):
+        return _rate_limited_response(request, exc)
 
     response = drf_exception_handler(exc, context)
     if response is None:

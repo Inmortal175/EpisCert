@@ -14,3 +14,19 @@ CELERY_TASK_ALWAYS_EAGER = True
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 STORAGE_BACKEND = "filesystem"
+
+# In-memory cache: fast, isolated throttling per test process.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "cert-test-cache",
+    }
+}
+
+# Low rates so the suite can exercise 429 without many requests.
+RATE_LIMIT_VERIFY_PER_IP = "3/min"
+RATE_LIMIT_VERIFY_PER_DNI = "2/min"
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405
+    "public_ip": RATE_LIMIT_VERIFY_PER_IP,
+    "public_dni": RATE_LIMIT_VERIFY_PER_DNI,
+}

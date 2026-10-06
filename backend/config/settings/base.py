@@ -115,6 +115,10 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/2")
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 
+# Public verification rate limits (RF-20, ADR-011).
+RATE_LIMIT_VERIFY_PER_IP = env("RATE_LIMIT_VERIFY_PER_IP", "60/min")
+RATE_LIMIT_VERIFY_PER_DNI = env("RATE_LIMIT_VERIFY_PER_DNI", "10/min")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "apps.api.authentication.CookieJWTAuthentication",
@@ -125,8 +129,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.api.exception_handler.problem_json_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
-        "public_ip": "60/min",
-        "public_dni": "10/min",
+        "public_ip": RATE_LIMIT_VERIFY_PER_IP,
+        "public_dni": RATE_LIMIT_VERIFY_PER_DNI,
     },
 }
 

@@ -1,5 +1,14 @@
 """Fixtures compartidas de la suite de tests."""
 import pytest
+from django.core.cache import cache
+
+
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Aísla el estado del cache (throttling) entre tests."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture

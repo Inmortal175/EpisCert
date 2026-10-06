@@ -8,3 +8,7 @@ class PersonRepository(Protocol):
     ) -> Any:
         """Return the Person for `dni`, creating it if missing (INV-05)."""
         ...
+
+    def find_by_dni(self, dni: str) -> Any | None:
+        """Return the Person for `dni`, or None (RF-11)."""
+        ...

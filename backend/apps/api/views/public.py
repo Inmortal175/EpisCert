@@ -1,0 +1,70 @@
+"""Public verification views (RF-11, RF-12, RF-20).
+
+No authentication is required, but these endpoints apply rate limiting,
+uniform responses, field whitelisting and auditing (ADR-011).
+"""
+import re
+
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.api.net import client_ip
+from apps.api.serializers.public import (
+    CertificateListSerializer,
+    CertificateViewSerializer,
+)
+from apps.api.throttling import (
+    PublicDniThrottle,
+    PublicIPThrottle,
+    RateLimitHeadersMixin,
+)
+from apps.application.verification import VerificationService
+
+DNI_PATTERN = re.compile(r"^\d{8}$")
+
+
+class PublicVerifyByDniView(RateLimitHeadersMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PublicIPThrottle, PublicDniThrottle]
+
+    @extend_schema(
+        operation_id="public_verify_by_dni",
+        description="Verifica los certificados de un titular por su DNI, sin exponer datos personales.",
+        parameters=[
+            OpenApiParameter(
+                name="dni",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description="DNI de 8 dígitos del titular.",
+            )
+        ],
+        responses={200: CertificateListSerializer},
+    )
+    def get(self, request):
+        dni = request.query_params.get("dni", "")
+        if not DNI_PATTERN.match(dni):
+            raise ValidationError({"dni": ["El DNI debe tener 8 dígitos."]})
+
+        summaries = VerificationService().by_dni(dni, ip=client_ip(request))
+        serializer = CertificateListSerializer({"certificates": summaries})
+        return Response(serializer.data)
+
+
+class PublicVerifyByTokenView(RateLimitHeadersMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PublicIPThrottle]
+
+    @extend_schema(
+        operation_id="public_verify_by_token",
+        description="Verifica un certificado por su token QR, sin exponer datos personales.",
+        responses={200: CertificateViewSerializer},
+    )
+    def get(self, request, token):
+        certificate = VerificationService().by_token(token, ip=client_ip(request))
+        return Response(CertificateViewSerializer(certificate).data)

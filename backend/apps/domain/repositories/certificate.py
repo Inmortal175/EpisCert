@@ -11,6 +11,10 @@ class CertificateRepository(Protocol):
         """Return the Certificate for a PersonEnrollment, or None (INV-06)."""
         ...
 
+    def list_by_person_dni(self, dni: str) -> list[Any]:
+        """Return all Certificates of the Person with `dni` (RF-11)."""
+        ...
+
     def create(
         self,
         *,

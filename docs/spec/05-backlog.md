@@ -14,13 +14,13 @@
 |---|---|---|---|---|
 | 1 | 10 | 10 | 0 | 0 |
 | 2 | 9 | 9 | 0 | 0 |
-| 3 | 7 | 6 | 1 | 0 |
-| 4 | 7 | 6 | 1 | 0 |
+| 3 | 7 | 7 | 0 | 0 |
+| 4 | 7 | 7 | 0 | 0 |
 | 5 | 8 | 8 | 0 | 0 |
 | 6 | 9 | 9 | 0 | 0 |
-| 7 | 6 | 0 | 6 | 0 |
+| 7 | 6 | 6 | 0 | 0 |
 | 8 | 8 | 0 | 8 | 0 |
-| Total | 64 | 48 | 16 | 0 |
+| Total | 64 | 56 | 8 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -62,7 +62,7 @@
 | T-031 | Idempotencia por SHA-256 | RF-04, RN-04.1 | done | T-030 |
 | T-032 | Validación de fila contra FieldDefinitions | RF-04, RN-04.2 | done | T-030 |
 | T-033 | Reporte de ingesta (ok/error/skipped rows) | RF-04 | done | T-030 |
-| T-034 | Endpoint POST /enrollments/{id}/upload | RF-04 | pending | T-030 |
+| T-034 | Endpoint POST /enrollments/{id}/upload | RF-04 | done | T-030 |
 | T-035 | Migración 0003 person nullable + ADR-014 | US-01, ADR-014 | done | T-009 |
 | T-036 | Índice único parcial PersonEnrollment + ADR-015 | INV-04, ADR-015 | done | T-009 |
 
@@ -73,7 +73,7 @@
 | T-040 | `PlacementValidator` (puro) + tests unitarios | ADR-013, INV-03, INV-09 | done | T-006 |
 | T-041 | `TemplateVersionService.publish()` + tests | RF-08, INV-01 | done | T-040 |
 | T-042 | `TemplateVersionService.clone_version()` + tests | RF-06, RN-06.3 | done | T-041 |
-| T-043 | Endpoints de templates y versions | RF-06, RF-08 | pending | T-041 |
+| T-043 | Endpoints de templates y versions | RF-06, RF-08 | done | T-041 |
 | T-044 | Test de concurrencia (slow/flaky) | INV-01, ADR-007 | done | T-041 |
 | T-045 | Tests de AuditLog (publish/clone) | RF-14 | done | T-041, T-042 |
 | T-046 | Activar concurrencia en CI dedicado | INV-01 | done | T-044 |
@@ -105,16 +105,16 @@
 | T-067 | Endpoint audit-logs + validación OpenAPI (`schema-validate`) | RF-14, RF-17 | done | T-060 |
 | T-068 | `RevocationService` + `EnrollmentService.mark_ready` + `TemplateVersionService.create_version/preview` | RF-05, RF-06, RF-13 | done | — |
 
-## Iteración 7 — Verificación pública (pendiente)
+## Iteración 7 — Verificación pública (cerrada)
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-070 | `VerificationService.by_dni()` | RF-11 | pending | — |
-| T-071 | `VerificationService.by_token()` | RF-12 | pending | — |
-| T-072 | Endpoint /public/verify (DNI) | RF-11 | pending | T-070 |
-| T-073 | Endpoint /public/verify/{token} | RF-12 | pending | T-071 |
-| T-074 | Rate limiting (IP + DNI) | RF-20, ADR-011 | pending | T-072, T-073 |
-| T-075 | Tests de privacidad (RNF-06) | RNF-06 | pending | T-072, T-073 |
+| T-070 | `VerificationService.by_dni()` | RF-11 | done | — |
+| T-071 | `VerificationService.by_token()` | RF-12 | done | — |
+| T-072 | Endpoint /public/verify (DNI) | RF-11 | done | T-070 |
+| T-073 | Endpoint /public/verify/{token} | RF-12 | done | T-071 |
+| T-074 | Rate limiting (IP + DNI) | RF-20, ADR-011 | done | T-072, T-073 |
+| T-075 | Tests de privacidad (RNF-06) | RNF-06 | done | T-072, T-073 |
 
 ## Iteración 8 — Frontend (pendiente)
 

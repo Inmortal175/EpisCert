@@ -7,6 +7,7 @@ from apps.api.views.auth import LoginView, LogoutView, MeView, RefreshView
 from apps.api.views.certificate import CertificateViewSet
 from apps.api.views.certificate_type import CertificateTypeViewSet
 from apps.api.views.enrollment import EnrollmentViewSet
+from apps.api.views.public import PublicVerifyByDniView, PublicVerifyByTokenView
 from apps.api.views.template import TemplateVersionViewSet, TemplateViewSet
 
 router = DefaultRouter(trailing_slash=False)
@@ -22,5 +23,15 @@ urlpatterns = [
     path("auth/refresh", RefreshView.as_view(), name="auth-refresh"),
     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
     path("auth/me", MeView.as_view(), name="auth-me"),
+    path(
+        "public/verify",
+        PublicVerifyByDniView.as_view(),
+        name="public-verify-dni",
+    ),
+    path(
+        "public/verify/<str:token>",
+        PublicVerifyByTokenView.as_view(),
+        name="public-verify-token",
+    ),
     path("", include(router.urls)),
 ]

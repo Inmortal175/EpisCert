@@ -154,6 +154,41 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   `schemathesis` como contrato (deuda); endpoints de verificación pública.
 - **Commit:** `feat(api): add admin endpoints with JWT auth`.
 
+## Iteración 7 — Verificación pública (cerrada)
+
+- **Objetivo:** exponer verificación pública por DNI y por QR sin exponer
+  PII, con defensa en profundidad (rate limiting, respuesta uniforme,
+  auditoría) — RF-11, RF-12, RF-20, RNF-06, RNF-08, RNF-24, RNF-25, ADR-011.
+- **Entregado:**
+  - `apps/application/verification/`: `dto.py` (DTOs `frozen` con lista
+    blanca de campos) y `service.py` (`VerificationService.by_dni` /
+    `.by_token`), con auditoría `verify_by_dni` / `verify_by_qr`.
+  - Puertos extendidos (`PersonRepository.find_by_dni`,
+    `CertificateRepository.list_by_person_dni`,
+    `VerificationTokenRepository.find_by_token` / `increment_scan_count`)
+    y adaptadores Django (`select_related`; `scan_count` con `F()` atómico).
+  - `apps/api/`: `serializers/public.py`, `views/public.py`, `throttling.py`
+    (`PublicIPThrottle`, `PublicDniThrottle`, `RateLimitHeadersMixin`) y
+    `net.py`; URLs `/public/verify` y `/public/verify/{token}`.
+  - `exception_handler`: mapeo `token_not_found` → 404, `token_expired` →
+    410; 429 con `Retry-After` (desde `exc.wait`) y `AuditLog`
+    `verify_rate_limited` best-effort.
+  - Settings: `RATE_LIMIT_VERIFY_PER_IP`/`_DNI` (base 60/10 por min; test
+    3/2 por min + `LocMemCache`); `cache.clear()` autouse en `conftest.py`.
+  - Tests: 15 unit (fakes puros), 15 integración, 5 privacidad (RNF-06),
+    7 rate limiting (incl. cabeceras y auditoría) y 1 `slow` de tiempo
+    uniforme (<150 ms, best-effort).
+- **Resultado:** 259 passed / 0 failed. Cobertura global 92%.
+  `lint-imports` 4 kept; `ruff` limpio; `spectacular --validate
+  --fail-on-warn` OK.
+- **Decisiones:** D1 `LocMemCache` en tests; D2 best-effort de tiempo de
+  respuesta con umbral 150 ms (no 50 ms) por ruido de CI; D3 throttles
+  aplicados por vista (solo públicas), no globalmente.
+- **Deuda:** los `AuditLog` de 429 son best-effort (si falla la escritura
+  no rompe la respuesta); el rate limiting de `/public/verify` no cubre
+  captcha/backoff exponencial (RF-20 RN-20.6, RF-21 RN-21.4) aún.
+- **Commit:** `feat(api): add public verification endpoints with rate limiting`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

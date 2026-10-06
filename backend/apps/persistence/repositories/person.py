@@ -12,3 +12,6 @@ class DjangoPersonRepository:
             defaults={"full_name": full_name, "email": email or ""},
         )
         return person
+
+    def find_by_dni(self, dni: str) -> Person | None:
+        return Person.objects.filter(dni=dni).first()
