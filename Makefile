@@ -1,8 +1,12 @@
 COMPOSE := docker compose -f docker-compose.dev.yml
 BACKEND := $(COMPOSE) run --rm backend
+FRONTEND := $(COMPOSE) run --rm frontend
 
 .PHONY: help up down build restart logs ps test test-unit test-integration \
-        migrate makemigrations shell dbshell lint fmt cov lint-imports verify clean
+        migrate makemigrations shell dbshell lint fmt cov lint-imports verify clean \
+        schema-validate api-export api-diff \
+        fe-lock fe-install fe-dev fe-shell fe-build fe-test fe-test-coverage \
+        fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -61,8 +65,59 @@ lint-imports: ## Verifica reglas de arquitectura
 schema-validate: ## Valida el schema OpenAPI con drf-spectacular
 	$(BACKEND) python manage.py spectacular --validate --fail-on-warn
 
+api-export: ## Exporta el schema runtime a openapi.generated.yaml (no oficial)
+	$(BACKEND) python manage.py spectacular --file docs/api/openapi.generated.yaml --validate
+
+api-diff: ## Compara openapi.yaml (oficial) vs openapi.generated.yaml
+	docker run --rm -v "$(CURDIR):/work" -w /work tufin/oasdiff diff docs/api/openapi.yaml docs/api/openapi.generated.yaml --fail-on ERR
+
 verify: ## Verifica trazabilidad RF/RNF/INV
 	$(BACKEND) python scripts/verify_traceability.py
 
 clean: ## Baja el stack y borra volúmenes
 	$(COMPOSE) down -v
+
+# --- Frontend (Next.js) ---
+
+fe-lock: ## Genera frontend/package-lock.json sin instalar (bootstrap)
+	docker run --rm -v "$(CURDIR)/frontend:/app" -w /app node:22-bookworm-slim npm install --package-lock-only
+
+fe-install: ## Instala dependencias del frontend en el contenedor
+	$(FRONTEND) npm install
+
+fe-dev: ## Levanta backend + frontend (http://localhost:3000)
+	$(COMPOSE) up -d --build frontend
+
+fe-shell: ## Shell bash dentro del contenedor frontend
+	$(COMPOSE) run --rm frontend bash
+
+fe-build: ## Build de producción del frontend
+	$(FRONTEND) npm run build
+
+fe-test: ## Tests unitarios del frontend (vitest)
+	$(FRONTEND) npm run test
+
+fe-test-coverage: ## Cobertura de tests del frontend
+	$(FRONTEND) npm run test:coverage
+
+fe-e2e: ## Tests E2E del frontend (Playwright)
+	$(BACKEND) python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); U.objects.filter(username='admin').exists() or U.objects.create_superuser('admin', 'admin@example.com', 'admin123')"
+	$(FRONTEND) npm run test:e2e
+
+fe-e2e-install: ## Instala Chromium + deps del sistema para Playwright (una vez)
+	$(FRONTEND) npx playwright install --with-deps chromium
+
+fe-lint: ## Lint del frontend (eslint)
+	$(FRONTEND) npm run lint
+
+fe-typecheck: ## Type-check del frontend (tsc --noEmit)
+	$(FRONTEND) npm run type-check
+
+fe-types: ## Genera frontend/lib/types.d.ts desde openapi.yaml
+	$(FRONTEND) npm run generate:types
+
+fe-types-check: ## Verifica que no haya drift en types.d.ts
+	$(FRONTEND) npm run check:types
+
+fe-clean: ## Borra node_modules y .next del frontend
+	$(FRONTEND) sh -c "rm -rf node_modules .next"

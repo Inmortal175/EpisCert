@@ -36,8 +36,8 @@ def auth_client(db):
     return client
 
 
-def _issue_certificate():
-    ctype = CertificateType.objects.create(code="PY", name="Python")
+def _issue_certificate(code="PY", name="Python", dni="12345678"):
+    ctype = CertificateType.objects.create(code=code, name=name)
     field = FieldDefinition.objects.create(
         certificate_type=ctype, key="nombre", label="Nombre", source="person",
         source_path="full_name", data_type="text", required=True,
@@ -63,7 +63,7 @@ def _issue_certificate():
     enrollment = Enrollment.objects.create(
         certificate_type=ctype, name="Promo", status="issuing"
     )
-    person = Person.objects.create(dni="12345678", full_name="Juan Pérez")
+    person = Person.objects.create(dni=dni, full_name="Juan Pérez")
     person_enrollment = PersonEnrollment.objects.create(
         enrollment=enrollment, person=person, source_row=1, status="pending",
         row_data={"nota": "18"},
@@ -143,3 +143,56 @@ def test_requires_authentication(db):
 
     client = APIClient()
     assert client.get(f"/api/v1/certificates/{uuid.uuid4()}").status_code == 401
+
+
+def test_list_certificates(auth_client, storage_tmp):
+    certificate = _issue_certificate()
+    response = auth_client.get("/api/v1/certificates")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 1
+    assert body["page"] == 1
+    assert body["page_size"] == 20
+    assert body["results"][0]["id"] == str(certificate.id)
+    assert body["results"][0]["status"] == "issued"
+
+
+def test_list_certificates_filter_status(auth_client, storage_tmp):
+    revoked = _issue_certificate(code="PY", dni="11111111")
+    _issue_certificate(code="JAVA", name="Java", dni="22222222")
+    auth_client.post(
+        f"/api/v1/certificates/{revoked.id}/revoke",
+        {"reason": "Error en los datos"},
+        format="json",
+    )
+
+    issued_response = auth_client.get("/api/v1/certificates?status=issued")
+    assert issued_response.json()["count"] == 1
+
+    revoked_response = auth_client.get("/api/v1/certificates?status=revoked")
+    assert revoked_response.json()["count"] == 1
+    assert revoked_response.json()["results"][0]["id"] == str(revoked.id)
+
+
+def test_list_certificates_filter_certificate_type(auth_client, storage_tmp):
+    py = _issue_certificate(code="PY", dni="11111111")
+    _issue_certificate(code="JAVA", name="Java", dni="22222222")
+    certificate_type_id = py.template_version.template.certificate_type_id
+
+    response = auth_client.get(
+        "/api/v1/certificates",
+        {"certificate_type_id": str(certificate_type_id)},
+    )
+
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["id"] == str(py.id)
+
+
+def test_list_certificates_filter_person_enrollment(auth_client, storage_tmp):
+    certificate = _issue_certificate()
+    response = auth_client.get(
+        "/api/v1/certificates",
+        {"person_enrollment_id": str(certificate.person_enrollment_id)},
+    )
+    assert response.json()["count"] == 1
+    assert response.json()["results"][0]["id"] == str(certificate.id)

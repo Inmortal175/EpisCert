@@ -85,6 +85,13 @@ class FieldPlacementWriteSerializer(serializers.Serializer):
         ParagraphFormat.objects.create(field_placement=placement, **paragraph_data)
         return placement
 
+    def update(self, instance, validated_data):
+        validated_data.pop("paragraph_format", None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
+
 
 class FieldPlacementReadSerializer(serializers.ModelSerializer):
     field_definition_id = serializers.UUIDField(read_only=True)
@@ -121,6 +128,12 @@ class ImagePlacementWriteSerializer(serializers.Serializer):
         return ImagePlacement.objects.create(
             template_version=self.context["template_version"], **validated_data
         )
+
+    def update(self, instance, validated_data):
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
 
 
 class ImagePlacementReadSerializer(serializers.ModelSerializer):

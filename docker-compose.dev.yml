@@ -40,6 +40,7 @@ services:
     env_file: .env
     volumes:
       - ./backend:/app
+      - ./docs:/app/docs
     ports:
       - "8000:8000"
     depends_on:
@@ -48,6 +49,35 @@ services:
       redis:
         condition: service_healthy
     command: python manage.py runserver 0.0.0.0:8000
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: cert_frontend
+    env_file: .env
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_BASE_URL:-http://localhost:3000}
+      BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+      - ./docs:/docs:ro
+      - playwright-browsers:/root/.cache/ms-playwright
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    command: npm run dev
     restart: unless-stopped
 
   worker:
@@ -77,3 +107,4 @@ services:
 
 volumes:
   pgdata:
+  playwright-browsers:

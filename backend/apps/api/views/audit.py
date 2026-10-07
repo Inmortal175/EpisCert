@@ -6,6 +6,7 @@ from apps.persistence.models import AuditLog
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    http_method_names = ["get", "head", "options"]
     serializer_class = AuditLogReadSerializer
 
     def get_queryset(self):

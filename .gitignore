@@ -24,6 +24,7 @@ backend/media/
 .env
 .env.*
 !.env.example
+!.env.local.example
 
 # Node / Next.js
 node_modules/
@@ -33,6 +34,13 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .turbo/
+coverage/
+playwright-report/
+test-results/
+.auth/
+
+# OpenAPI generado (no oficial; el contrato vive en docs/api/openapi.yaml)
+docs/api/openapi.generated.yaml
 
 # Docker
 *.pid

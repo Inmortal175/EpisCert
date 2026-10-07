@@ -1,8 +1,10 @@
 """Template and TemplateVersion views (RF-06, RF-08)."""
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import MethodNotAllowed, ValidationError
+from rest_framework.exceptions import MethodNotAllowed, NotFound, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
@@ -11,16 +13,25 @@ from apps.api.serializers.template import (
     FieldPlacementWriteSerializer,
     ImagePlacementReadSerializer,
     ImagePlacementWriteSerializer,
+    ParagraphFormatSerializer,
     TemplateReadSerializer,
     TemplateVersionReadSerializer,
     TemplateWriteSerializer,
 )
+from apps.application.registry import get_repository
 from apps.application.template_version import TemplateVersionService
 from apps.domain.exceptions import DomainError
-from apps.persistence.models import Template, TemplateVersion
+from apps.persistence.models import (
+    FieldPlacement,
+    ParagraphFormat,
+    Template,
+    TemplateVersion,
+)
 
 
 class TemplateViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "head", "options"]
+
     def get_queryset(self):
         queryset = Template.objects.select_related("certificate_type").order_by("name")
         if self.action == "list":
@@ -73,7 +84,7 @@ class TemplateViewSet(viewsets.ModelViewSet):
 
 
 class TemplateVersionViewSet(viewsets.ModelViewSet):
-    http_method_names = ["get", "post", "delete", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
         return TemplateVersion.objects.select_related("template").order_by(
@@ -130,6 +141,87 @@ class TemplateVersionViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         placement = serializer.save()
         return Response(read_serializer(placement).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "placement_id",
+                OpenApiTypes.UUID,
+                OpenApiParameter.PATH,
+                description="ID del placement (field o image).",
+            )
+        ]
+    )
+    @action(
+        detail=True,
+        methods=["patch", "delete"],
+        url_path=r"placements/(?P<placement_id>[^/.]+)",
+    )
+    def placement_detail(self, request, pk=None, placement_id=None):
+        template_version = self.get_object()
+        placement = self._find_placement(template_version, placement_id)
+        if placement is None:
+            raise NotFound("Placement no encontrado.")
+
+        if request.method.lower() == "delete":
+            placement.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        payload = dict(request.data)
+        paragraph_data = payload.pop("paragraph_format", None)
+
+        if isinstance(placement, FieldPlacement):
+            write_serializer = FieldPlacementWriteSerializer
+            read_serializer = FieldPlacementReadSerializer
+        else:
+            write_serializer = ImagePlacementWriteSerializer
+            read_serializer = ImagePlacementReadSerializer
+
+        serializer = write_serializer(
+            placement,
+            data=payload,
+            partial=True,
+            context={"template_version": template_version},
+        )
+        serializer.is_valid(raise_exception=True)
+        placement = serializer.save()
+
+        if paragraph_data is not None and isinstance(placement, FieldPlacement):
+            format_object = getattr(placement, "paragraph_format", None)
+            if format_object is None:
+                format_object = ParagraphFormat.objects.create(
+                    field_placement=placement
+                )
+            format_serializer = ParagraphFormatSerializer(
+                format_object, data=paragraph_data, partial=True
+            )
+            format_serializer.is_valid(raise_exception=True)
+            format_serializer.save()
+
+        return Response(read_serializer(placement).data)
+
+    @staticmethod
+    def _find_placement(template_version, placement_id):
+        field_placement = template_version.field_placements.filter(
+            id=placement_id
+        ).first()
+        if field_placement is not None:
+            return field_placement
+        return template_version.image_placements.filter(id=placement_id).first()
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        template_version = self.get_object()
+        storage = get_repository("storage")
+        if not storage.exists(template_version.pdf_uri):
+            raise NotFound("PDF no encontrado.")
+        data = storage.get(template_version.pdf_uri)
+        response = HttpResponse(data, content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'inline; filename="{template_version.id}.pdf"'
+        )
+        response["Cache-Control"] = "private, max-age=0"
+        return response
 
     @action(detail=True, methods=["post"], url_path="publish")
     def publish(self, request, pk=None):

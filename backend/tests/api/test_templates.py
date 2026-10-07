@@ -170,6 +170,20 @@ def test_create_field_placement(auth_client):
     assert response.json()["z_index"] == 0
 
 
+def test_create_field_placement_with_paragraph_format(auth_client):
+    data = _template_with_version()
+    payload = _placement_payload(data["field"].id)
+    payload["paragraph_format"] = {"align": "center", "font_size_pt": "30"}
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/placements",
+        payload,
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.json()["paragraph_format"] is not None
+    assert float(response.json()["paragraph_format"]["font_size_pt"]) == 30.0
+
+
 def test_create_field_placement_out_of_bounds_returns_400(auth_client):
     data = _template_with_version()
     response = auth_client.post(
@@ -250,3 +264,133 @@ def test_preview_returns_pdf(auth_client):
 def test_requires_authentication(db):
     client = APIClient()
     assert client.get("/api/v1/templates").status_code == 401
+
+
+def _upload_version(auth_client, template):
+    upload = SimpleUploadedFile("t.pdf", _make_pdf(), content_type="application/pdf")
+    response = auth_client.post(
+        f"/api/v1/templates/{template.id}/versions",
+        {"pdf": upload, "pdf_presigned": "false"},
+        format="multipart",
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_get_pdf_returns_application_pdf(auth_client, storage_tmp):
+    ctype, _ = _ctype_with_field()
+    template = Template.objects.create(certificate_type=ctype, name="Diploma")
+    version_id = _upload_version(auth_client, template)
+
+    response = auth_client.get(f"/api/v1/template-versions/{version_id}/pdf")
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/pdf"
+    assert response["Content-Disposition"].startswith("inline")
+    assert "max-age=0" in response["Cache-Control"]
+    assert response.content.startswith(b"%PDF-")
+
+
+def test_get_pdf_missing_file_returns_404(auth_client):
+    data = _template_with_version()
+    version = data["version"]
+    version.pdf_uri = "file:///nonexistent/path/v1.pdf"
+    version.save(update_fields=["pdf_uri"])
+
+    response = auth_client.get(f"/api/v1/template-versions/{version.id}/pdf")
+
+    assert response.status_code == 404
+
+
+def test_patch_placement_updates_fields(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+
+    response = auth_client.patch(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}",
+        {"x_ratio": "0.5", "w_ratio": "0.2"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert float(response.json()["x_ratio"]) == 0.5
+    placement.refresh_from_db()
+    assert float(placement.x_ratio) == 0.5
+
+
+def test_patch_placement_invalid_bounds_returns_400(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+
+    response = auth_client.patch(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}",
+        {"x_ratio": "0.9", "w_ratio": "0.3"},
+        format="json",
+    )
+
+    assert response.status_code == 400
+
+
+def test_patch_placement_invalid_paragraph_format_returns_400(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+
+    response = auth_client.patch(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}",
+        {"paragraph_format": {"align": "diagonal"}},
+        format="json",
+    )
+
+    assert response.status_code == 400
+
+
+def test_delete_placement_removes_it(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+
+    response = auth_client.delete(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}"
+    )
+
+    assert response.status_code == 204
+    assert not FieldPlacement.objects.filter(id=placement.id).exists()
+
+
+def test_patch_on_published_returns_409(auth_client):
+    data = _template_with_version(publish=True)
+    placement = data["version"].field_placements.first()
+
+    response = auth_client.patch(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}",
+        {"x_ratio": "0.5"},
+        format="json",
+    )
+
+    assert response.status_code == 409
+
+
+def test_delete_on_published_returns_409(auth_client):
+    data = _template_with_version(publish=True)
+    placement = data["version"].field_placements.first()
+
+    response = auth_client.delete(
+        f"/api/v1/template-versions/{data['version'].id}/placements/{placement.id}"
+    )
+
+    assert response.status_code == 409
