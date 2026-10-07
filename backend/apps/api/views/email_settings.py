@@ -1,0 +1,51 @@
+"""Email settings views (RF-22)."""
+from django.core.mail import send_mail
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.api.serializers.email_settings import (
+    EmailSettingsReadSerializer,
+    EmailSettingsWriteSerializer,
+)
+from apps.domain.exceptions import DomainError
+from apps.persistence.models import EmailSettings
+
+
+def _get_or_default() -> EmailSettings:
+    return EmailSettings.objects.first() or EmailSettings(id=1)
+
+
+class EmailSettingsView(APIView):
+    def get(self, request):
+        return Response(EmailSettingsReadSerializer(_get_or_default()).data)
+
+    def put(self, request):
+        settings_obj = _get_or_default()
+        serializer = EmailSettingsWriteSerializer(
+            settings_obj, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        password = data.pop("password", None)
+        for attr, value in data.items():
+            setattr(settings_obj, attr, value)
+        if password:
+            settings_obj.set_password(password)
+        settings_obj.save()
+        return Response(EmailSettingsReadSerializer(settings_obj).data)
+
+
+class EmailSettingsTestView(APIView):
+    def post(self, request):
+        to = request.data.get("to")
+        settings_obj = EmailSettings.objects.first()
+        if settings_obj is None or not settings_obj.configured:
+            raise DomainError("email_not_configured")
+        send_mail(
+            subject="Prueba de configuración SMTP",
+            message="Este es un correo de prueba del sistema de certificados.",
+            from_email=settings_obj.from_email,
+            recipient_list=[to],
+            fail_silently=False,
+        )
+        return Response({"sent": True, "detail": "Correo de prueba enviado."})

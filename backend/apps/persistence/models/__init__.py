@@ -9,6 +9,7 @@ from .certificate import Certificate
 from .certificate_revocation import CertificateRevocation
 from .certificate_type import CertificateType
 from .certificate_type_sequence import CertificateTypeSequence
+from .email_settings import EmailSettings
 from .enrollment import Enrollment
 from .enrollment_batch import EnrollmentBatch
 from .field_definition import FieldDefinition
@@ -28,6 +29,7 @@ __all__ = [
     "CertificateRevocation",
     "CertificateType",
     "CertificateTypeSequence",
+    "EmailSettings",
     "Enrollment",
     "EnrollmentBatch",
     "FieldDefinition",

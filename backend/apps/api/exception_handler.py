@@ -31,6 +31,7 @@ DOMAIN_ERROR_STATUS: dict[str, int] = {
     "duplicate_field_key": status.HTTP_409_CONFLICT,
     "enrollment_has_no_published_template": status.HTTP_409_CONFLICT,
     "enrollment_has_no_pending_person_enrollments": status.HTTP_409_CONFLICT,
+    "email_not_configured": status.HTTP_409_CONFLICT,
     "token_not_found": status.HTTP_404_NOT_FOUND,
     "token_expired": status.HTTP_410_GONE,
 }
@@ -52,6 +53,7 @@ DOMAIN_ERROR_DETAIL: dict[str, str] = {
     "duplicate_field_key": "Ya existe un campo con esa clave en el tipo.",
     "enrollment_has_no_published_template": "No hay una plantilla publicada para el tipo del Enrollment.",
     "enrollment_has_no_pending_person_enrollments": "No hay inscripciones pendientes para marcar el Enrollment como listo.",
+    "email_not_configured": "La configuración SMTP no está completa.",
     "token_not_found": "Certificado no encontrado.",
     "token_expired": "El enlace de verificación ya no está disponible.",
 }

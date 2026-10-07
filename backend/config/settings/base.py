@@ -177,6 +177,18 @@ STORAGE_BACKEND = env("STORAGE_BACKEND", "filesystem")
 STORAGE_ROOT = env("STORAGE_ROOT", str(BASE_DIR / "media"))
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:8000")
 
+# Cifrado de credenciales SMTP (ADR-021). En prod: lista `DJANGO_FERNET_KEYS`
+# (claves separadas por coma); la primera cifra, todas descifran.
+DEV_DEFAULT_FERNET_KEY = "30WNUZC2zJQJVtxZZs8hEZHRcZ1UZj_8AqSmn76yQ0M="
+FERNET_KEYS = env_list(
+    "DJANGO_FERNET_KEYS",
+    env("DJANGO_FERNET_KEY", DEV_DEFAULT_FERNET_KEY),
+)
+
+# Rate limiting de envíos por email (RNF-39).
+EMAIL_RATE_LIMIT_PER_MIN = int(env("EMAIL_RATE_LIMIT_PER_MIN", "30"))
+EMAIL_RATE_LIMIT_PER_DAY = int(env("EMAIL_RATE_LIMIT_PER_DAY", "500"))
+
 # Email (MailHog en desarrollo)
 EMAIL_HOST = env("EMAIL_HOST", "mailhog")
 EMAIL_PORT = int(env("EMAIL_PORT", "1025"))
