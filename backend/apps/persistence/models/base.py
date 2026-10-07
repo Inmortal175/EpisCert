@@ -1,7 +1,8 @@
-import uuid
 from decimal import Decimal
 
 from django.db import models
+
+from apps.domain.ids import new_id
 
 
 class RatioField(models.DecimalField):
@@ -20,9 +21,9 @@ class RatioField(models.DecimalField):
 
 
 class UUIDModel(models.Model):
-    """Primary key UUID v4, no secuencial (RF-21)."""
+    """Primary key UUID v7 (time-ordered, no secuencial en claro) — RNF-38."""
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    id = models.UUIDField(primary_key=True, default=new_id, editable=False)
 
     class Meta:
         abstract = True
