@@ -22,8 +22,8 @@
 | 8 | 20 | 9 | 11 | 0 |
 | 8.5 | 12 | 12 | 0 | 0 |
 | 9 | 5 | 5 | 0 | 0 |
-| Post-MVP | 5 | 0 | 5 | 0 |
-| Total | 98 | 82 | 16 | 0 |
+| Post-MVP | 7 | 0 | 7 | 0 |
+| Total | 100 | 82 | 18 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -180,6 +180,8 @@
 | T-119 | Editor: texto enriquecido | US-02 | pending | T-107..T-111 |
 | T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | pending | T-113 |
 | T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | pending | T-104 |
+| T-122 | Configurar umbral de cobertura del frontend (≥75%) en `vitest.config.ts`/CI | RNF-43 | pending | T-116 |
+| T-123 | Deshabilitar "duplicar" para `FieldPlacement` (INV-09: field único por versión); habilitar solo para `ImagePlacement` | US-02, INV-09 | pending | T-109 |
 
 ## Orden de fases (secuenciación)
 

@@ -477,7 +477,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Campo | Valor |
 |---|---|
 | **Categoría** | Maintainability — Modularity |
-| **Métrica** | Cobertura ≥ 85% en `apps/`; cero violaciones de `import-linter`; complejidad ciclomática promedio < 8. |
+| **Métrica** | Cobertura ≥ 85% en el **backend** (`apps/`); cero violaciones de `import-linter`; complejidad ciclomática promedio < 8. (La cobertura del frontend se cubre en RNF-43.) |
 | **Verificación** | `pytest --cov`, `import-linter`, `radon` en CI. |
 | **Trazabilidad** | OBJ-06 |
 | **Prioridad** | MUST |
@@ -794,6 +794,16 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Trazabilidad** | US-02, RF-18, RNF-16 |
 | **Prioridad** | COULD |
 
+### RNF-43 — Cobertura de tests del frontend
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Maintainability — Testability |
+| **Métrica** | Cobertura de líneas ≥ 75% en los módulos de lógica y componentes del frontend (`frontend/lib/**`, `frontend/components/**`). |
+| **Verificación** | `vitest run --coverage` con umbral configurado (T-122). |
+| **Trazabilidad** | RNF-13 |
+| **Prioridad** | SHOULD |
+
 ---
 
 ### Resumen de RNF
@@ -804,7 +814,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Reliability | RNF-04, RNF-19 |
 | Security | RNF-05..RNF-10, RNF-20..RNF-37, RNF-39..RNF-41 |
 | Usability | RNF-11, RNF-12, RNF-17, RNF-42 |
-| Maintainability | RNF-13 |
+| Maintainability | RNF-13, RNF-43 |
 | Portability | RNF-14 |
 | Scalability | RNF-15 |
 | Compatibility | RNF-16 |
@@ -812,7 +822,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 **Prioridad**:
 - MUST: 30
-- SHOULD: 7
+- SHOULD: 8
 - COULD: 2
 
 ---
@@ -826,7 +836,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | OBJ-03 | RF-09 | RNF-01, RNF-15 | UC-05 | US-04 | — | `test_issuance_load_*` |
 | OBJ-04 | RF-14, RF-17 | RNF-09, RNF-25 | UC-07 | US-08 | — | `test_audit_log_*` |
 | OBJ-05 | RF-04, RF-06, RF-07, RF-08, RF-22 | RNF-11, RNF-18, RNF-33, RNF-34, RNF-42 | UC-02, UC-03, UC-04 | US-01, US-02, US-03 | INV-01, INV-03, INV-09 | `test_excel_ingestion_*`, `test_template_*` |
-| OBJ-06 | RF-19, RF-20 | RNF-06, RNF-07, RNF-08, RNF-19, RNF-20, RNF-21..RNF-42 | UC-01..UC-07 | — | — | `test_auth_*`, `test_security_*`, `test_privacy_*` |
+| OBJ-06 | RF-19, RF-20 | RNF-06, RNF-07, RNF-08, RNF-19, RNF-20, RNF-21..RNF-43 | UC-01..UC-07 | — | — | `test_auth_*`, `test_security_*`, `test_privacy_*` |
 
 **Regla de completitud**: ninguna fila puede tener RF sin test, ni test sin RF. Verificado por `scripts/verify_traceability.py` en CI.
 
