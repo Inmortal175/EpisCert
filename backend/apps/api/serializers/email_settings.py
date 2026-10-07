@@ -35,3 +35,12 @@ class EmailSettingsWriteSerializer(serializers.ModelSerializer):
             "from_email",
             "use_tls",
         ]
+
+
+class EmailTestRequestSerializer(serializers.Serializer):
+    to = serializers.EmailField()
+
+
+class EmailTestResultSerializer(serializers.Serializer):
+    sent = serializers.BooleanField()
+    detail = serializers.CharField(required=False, allow_blank=True)

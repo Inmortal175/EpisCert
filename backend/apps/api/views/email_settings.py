@@ -1,11 +1,14 @@
 """Email settings views (RF-22)."""
 from django.core.mail import send_mail
+from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.api.serializers.email_settings import (
     EmailSettingsReadSerializer,
     EmailSettingsWriteSerializer,
+    EmailTestRequestSerializer,
+    EmailTestResultSerializer,
 )
 from apps.domain.exceptions import DomainError
 from apps.persistence.models import EmailSettings
@@ -16,9 +19,14 @@ def _get_or_default() -> EmailSettings:
 
 
 class EmailSettingsView(APIView):
+    @extend_schema(responses=EmailSettingsReadSerializer)
     def get(self, request):
         return Response(EmailSettingsReadSerializer(_get_or_default()).data)
 
+    @extend_schema(
+        request=EmailSettingsWriteSerializer,
+        responses=EmailSettingsReadSerializer,
+    )
     def put(self, request):
         settings_obj = _get_or_default()
         serializer = EmailSettingsWriteSerializer(
@@ -36,6 +44,10 @@ class EmailSettingsView(APIView):
 
 
 class EmailSettingsTestView(APIView):
+    @extend_schema(
+        request=EmailTestRequestSerializer,
+        responses=EmailTestResultSerializer,
+    )
     def post(self, request):
         to = request.data.get("to")
         settings_obj = EmailSettings.objects.first()
