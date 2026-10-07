@@ -48,6 +48,15 @@ make fe-dev    # backend + frontend                 (http://localhost:3000)
 
 Bajar el stack: `make down` · Limpiar volúmenes: `make clean`.
 
+### Solución de problemas
+
+- **`/verify` o `/admin/settings/email` (o cualquier ruta nueva) dan 500**
+  mientras el resto responde: el dev server de Next cacheó el manifiesto de
+  rutas. Reinícialo: `make fe-restart` (o `docker compose restart frontend`).
+  Ocurre al agregar carpetas de rutas nuevas con el contenedor ya en marcha.
+- **`connect ECONNREFUSED ... :8000`** en logs del frontend: el backend estaba
+  reiniciándose; espera a que `cert_backend` esté `Up`.
+
 ## Cómo testear
 
 ```bash

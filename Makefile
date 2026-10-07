@@ -5,7 +5,7 @@ FRONTEND := $(COMPOSE) run --rm frontend
 .PHONY: help up down build restart logs ps test test-unit test-integration \
         migrate makemigrations shell dbshell lint fmt cov lint-imports verify clean \
         schema-validate api-export api-diff \
-        fe-lock fe-install fe-dev fe-shell fe-build fe-test fe-test-coverage \
+        fe-lock fe-install fe-dev fe-restart fe-shell fe-build fe-test fe-test-coverage \
         fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean
 
 help: ## Muestra esta ayuda
@@ -87,6 +87,9 @@ fe-install: ## Instala dependencias del frontend en el contenedor
 
 fe-dev: ## Levanta backend + frontend (http://localhost:3000)
 	$(COMPOSE) up -d --build frontend
+
+fe-restart: ## Reinicia el frontend (recarga el manifiesto de rutas de Next)
+	$(COMPOSE) restart frontend
 
 fe-shell: ## Shell bash dentro del contenedor frontend
 	$(COMPOSE) run --rm frontend bash
