@@ -1,0 +1,338 @@
+{
+  "Common": {
+    "appName": "Certificados",
+    "loading": "Cargando…",
+    "cancel": "Cancelar",
+    "error": "Ocurrió un error. Intente de nuevo."
+  },
+  "Landing": {
+    "title": "Certificados",
+    "subtitle": "Sistema de generación y verificación de certificados.",
+    "verifyCta": "Verificar un certificado",
+    "loginCta": "Acceso administrativo"
+  },
+  "Home": {
+    "searchTitle": "Verifica un certificado",
+    "searchLabel": "DNI",
+    "searchPlaceholder": "Ingrese el DNI del titular",
+    "searchSubmit": "Buscar",
+    "resultsTitle": "Certificados encontrados",
+    "noResults": "No se encontraron certificados para ese DNI.",
+    "invalidDni": "Ingrese un DNI válido.",
+    "tooManyRequests": "Demasiadas solicitudes. Intente más tarde.",
+    "error": "Ocurrió un error al buscar. Intente de nuevo.",
+    "status": {
+      "issued": "Vigente",
+      "revoked": "Revocado"
+    }
+  },
+  "Footer": {
+    "adminLink": "Acceso administrativo",
+    "rights": "Sistema de Generación de Certificados"
+  },
+  "Login": {
+    "title": "Iniciar sesión",
+    "subtitle": "Acceso administrativo al sistema de certificados.",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "submit": "Ingresar",
+    "submitting": "Ingresando…",
+    "required": "Este campo es obligatorio.",
+    "invalidCredentials": "Usuario o contraseña incorrectos.",
+    "accountLocked": "La cuenta está bloqueada temporalmente. Intente más tarde.",
+    "tooManyAttempts": "Demasiados intentos. Vuelva a intentar en {seconds} segundos.",
+    "error": "Ocurrió un error al iniciar sesión. Intente de nuevo."
+  },
+  "Admin": {
+    "loadingSession": "Cargando sesión…",
+    "signedInAs": "Sesión de {username}",
+    "logout": "Cerrar sesión",
+    "nav": {
+      "dashboard": "Panel",
+      "certificateTypes": "Tipos de certificado",
+      "enrollments": "Promociones",
+      "templates": "Plantillas",
+      "certificates": "Certificados",
+      "audit": "Auditoría"
+    }
+  },
+  "Dashboard": {
+    "title": "Panel de control",
+    "subtitle": "Resumen del sistema de generación de certificados.",
+    "comingSoon": "Disponible próximamente",
+    "counters": {
+      "certificateTypes": "Tipos de certificado",
+      "enrollments": "Promociones activas",
+      "certificates": "Certificados emitidos"
+    }
+  },
+  "DataTable": {
+    "loading": "Cargando…",
+    "empty": "No hay resultados.",
+    "errorTitle": "Error",
+    "error": "No se pudieron cargar los datos.",
+    "retry": "Reintentar",
+    "page": "Página {page} de {total}",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "Confirm": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  },
+  "Errors": {
+    "unauthorized": "Sesión no válida o expirada.",
+    "forbidden": "No tiene permisos para esta acción.",
+    "notFound": "El recurso no existe.",
+    "conflict": "La operación entra en conflicto con el estado actual.",
+    "tooManyRequests": "Demasiadas solicitudes. Intente más tarde.",
+    "network": "No se pudo conectar con el servidor.",
+    "unknown": "Ocurrió un error inesperado."
+  },
+  "Validation": {
+    "required": "Este campo es obligatorio.",
+    "tooShort": "El valor es demasiado corto.",
+    "tooLong": "El valor es demasiado largo.",
+    "email": "Correo electrónico inválido.",
+    "invalid": "El valor no es válido."
+  },
+  "CertificateTypes": {
+    "title": "Tipos de certificado",
+    "description": "Catálogo de tipos de certificado del sistema.",
+    "new": "Nuevo tipo",
+    "newTitle": "Nuevo tipo de certificado",
+    "newDescription": "Cree un tipo de certificado con su código único.",
+    "editTitle": "Editar tipo de certificado",
+    "editDescription": "Actualice los datos del tipo de certificado.",
+    "create": "Crear",
+    "save": "Guardar",
+    "edit": "Editar",
+    "deactivate": "Desactivar",
+    "deactivateTitle": "Desactivar tipo",
+    "deactivateDescription": "¿Desactivar «{name}»? No se eliminará si tiene emisiones asociadas.",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "filter": {
+      "all": "Todos",
+      "active": "Solo activos",
+      "inactive": "Solo inactivos"
+    },
+    "columns": {
+      "code": "Código",
+      "name": "Nombre",
+      "active": "Estado",
+      "actions": "Acciones"
+    },
+    "form": {
+      "code": "Código",
+      "name": "Nombre",
+      "description": "Descripción",
+      "active": "Activo"
+    }
+  },
+  "Templates": {
+    "title": "Plantillas",
+    "description": "Plantillas de certificado por tipo.",
+    "new": "Nueva plantilla",
+    "newTitle": "Nueva plantilla",
+    "newDescription": "Cree una plantilla asociada a un tipo de certificado.",
+    "create": "Crear",
+    "active": "Activa",
+    "inactive": "Inactiva",
+    "columns": {
+      "name": "Nombre",
+      "type": "Tipo",
+      "active": "Estado",
+      "version": "Versión",
+      "state": "Estado",
+      "pages": "Páginas",
+      "publishedAt": "Fecha de publicación",
+      "actions": "Acciones"
+    },
+    "form": {
+      "name": "Nombre",
+      "type": "Tipo de certificado",
+      "active": "Activa"
+    },
+    "selectType": "Seleccione un tipo de certificado",
+    "versionsTitle": "Versiones de la plantilla",
+    "versionsDescription": "Versiones PDF de la plantilla.",
+    "newVersion": "Nueva versión",
+    "createVersion": "Crear versión",
+    "presigned": "PDF pre-firmado",
+    "edit": "Editar",
+    "viewPdf": "Ver PDF",
+    "delete": "Eliminar",
+    "states": {
+      "draft": "Borrador",
+      "published": "Publicada"
+    },
+    "deleteTitle": "Eliminar versión",
+    "deleteDescription": "¿Eliminar la versión {version}? Solo se pueden eliminar versiones en borrador.",
+    "upload": {
+      "label": "Archivo PDF",
+      "dropHint": "Arrastre el PDF aquí o haga clic para seleccionar.",
+      "choose": "Seleccionar archivo",
+      "invalidType": "El archivo debe ser un PDF válido.",
+      "tooLarge": "El archivo supera el máximo de 10 MB.",
+      "required": "Seleccione un archivo PDF.",
+      "selected": "Archivo seleccionado"
+    }
+  },
+  "Editor": {
+    "title": "Editor de plantilla",
+    "description": "Defina la posición de los campos sobre el PDF.",
+    "loadingPdf": "Cargando PDF…",
+    "pdfError": "No se pudo cargar el PDF.",
+    "retry": "Reintentar",
+    "pageOf": "Página {page} de {total}",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "prevPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "download": "Descargar",
+    "readOnly": "Versión publicada (solo lectura).",
+    "mobileNotice": "El editor está optimizado para escritorio (≥1024px).",
+    "canvasLabel": "Área de edición del PDF",
+    "paletteTitle": "Campos",
+    "paletteEmpty": "Todos los campos ya están colocados.",
+    "addField": "Agregar",
+    "deletePlacement": "Eliminar placement",
+    "selectPlacement": "Seleccione un placement para editarlo.",
+    "unsaved": "Cambios sin guardar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "saveError": "No se pudieron guardar los cambios.",
+    "formatTitle": "Formato",
+    "format": {
+      "align": "Alineación",
+      "valign": "Alineación vertical",
+      "fontFamily": "Fuente",
+      "fontSize": "Tamaño (pt)",
+      "color": "Color",
+      "lineHeight": "Interlineado",
+      "overflow": "Desborde",
+      "uppercase": "Mayúsculas",
+      "prefix": "Prefijo",
+      "suffix": "Sufijo",
+      "dateFormat": "Formato de fecha",
+      "alignLeft": "Izquierda",
+      "alignCenter": "Centro",
+      "alignRight": "Derecha",
+      "alignJustify": "Justificado",
+      "valignTop": "Arriba",
+      "valignMiddle": "Medio",
+      "valignBottom": "Abajo",
+      "overflowClip": "Recortar",
+      "overflowShrink": "Reducir",
+      "overflowWrap": "Ajustar"
+    },
+    "preview": "Vista previa",
+    "previewTitle": "Vista previa",
+    "previewDescription": "Genere un PDF de muestra con datos de ejemplo.",
+    "previewSaveFirst": "Guarda los cambios antes de previsualizar.",
+    "previewGenerate": "Generar vista previa",
+    "previewSample": "Datos de ejemplo",
+    "publish": "Publicar",
+    "publishTitle": "Publicar versión",
+    "publishDescription": "Una vez publicada, la versión es inmutable. ¿Desea continuar?",
+    "publishConfirm": "Publicar",
+    "publishErrorNoPlacements": "La plantilla no tiene placements.",
+    "publishErrorAlready": "La versión ya está publicada."
+  },
+  "Enrollments": {
+    "title": "Promociones",
+    "description": "Promociones y sus inscripciones.",
+    "view": "Ver detalle",
+    "columns": {
+      "name": "Nombre",
+      "status": "Estado",
+      "createdAt": "Creada",
+      "actions": "Acciones"
+    },
+    "statuses": {
+      "draft": "Borrador",
+      "ready": "Lista",
+      "issuing": "Emitiendo",
+      "issued": "Emitida",
+      "archived": "Archivada"
+    },
+    "detailTitle": "Detalle de la promoción",
+    "detailDescription": "Inscripciones de la promoción.",
+    "counts": {
+      "total": "Total",
+      "pending": "Pendientes",
+      "issued": "Emitidos",
+      "error": "Errores",
+      "skipped": "Omitidos"
+    },
+    "people": "Inscripciones",
+    "peopleColumns": {
+      "person": "Persona",
+      "sourceRow": "Fila",
+      "status": "Estado",
+      "error": "Error"
+    },
+    "personStatuses": {
+      "pending": "Pendiente",
+      "issued": "Emitido",
+      "error": "Error",
+      "skipped": "Omitido"
+    }
+  },
+  "Certificates": {
+    "title": "Certificados",
+    "description": "Certificados emitidos y su estado.",
+    "view": "Ver detalle",
+    "columns": {
+      "id": "ID",
+      "type": "Tipo",
+      "status": "Estado",
+      "issuedAt": "Emitido",
+      "actions": "Acciones"
+    },
+    "statuses": {
+      "issued": "Emitido",
+      "revoked": "Revocado"
+    },
+    "filter": {
+      "all": "Todos",
+      "issued": "Emitidos",
+      "revoked": "Revocados"
+    },
+    "detailTitle": "Detalle del certificado",
+    "detailDescription": "Información y acciones del certificado.",
+    "fields": {
+      "id": "ID",
+      "type": "Tipo de certificado",
+      "templateVersion": "Versión de plantilla",
+      "issuedAt": "Fecha de emisión",
+      "expiresAt": "Expira",
+      "status": "Estado",
+      "sha256": "SHA-256"
+    },
+    "download": "Descargar PDF",
+    "revoke": "Revocar",
+    "revokeTitle": "Revocar certificado",
+    "revokeDescription": "Indique el motivo de la revocación (mínimo 5 caracteres).",
+    "revokeReason": "Motivo",
+    "revokedNotice": "Este certificado está revocado."
+  },
+  "Audit": {
+    "title": "Auditoría",
+    "description": "Registro de acciones del sistema.",
+    "columns": {
+      "createdAt": "Fecha",
+      "action": "Acción",
+      "entityType": "Entidad",
+      "actor": "Actor"
+    },
+    "filters": {
+      "action": "Acción",
+      "entityType": "Entidad",
+      "apply": "Filtrar",
+      "clear": "Limpiar"
+    }
+  }
+}
