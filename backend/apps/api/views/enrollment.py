@@ -12,6 +12,7 @@ from apps.api.serializers.enrollment import (
     EnrollmentWriteSerializer,
     PersonEnrollmentReadSerializer,
 )
+from apps.application.email_sending import EmailSendingService
 from apps.application.enrollment import EnrollmentService
 from apps.application.excel_ingestion import ExcelIngestionService
 from apps.application.issuance import IssuanceService
@@ -19,6 +20,8 @@ from apps.persistence.models import Enrollment
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "head", "options"]
+
     def get_queryset(self):
         queryset = Enrollment.objects.select_related("certificate_type").order_by(
             "-created_at"
@@ -101,6 +104,20 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 "issued": result.issued,
                 "errors": result.errors,
                 "skipped": result.skipped,
+                "error_details": result.error_details,
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="send-emails")
+    def send_emails(self, request, pk=None):
+        enrollment = self.get_object()
+        force = bool(request.data.get("force", False))
+        result = EmailSendingService().send_batch(enrollment, force=force)
+        return Response(
+            {
+                "sent": result.sent,
+                "skipped": result.skipped,
+                "errors": result.errors,
                 "error_details": result.error_details,
             }
         )

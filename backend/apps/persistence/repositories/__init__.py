@@ -3,6 +3,8 @@ from .audit_log import DjangoAuditLogRepository
 from .certificate import DjangoCertificateRepository
 from .certificate_revocation import DjangoCertificateRevocationRepository
 from .certificate_type import DjangoCertificateTypeRepository
+from .email_log import DjangoEmailLogRepository
+from .email_settings import DjangoEmailSettingsRepository
 from .enrollment import DjangoEnrollmentRepository
 from .enrollment_batch import DjangoEnrollmentBatchRepository
 from .field_definition import DjangoFieldDefinitionRepository
@@ -18,6 +20,8 @@ __all__ = [
     "DjangoCertificateRepository",
     "DjangoCertificateRevocationRepository",
     "DjangoCertificateTypeRepository",
+    "DjangoEmailLogRepository",
+    "DjangoEmailSettingsRepository",
     "DjangoEnrollmentBatchRepository",
     "DjangoEnrollmentRepository",
     "DjangoFieldDefinitionRepository",

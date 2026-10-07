@@ -12,6 +12,19 @@ class DjangoCertificateRepository:
             person_enrollment_id=person_enrollment_id
         ).first()
 
+    def list_for_enrollment(self, enrollment_id):
+        return list(
+            Certificate.objects.filter(
+                person_enrollment__enrollment_id=enrollment_id
+            )
+            .select_related(
+                "person_enrollment__person",
+                "verification_token",
+                "revocation",
+            )
+            .order_by("person_enrollment__source_row")
+        )
+
     def list_by_person_dni(self, dni: str):
         return list(
             Certificate.objects.filter(person_enrollment__person__dni=dni)

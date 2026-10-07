@@ -18,6 +18,8 @@ class PersistenceConfig(AppConfig):
             DjangoCertificateRepository,
             DjangoCertificateRevocationRepository,
             DjangoCertificateTypeRepository,
+            DjangoEmailLogRepository,
+            DjangoEmailSettingsRepository,
             DjangoEnrollmentBatchRepository,
             DjangoEnrollmentRepository,
             DjangoFieldDefinitionRepository,
@@ -42,6 +44,8 @@ class PersistenceConfig(AppConfig):
         register_repository("enrollment_batch", DjangoEnrollmentBatchRepository())
         register_repository("enrollment", DjangoEnrollmentRepository())
         register_repository("field_definition", DjangoFieldDefinitionRepository())
+        register_repository("email_log", DjangoEmailLogRepository())
+        register_repository("email_settings", DjangoEmailSettingsRepository())
         register_repository("audit_log", DjangoAuditLogRepository())
         register_repository("template", DjangoTemplateRepository())
         register_repository("template_version", DjangoTemplateVersionRepository())
