@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { href: "/admin/templates", labelKey: "nav.templates" },
   { href: "/admin/certificates", labelKey: "nav.certificates" },
   { href: "/admin/audit", labelKey: "nav.audit" },
+  { href: "/admin/settings/email", labelKey: "nav.settings" },
 ] as const;
 
 export function AdminShell({ children }: { children: ReactNode }) {
