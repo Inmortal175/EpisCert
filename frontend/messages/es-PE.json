@@ -30,6 +30,26 @@
     "adminLink": "Acceso administrativo",
     "rights": "Sistema de Generación de Certificados"
   },
+  "Emails": {
+    "settingsTitle": "Configuración SMTP",
+    "settingsDescription": "Credenciales para el envío de certificados por email.",
+    "host": "Host",
+    "port": "Puerto",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "fromName": "Nombre del remitente",
+    "fromEmail": "Correo del remitente",
+    "useTls": "Usar TLS",
+    "save": "Guardar",
+    "saved": "Configuración guardada.",
+    "test": "Probar conexión",
+    "testSent": "Correo de prueba enviado.",
+    "sendButton": "Enviar certificados",
+    "confirmSendTitle": "Enviar certificados por email",
+    "confirmSendDescription": "Se enviarán los certificados emitidos a los participantes. ¿Desea continuar?",
+    "confirmSend": "Enviar",
+    "result": "Enviados: {sent} · Omitidos: {skipped} · Errores: {errors}"
+  },
   "Login": {
     "title": "Iniciar sesión",
     "subtitle": "Acceso administrativo al sistema de certificados.",
@@ -53,7 +73,8 @@
       "enrollments": "Promociones",
       "templates": "Plantillas",
       "certificates": "Certificados",
-      "audit": "Auditoría"
+      "audit": "Auditoría",
+      "settings": "Configuración"
     }
   },
   "Dashboard": {
@@ -191,6 +212,21 @@
     "prevPage": "Página anterior",
     "nextPage": "Página siguiente",
     "download": "Descargar",
+    "align": {
+      "left": "Alinear a la izquierda",
+      "centerH": "Centrar horizontalmente",
+      "right": "Alinear a la derecha",
+      "top": "Alinear arriba",
+      "middleV": "Centrar verticalmente",
+      "bottom": "Alinear abajo"
+    },
+    "snap": {
+      "label": "Rejilla",
+      "off": "Sin rejilla",
+      "p1": "1%",
+      "p2": "2%",
+      "p5": "5%"
+    },
     "readOnly": "Versión publicada (solo lectura).",
     "mobileNotice": "El editor está optimizado para escritorio (≥1024px).",
     "canvasLabel": "Área de edición del PDF",
