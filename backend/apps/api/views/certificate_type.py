@@ -9,10 +9,13 @@ from apps.api.serializers.certificate_type import (
     FieldDefinitionReadSerializer,
     FieldDefinitionWriteSerializer,
 )
+from apps.application.certificate_type import CertificateTypeService
 from apps.persistence.models import CertificateType
 
 
 class CertificateTypeViewSet(viewsets.ModelViewSet):
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
     def get_queryset(self):
         queryset = CertificateType.objects.all().order_by("name")
         active = self.request.query_params.get("active")
@@ -30,6 +33,20 @@ class CertificateTypeViewSet(viewsets.ModelViewSet):
         instance.active = False
         instance.save(update_fields=["active"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def create(self, request, *args, **kwargs):
+        serializer = CertificateTypeWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        instance = CertificateTypeService().create(
+            name=data["name"],
+            description=data.get("description", ""),
+            active=data.get("active", True),
+        )
+        return Response(
+            CertificateTypeReadSerializer(instance).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     @action(detail=True, methods=["get", "post"], url_path="fields")
     def fields(self, request, pk=None):

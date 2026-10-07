@@ -6,18 +6,11 @@ from apps.persistence.models import CertificateType, FieldDefinition
 
 
 class CertificateTypeWriteSerializer(serializers.ModelSerializer):
+    """`code` es autogenerado server-side (ADR-019); no se acepta del cliente."""
+
     class Meta:
         model = CertificateType
-        fields = ["code", "name", "description", "active"]
-        extra_kwargs = {"code": {"validators": []}}
-
-    def validate_code(self, value):
-        queryset = CertificateType.objects.filter(code=value)
-        if self.instance is not None:
-            queryset = queryset.exclude(pk=self.instance.pk)
-        if queryset.exists():
-            raise DomainError("duplicate_code")
-        return value
+        fields = ["name", "description", "active"]
 
 
 class CertificateTypeReadSerializer(serializers.ModelSerializer):

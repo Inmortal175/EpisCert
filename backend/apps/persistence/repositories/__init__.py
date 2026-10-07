@@ -2,6 +2,7 @@
 from .audit_log import DjangoAuditLogRepository
 from .certificate import DjangoCertificateRepository
 from .certificate_revocation import DjangoCertificateRevocationRepository
+from .certificate_type import DjangoCertificateTypeRepository
 from .enrollment import DjangoEnrollmentRepository
 from .enrollment_batch import DjangoEnrollmentBatchRepository
 from .field_definition import DjangoFieldDefinitionRepository
@@ -16,6 +17,7 @@ __all__ = [
     "DjangoAuditLogRepository",
     "DjangoCertificateRepository",
     "DjangoCertificateRevocationRepository",
+    "DjangoCertificateTypeRepository",
     "DjangoEnrollmentBatchRepository",
     "DjangoEnrollmentRepository",
     "DjangoFieldDefinitionRepository",

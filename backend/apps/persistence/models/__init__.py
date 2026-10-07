@@ -8,6 +8,7 @@ from .audit_log import AuditLog
 from .certificate import Certificate
 from .certificate_revocation import CertificateRevocation
 from .certificate_type import CertificateType
+from .certificate_type_sequence import CertificateTypeSequence
 from .enrollment import Enrollment
 from .enrollment_batch import EnrollmentBatch
 from .field_definition import FieldDefinition
@@ -26,6 +27,7 @@ __all__ = [
     "Certificate",
     "CertificateRevocation",
     "CertificateType",
+    "CertificateTypeSequence",
     "Enrollment",
     "EnrollmentBatch",
     "FieldDefinition",

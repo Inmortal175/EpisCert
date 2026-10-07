@@ -1,4 +1,7 @@
 """API tests for certificate-types and field definitions (RF-01, RF-02)."""
+import re
+from datetime import date
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
@@ -22,10 +25,10 @@ def auth_client(db):
     return client
 
 
-def _create_type(client, code="PY", name="Python", **extra):
+def _create_type(client, name="Python", **extra):
     return client.post(
         "/api/v1/certificate-types",
-        {"code": code, "name": name, **extra},
+        {"name": name, **extra},
         format="json",
     )
 
@@ -58,14 +61,44 @@ def test_list_certificate_types_filter_active(auth_client):
 def test_create_certificate_type(auth_client):
     response = _create_type(auth_client)
     assert response.status_code == 201
-    assert response.json()["code"] == "PY"
+    assert "id" in response.json()
+    assert re.match(r"^CT-\d{4}-\d{4}$", response.json()["code"])
 
 
-def test_create_certificate_type_duplicate_code_returns_409(auth_client):
-    CertificateType.objects.create(code="PY", name="Python")
-    response = _create_type(auth_client)
-    assert response.status_code == 409
-    assert response.json()["code"] == "duplicate_code"
+def test_create_certificate_type_generates_code(auth_client):
+    response = auth_client.post(
+        "/api/v1/certificate-types", {"name": "Python"}, format="json"
+    )
+    assert response.status_code == 201
+    code = response.json()["code"]
+    assert re.match(r"^CT-\d{4}-\d{4}$", code)
+    assert code.split("-")[1] == str(date.today().year)
+
+
+def test_create_certificate_type_ignores_client_code(auth_client):
+    response = auth_client.post(
+        "/api/v1/certificate-types",
+        {"name": "Python", "code": "FOO"},
+        format="json",
+    )
+    assert response.status_code == 201
+    code = response.json()["code"]
+    assert code != "FOO"
+    assert re.match(r"^CT-\d{4}-\d{4}$", code)
+
+
+def test_certificate_type_code_immutable(auth_client):
+    certificate_type = CertificateType.objects.create(
+        code="CT-2024-0001", name="Python"
+    )
+    response = auth_client.patch(
+        f"/api/v1/certificate-types/{certificate_type.id}",
+        {"name": "Python 2025", "code": "HACKED"},
+        format="json",
+    )
+    assert response.status_code == 200
+    certificate_type.refresh_from_db()
+    assert certificate_type.code == "CT-2024-0001"
 
 
 def test_retrieve_certificate_type(auth_client):

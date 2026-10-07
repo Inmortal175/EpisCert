@@ -17,6 +17,7 @@ class PersistenceConfig(AppConfig):
             DjangoAuditLogRepository,
             DjangoCertificateRepository,
             DjangoCertificateRevocationRepository,
+            DjangoCertificateTypeRepository,
             DjangoEnrollmentBatchRepository,
             DjangoEnrollmentRepository,
             DjangoFieldDefinitionRepository,
@@ -30,6 +31,9 @@ class PersistenceConfig(AppConfig):
 
         register_repository("person", DjangoPersonRepository())
         register_repository("certificate", DjangoCertificateRepository())
+        register_repository(
+            "certificate_type", DjangoCertificateTypeRepository()
+        )
         register_repository(
             "certificate_revocation", DjangoCertificateRevocationRepository()
         )
