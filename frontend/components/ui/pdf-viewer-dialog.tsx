@@ -45,7 +45,11 @@ export function PdfViewerDialog({
     async function load() {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = WORKER_SRC;
-      const document = await pdfjs.getDocument({ data: src }).promise;
+      // pdfjs transfiere (detach) el ArrayBuffer al worker. Se pasa una copia
+      // para preservar `src` (reabrir el diálogo / descargar seguirían
+      // funcionando; evita DataCloneError "ArrayBuffer is already detached").
+      const data = new Uint8Array(src.slice(0));
+      const document = await pdfjs.getDocument({ data }).promise;
       if (!active) {
         return;
       }

@@ -5,18 +5,30 @@ const pdfjsMock = vi.hoisted(() => ({ GlobalWorkerOptions: { workerSrc: "" } }))
 
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: pdfjsMock.GlobalWorkerOptions,
-  getDocument: vi.fn(() => ({
-    promise: Promise.resolve({
-      numPages: 1,
-      getPage: vi.fn().mockResolvedValue({
-        getViewport: ({ scale }: { scale: number }) => ({
-          width: 100 * scale,
-          height: 200 * scale,
+  getDocument: vi.fn((params: { data: ArrayBuffer | Uint8Array }) => {
+    // Simula la transferencia al worker (pdfjs detacha el buffer recibido).
+    const view =
+      params.data instanceof Uint8Array
+        ? params.data
+        : new Uint8Array(params.data);
+    try {
+      structuredClone(view, { transfer: [view.buffer] });
+    } catch {
+      // entornos sin structuredClone: no simula el detach
+    }
+    return {
+      promise: Promise.resolve({
+        numPages: 1,
+        getPage: vi.fn().mockResolvedValue({
+          getViewport: ({ scale }: { scale: number }) => ({
+            width: 100 * scale,
+            height: 200 * scale,
+          }),
+          render: () => ({ promise: Promise.resolve() }),
         }),
-        render: () => ({ promise: Promise.resolve() }),
       }),
-    }),
-  })),
+    };
+  }),
 }));
 
 import { PdfViewerDialog } from "@/components/ui/pdf-viewer-dialog";
@@ -68,5 +80,16 @@ describe("PdfViewerDialog", () => {
 
     expect(screen.getByRole("button", { name: "Acercar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Alejar" })).toBeInTheDocument();
+  });
+
+  it("conserva el buffer original (pdfjs no lo detacha)", async () => {
+    const src = new ArrayBuffer(16);
+    renderWithIntl(
+      <PdfViewerDialog open onOpenChange={vi.fn()} src={src} />,
+    );
+
+    await screen.findByTestId("pdf-viewer-canvas");
+
+    expect(src.byteLength).toBe(16);
   });
 });
