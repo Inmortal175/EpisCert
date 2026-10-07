@@ -174,6 +174,13 @@ Característica: Carga de Excel de participantes
    - Selecciona un `FieldDefinition`.
    - Define posición (x_ratio, y_ratio, w_ratio, h_ratio).
    - Define `ParagraphFormat` (align, valign, font, overflow, etc.).
+   - Herramientas de edición disponibles (R3), **solo en versiones `draft`** (una versión publicada es de solo lectura):
+     - **Snap a grid** (toggle; paso configurable 1% / 2% / 5%; default 1%).
+     - **Alineación** a la página: izquierda, centro-H, derecha, arriba, medio-V, abajo.
+     - **Duplicar** (`Ctrl+D`) con offset `+0.02` en x e y.
+     - **Capas**: traer al frente (`z_index = max + 1`) / enviar al fondo (`z_index = min - 1`).
+     - **Undo/Redo** (`Ctrl+Z` / `Ctrl+Shift+Z`): pila en memoria; se reinicia al guardar o recargar.
+     - **Eliminar** (`Delete`/`Backspace` o botón).
 9. Si `pdf_presigned=false`, el Administrador coloca `ImagePlacement` para firma/sello.
 10. El sistema valida cada placement:
     - INV-03: ratios en [0,1], no exceden canvas.
@@ -244,6 +251,31 @@ Característica: Diseño de plantilla
     Y no sube ninguna imagen de firma
     Entonces el sistema permite guardar el draft
     Pero al publicar exige al menos un ImagePlacement de tipo "signature"
+
+  Escenario: Snap a grid
+    Dado un FieldPlacement seleccionado con snap a grid activo (paso 1%)
+    Cuando el administrador lo arrastra a x_ratio=0.123
+    Entonces la posición resultante se ajusta al múltiplo de 0.01 más cercano
+    Y el placement se marca como modificado (dirty)
+
+  Escenario: Alineación a la página
+    Dado un FieldPlacement seleccionado
+    Cuando el administrador elige "centrar horizontalmente"
+    Entonces x_ratio = (1 - w_ratio) / 2
+    Y el placement se marca como modificado
+
+  Escenario: Duplicar placement
+    Dado un FieldPlacement en x_ratio=0.10, y_ratio=0.40
+    Cuando el administrador pulsa Ctrl+D
+    Entonces se crea un nuevo placement con x_ratio=0.12, y_ratio=0.42
+    Y ambos coexisten en el editor
+
+  Escenario: Undo/Redo de una edición
+    Dado un FieldPlacement movido por el administrador
+    Cuando el administrador pulsa Ctrl+Z
+    Entonces la posición vuelve al valor anterior
+    Y al pulsar Ctrl+Shift+Z se reaplica el movimiento
+    Y la pila de undo se reinicia al guardar
 ```
 
 ### Trazabilidad
@@ -502,9 +534,11 @@ Característica: Emisión de certificados por lote
 
 ### Precondición
 - Ninguna (endpoint público).
+- El buscador es **público** (sin autenticación).
+- Rutas (RF-23): `/` es la home pública con buscador; `/verify` redirige (301) a `/`; `/verify/{token}` se mantiene para el QR.
 
 ### Flujo principal
-1. El Verificador ingresa un DNI en el buscador público.
+1. El Verificador ingresa un DNI en el buscador de la **home pública (`/`)**.
 2. El sistema aplica rate limiting por IP + por DNI.
 3. El sistema valida el formato del DNI.
 4. El sistema busca `Person` por DNI.
@@ -585,6 +619,16 @@ Característica: Verificación por DNI
     Dado que el verificador hizo 61 requests en 1 minuto
     Cuando hace el request 62
     Entonces la respuesta es 429 Too Many Requests
+
+  Escenario: La home pública muestra el buscador y el acceso administrativo
+    Cuando el verificador abre /
+    Entonces ve el buscador por DNI
+    Y ve un enlace de footer "Acceso administrativo" hacia /admin
+    Y el enlace es accesible (texto claro, foco visible, WCAG 2.2 AA)
+
+  Escenario: /verify redirige a la home
+    Cuando el verificador abre /verify
+    Entonces la respuesta es un redirect 301 a /
 ```
 
 ### Trazabilidad
@@ -608,6 +652,8 @@ Característica: Verificación por DNI
 
 ### Precondición
 - El Verificador tiene un QR con URL `/verify/{token}`.
+- La consulta por QR es **pública** (sin autenticación).
+- Rutas (RF-23): `/verify/{token}` permanece; `/verify` (sin token) redirige (301) a `/`.
 
 ### Flujo principal
 1. El Verificador escanea el QR.
@@ -686,6 +732,10 @@ Característica: Verificación por QR
     Dado un Certificate emitido
     Cuando el verificador accede por QR
     Entonces el payload NO contiene "dni" ni "full_name"
+
+  Escenario: /verify sin token redirige a la home
+    Cuando el verificador abre /verify sin token
+    Entonces la respuesta es un redirect 301 a /
 ```
 
 ### Trazabilidad
@@ -813,8 +863,8 @@ Característica: Consulta de auditoría
 **UC**: UC-01
 
 ### Flujo principal
-1. El Administrador crea un `CertificateType` con `code`, `name`, `description`.
-2. El sistema valida que `code` sea único.
+1. El Administrador crea un `CertificateType` con `name` y `description` (el `code` **no** se ingresa).
+2. El sistema **autogenera** el `code` con formato `CT-{YYYY}-{NNNN}` (ADR-019) y garantiza su unicidad.
 3. El Administrador agrega `FieldDefinition` al tipo.
 4. El sistema valida `(certificate_type_id, key)` único.
 5. El Administrador puede desactivar un tipo (`active=false`) pero no eliminarlo si tiene emisiones.
@@ -825,14 +875,17 @@ Característica: Consulta de auditoría
 # language: es
 Característica: Gestión de tipos de certificado
 
-  Escenario: Crear tipo
-    Cuando el administrador crea CertificateType code="PY" name="Python"
+  Escenario: Crear tipo con code autogenerado
+    Cuando el administrador crea CertificateType name="Python"
     Entonces se persiste
+    Y el code tiene el formato "CT-{YYYY}-{NNNN}"
+    Y el code es único
 
-  Escenario: Code duplicado
-    Dado un CertificateType con code="PY"
-    Cuando el administrador crea otro con code="PY"
-    Entonces se lanza IntegrityError
+  Escenario: Code ignorado si el cliente lo envía
+    Cuando el administrador crea CertificateType name="Python" code="PY"
+    Entonces la creación NO falla
+    Y el code persistido NO es "PY"
+    Y cumple el formato autogenerado
 
   Escenario: Desactivar tipo con emisiones
     Dado un CertificateType con emisiones
@@ -855,6 +908,111 @@ Característica: Gestión de tipos de certificado
 
 ---
 
+## US-10 — Enviar certificados por email
+
+**Actor**: Administrador
+**UC**: UC-10
+**Invariantes**: INV-10
+**Diagramas**: Actividad "Envío por email" (nuevo), Secuencia Seq_SendEmails
+
+### Precondición
+- Existe un `Enrollment` en estado `issued` (o `issuing` con certificados ya emitidos).
+- Existen `Certificate` en estado `issued` con su `VerificationToken`.
+- Existe configuración SMTP activa (host, puerto, usuario, app password, remitente).
+
+### Flujo principal
+1. El Administrador abre el detalle del `Enrollment` y pulsa "Enviar certificados".
+2. El sistema verifica que exista configuración SMTP activa.
+3. El sistema selecciona los `Certificate` en estado `issued` (opcional: `only_pending`, `certificate_ids`).
+4. Para cada certificado:
+   1. Resuelve el email del participante (`Person.email`).
+   2. Si no hay email → `skipped` con motivo `missing_email`.
+   3. Si ya fue enviado a ese email y no hay `force` → `skipped` con motivo `already_sent`.
+   4. Compone el correo con el **enlace de verificación** `{PUBLIC_BASE_URL}/verify/{token}`; **no** adjunta el PDF.
+   5. Envía vía SMTP y registra `EmailLog` (`sent` o `error`).
+5. El sistema acumula `{ sent, skipped, errors, error_details[] }`.
+6. El sistema registra `AuditLog(action="certificates_emailed")`.
+7. El sistema devuelve el `BatchResult` y refresca la lista de participantes.
+
+### Flujos alternos
+
+**A1 — Sin configuración SMTP**
+- En el paso 2, si no hay configuración activa → `DomainError(code="email_not_configured")` → 409.
+
+**A2 — Rate limit de envío excedido**
+- Si se supera `EMAIL_RATE_LIMIT_PER_MIN` o `EMAIL_RATE_LIMIT_PER_DAY` → 429 con `Retry-After`.
+
+**A3 — Lote grande (fase 2)**
+- Si el volumen lo requiere (lote supera el umbral configurado), puede encolarse en Celery (fase 2) y responder `202 Accepted` con `job_id`. **En fase 1, el envío es síncrono con timeout.**
+
+**A4 — `force=true`**
+- Con `force=true`, se reenvían incluso los `already_sent` (excepto revocados); todo queda auditado.
+
+### Postcondición
+- Existe un `EmailLog` por cada intento (inmutable, INV-10).
+- El envío **no** cambia el estado de los `Certificate`.
+- Todo queda auditado.
+
+### Criterios de aceptación
+
+```gherkin
+# language: es
+Característica: Envío de certificados por email
+
+  Antecedentes:
+    Dado un Enrollment issued con 3 Certificate issued
+    Y configuración SMTP activa
+
+  Escenario: Envío exitoso a N participantes
+    Cuando el administrador envía los certificados
+    Entonces se envían 3 correos
+    Y se registran 3 EmailLog con status="sent"
+    Y se registra AuditLog(action="certificates_emailed")
+    Y cada correo contiene el enlace /verify/{token}
+
+  Escenario: Skip por falta de email
+    Dado un participante sin email
+    Cuando el administrador envía los certificados
+    Entonces ese certificado se marca skipped con motivo "missing_email"
+    Y no se envía correo para ese certificado
+
+  Escenario: Idempotencia
+    Dado un certificado ya enviado a "a@example.com"
+    Cuando el administrador envía de nuevo sin force
+    Entonces ese certificado se marca skipped con motivo "already_sent"
+    Y no se envía un segundo correo
+
+  Escenario: Error por destinatario aislado
+    Dado un destinatario cuyo envío SMTP falla
+    Cuando el administrador envía los certificados
+    Entonces ese EmailLog queda con status="error"
+    Y los demás correos se envían normalmente
+    Y el BatchResult muestra errors=1 y sent=N-1
+
+  Escenario: Sin configuración SMTP
+    Dado que no hay configuración SMTP activa
+    Cuando el administrador intenta enviar
+    Entonces la respuesta es 409 con código "email_not_configured"
+
+  Escenario: Rate limit excedido
+    Dado que el administrador superó EMAIL_RATE_LIMIT_PER_MIN
+    Cuando intenta enviar
+    Entonces la respuesta es 429 con header Retry-After
+```
+
+### Trazabilidad
+
+| Tipo | Referencia |
+|---|---|
+| UC | UC-10 |
+| INV | INV-10 |
+| Diagramas | Actividad SendEmails, Secuencia Seq_SendEmails |
+| Tests unitarios | `test_email_message_builder_*` |
+| Tests integración | `test_send_emails_*`, `test_email_rate_limit`, `test_email_log_recorded` |
+| Tests API | `test_post_enrollment_send_emails_*` |
+
+---
+
 ## Resumen de trazabilidad UC ↔ US ↔ Invariantes
 
 | UC | US | Invariantes | Prioridad |
@@ -868,6 +1026,7 @@ Característica: Gestión de tipos de certificado
 | UC-07 | US-08 | — | Baja |
 | UC-08 | US-05 | — | **Alta** |
 | UC-09 | US-06 | INV-07 | **Alta** |
+| UC-10 | US-10 | INV-10 | Media |
 
 **Orden de implementación (TDD)**:
 1. US-09 (tipos) — desbloquea todo.
@@ -878,3 +1037,4 @@ Característica: Gestión de tipos de certificado
 6. US-05 y US-06 (verificación).
 7. US-07 (revocación).
 8. US-08 (auditoría).
+9. US-10 (email) — Iteración 9 (post-F7).

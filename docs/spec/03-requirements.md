@@ -34,14 +34,15 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 | Campo | Valor |
 |---|---|
-| **Descripción** | El sistema debe permitir al Administrador crear, consultar, actualizar y desactivar tipos de certificado (`CertificateType`), cada uno con su código único, nombre, descripción y estado activo. |
+| **Descripción** | El sistema debe permitir al Administrador crear, consultar, actualizar y desactivar tipos de certificado (`CertificateType`), con nombre, descripción y estado activo. El `code` es **autogenerado** por el sistema. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Entradas** | `code`, `name`, `description` |
-| **Salidas** | `CertificateType` persistido |
-| **Reglas de negocio** | RN-01.1: `code` es único.<br>RN-01.2: no se puede eliminar un tipo con emisiones; solo desactivar. |
-| **Trazabilidad** | UC-01, US-09 |
-| **Tests** | `test_certificate_type_create`, `test_certificate_type_code_unique`, `test_certificate_type_deactivate` |
+| **Entradas** | `name`, `description` |
+| **Salidas** | `CertificateType` persistido con `code` generado |
+| **Reglas de negocio** | RN-01.1: `code` es **único y autogenerado** con formato `CT-{YYYY}-{NNNN}` (año de creación + secuencia anual, sin race conditions) (ADR-019).<br>RN-01.2: el cliente **no** envía `code`; si lo envía, se ignora (asignación server-side).<br>RN-01.3: no se puede eliminar un tipo con emisiones; solo desactivar. |
+| **Controles ISO 27001** | A.8.11 |
+| **Trazabilidad** | UC-01, US-09, INV-11, ADR-019 |
+| **Tests** | `test_create_certificate_type_generates_code`, `test_certificate_type_code_unique`, `test_certificate_type_deactivate` |
 
 ---
 
@@ -301,10 +302,40 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe evitar la enumeración de entidades sensibles (personas, certificados, tokens). |
 | **Actor** | Sistema |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-21.1: IDs expuestos son UUID v4 (no secuenciales).<br>RN-21.2: tokens QR ≥ 256 bits de entropía.<br>RN-21.3: errores 404 de token y de DNI son indistinguibles en tiempo de respuesta.<br>RN-21.4: rate limiting con backoff exponencial por IP tras N intentos. |
+| **Reglas de negocio** | RN-21.1: IDs expuestos son UUID v7 (time-ordered, no secuenciales en claro); el timestamp de alta resolución queda expuesto, riesgo bajo (RNF-38, ADR-018).<br>RN-21.2: tokens QR ≥ 256 bits de entropía.<br>RN-21.3: errores 404 de token y de DNI son indistinguibles en tiempo de respuesta.<br>RN-21.4: rate limiting con backoff exponencial por IP tras N intentos. |
 | **Controles ISO 27001** | A.8.11, A.8.12 |
 | **Trazabilidad** | RF-11, RF-12, RNF-24 |
 | **Tests** | `test_uuid_not_sequential`, `test_404_response_time_constant`, `test_backoff_exponential` |
+
+---
+
+### RF-22 — Envío de certificados por email
+
+| Campo | Valor |
+|---|---|
+| **Descripción** | El Administrador envía por email los certificados **emitidos** de una promoción a sus participantes, usando la configuración SMTP del sistema. El correo contiene un **enlace de verificación/descarga** con token; **no adjunta el PDF**. |
+| **Actor** | Administrador |
+| **Prioridad** | SHOULD |
+| **Entradas** | `enrollment_id`, filtro opcional (`only_pending`, `certificate_ids`, `force`), configuración SMTP activa |
+| **Salidas** | `BatchResult` (`sent`, `skipped`, `errors`, `error_details[]`) + registros `EmailLog` |
+| **Reglas de negocio** | RN-22.1: solo certificados `issued` (nunca `revoked`).<br>RN-22.2: destinatario = email del participante; sin email → `skipped: missing_email`.<br>RN-22.3: idempotente por `(certificate_id, email)`; no reenvía salvo `force=true`.<br>RN-22.4: errores por destinatario aislados; no abortan el lote.<br>RN-22.5: el email incluye enlace de verificación/descarga con token; **no** adjunta PDF (ISO A.5.34).<br>RN-22.6: requiere configuración SMTP válida; si no → 409 `email_not_configured`.<br>RN-22.7: respeta el rate limit de envío (RNF-39).<br>RN-22.8: la credencial SMTP nunca se expone al cliente (RNF-40).<br>RN-22.9: cada intento → `EmailLog` + `AuditLog` (RNF-41, INV-10).<br>RN-22.10: lotes grandes → Celery (fase 2); pequeños → síncrono con timeout. |
+| **Controles ISO 27001** | A.5.14, A.5.34, A.8.24 |
+| **Trazabilidad** | UC-02, US-10, INV-10, ADR-020, ADR-021, RNF-39, RNF-40, RNF-41 |
+| **Tests** | `test_send_emails_to_enrollment_participants`, `test_send_emails_skips_missing_email`, `test_send_emails_idempotent`, `test_send_emails_not_configured`, `test_email_log_recorded`, `test_email_rate_limit` |
+
+---
+
+### RF-23 — Home pública con buscador
+
+| Campo | Valor |
+|---|---|
+| **Descripción** | `/` es la home pública con un buscador por DNI que consulta `/public/verify`; `/verify/{token}` mantiene la verificación por QR. El acceso administrativo se ofrece desde el footer del layout público. |
+| **Actor** | Verificador anónimo |
+| **Prioridad** | SHOULD |
+| **Reglas de negocio** | RN-23.1: `/` no requiere autenticación.<br>RN-23.2: el buscador usa `/public/verify?dni=` y hereda rate limiting y anti-enumeración (RF-20, RNF-24).<br>RN-23.3: `/verify` redirige (301) a `/`.<br>RN-23.4: `/verify/{token}` permanece para el QR (US-06).<br>RN-23.5: el footer con enlace "Acceso administrativo" solo se muestra en el layout público, nunca en `/admin`.<br>RN-23.6: enlace accesible (texto claro, foco visible, contraste AA). |
+| **Controles ISO 27001** | A.8.16 |
+| **Trazabilidad** | UC-08, US-05, US-06, RNF-12, RNF-24 |
+| **Tests** | `test_home_public_render`, `test_verify_redirects_to_home`, e2e `home.spec.ts` |
 
 ---
 
@@ -313,7 +344,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Prioridad | Cantidad | IDs |
 |---|---|---|
 | MUST | 16 | RF-01..RF-14, RF-19..RF-21 |
-| SHOULD | 3 | RF-15, RF-16, RF-17 |
+| SHOULD | 5 | RF-15, RF-16, RF-17, RF-22, RF-23 |
 | COULD | 1 | RF-18 |
 | WON'T (v1) | — | — |
 
@@ -710,14 +741,69 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 ---
 
+### RNF-38 — UUID v7 para nuevas entidades
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Performance Efficiency — Resource Utilization |
+| **Métrica** | 100% de entidades nuevas usan UUID v7 (time-ordered); el orden lexicográfico sigue al orden temporal (mejor localidad de índice). El timestamp de alta resolución queda expuesto; riesgo bajo. |
+| **Verificación** | `test_uuid_v7_generated` (versión == 7) + revisión de `UUIDModel`. |
+| **Trazabilidad** | RF-21, ADR-018 |
+| **Prioridad** | SHOULD |
+
+### RNF-39 — Rate limiting de envíos por email
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Security — Resistance |
+| **Métrica** | ≤ 30 envíos/min y ≤ 500/día (límite de Gmail personal) configurables; excedente → 429 con `Retry-After`. |
+| **Verificación** | Test que supera el límite y verifica 429. |
+| **Controles ISO 27001** | A.8.6, A.8.16 |
+| **Trazabilidad** | RF-22, ADR-020 |
+| **Prioridad** | MUST |
+
+### RNF-40 — Cifrado de credenciales SMTP
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Security — Cryptography |
+| **Métrica** | La contraseña SMTP se almacena cifrada con **Fernet** (AES-128-CBC + HMAC-SHA256, clave maestra de 32 bytes); nunca en claro, ni en logs, ni en respuestas de API. |
+| **Verificación** | Test que verifica que la fila no contiene el plaintext y que el descifrado funciona. |
+| **Controles ISO 27001** | A.8.24, A.5.17 |
+| **Trazabilidad** | RF-22, ADR-021 |
+| **Prioridad** | MUST |
+
+### RNF-41 — Registro de envíos
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Security — Accountability |
+| **Métrica** | 100% de los intentos de envío quedan en `EmailLog` (certificate_id, destinatario, estado, error, timestamp) + `AuditLog`; retención ≥ 5 años. |
+| **Verificación** | Test que envía y verifica las filas y su inmutabilidad. |
+| **Controles ISO 27001** | A.8.15, A.8.16 |
+| **Trazabilidad** | RF-22, INV-10 |
+| **Prioridad** | MUST |
+
+### RNF-42 — Visualización de PDF en modal (UX)
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Usability — Operability |
+| **Métrica** | Los PDFs (versión de plantilla y certificado) se visualizan en un modal con zoom, navegación de páginas, descarga y cierre con `Esc`; sin abrir pestañas nuevas. |
+| **Verificación** | Test E2E del `PdfViewerDialog`. |
+| **Trazabilidad** | US-02, RF-18, RNF-16 |
+| **Prioridad** | COULD |
+
+---
+
 ### Resumen de RNF
 
 | Categoría ISO 25010 | RNFs |
 |---|---|
-| Performance Efficiency | RNF-01, RNF-02, RNF-18 |
+| Performance Efficiency | RNF-01, RNF-02, RNF-18, RNF-38 |
 | Reliability | RNF-04, RNF-19 |
-| Security | RNF-05..RNF-10, RNF-20..RNF-37 |
-| Usability | RNF-11, RNF-12, RNF-17 |
+| Security | RNF-05..RNF-10, RNF-20..RNF-37, RNF-39..RNF-41 |
+| Usability | RNF-11, RNF-12, RNF-17, RNF-42 |
 | Maintainability | RNF-13 |
 | Portability | RNF-14 |
 | Scalability | RNF-15 |
@@ -725,9 +811,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Functional Correctness | RNF-03 |
 
 **Prioridad**:
-- MUST: 27
-- SHOULD: 6
-- COULD: 1
+- MUST: 30
+- SHOULD: 7
+- COULD: 2
 
 ---
 
@@ -736,11 +822,11 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | OBJ | RF | RNF | UC | US | INV | Tests |
 |---|---|---|---|---|---|---|
 | OBJ-01 | RF-09, RF-10, RF-13, RF-21 | RNF-03, RNF-05, RNF-10, RNF-24 | UC-05, UC-06 | US-04, US-07 | INV-06, INV-07, INV-08 | `test_issuance_*`, `test_token_*`, `test_render_determinism` |
-| OBJ-02 | RF-11, RF-12, RF-15, RF-20 | RNF-02, RNF-04, RNF-12, RNF-24, RNF-25 | UC-08, UC-09 | US-05, US-06 | — | `test_verify_by_dni_*`, `test_verify_by_token_*`, `test_rate_limit_*` |
+| OBJ-02 | RF-11, RF-12, RF-15, RF-20, RF-23 | RNF-02, RNF-04, RNF-12, RNF-24, RNF-25 | UC-08, UC-09 | US-05, US-06 | — | `test_verify_by_dni_*`, `test_verify_by_token_*`, `test_rate_limit_*` |
 | OBJ-03 | RF-09 | RNF-01, RNF-15 | UC-05 | US-04 | — | `test_issuance_load_*` |
 | OBJ-04 | RF-14, RF-17 | RNF-09, RNF-25 | UC-07 | US-08 | — | `test_audit_log_*` |
-| OBJ-05 | RF-04, RF-06, RF-07, RF-08 | RNF-11, RNF-18, RNF-33, RNF-34 | UC-02, UC-03, UC-04 | US-01, US-02, US-03 | INV-01, INV-03, INV-09 | `test_excel_ingestion_*`, `test_template_*` |
-| OBJ-06 | RF-19, RF-20 | RNF-06, RNF-07, RNF-08, RNF-19, RNF-20, RNF-21..RNF-37 | UC-01..UC-07 | — | — | `test_auth_*`, `test_security_*`, `test_privacy_*` |
+| OBJ-05 | RF-04, RF-06, RF-07, RF-08, RF-22 | RNF-11, RNF-18, RNF-33, RNF-34, RNF-42 | UC-02, UC-03, UC-04 | US-01, US-02, US-03 | INV-01, INV-03, INV-09 | `test_excel_ingestion_*`, `test_template_*` |
+| OBJ-06 | RF-19, RF-20 | RNF-06, RNF-07, RNF-08, RNF-19, RNF-20, RNF-21..RNF-42 | UC-01..UC-07 | — | — | `test_auth_*`, `test_security_*`, `test_privacy_*` |
 
 **Regla de completitud**: ninguna fila puede tener RF sin test, ni test sin RF. Verificado por `scripts/verify_traceability.py` en CI.
 
@@ -754,7 +840,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | WON'T-02 | Roles múltiples | Solo Administrador. |
 | WON'T-03 | Firma digital PAdES | Firma visual por ahora. |
 | WON'T-04 | Firma por persona | Firma institucional única. |
-| WON'T-05 | Envío por email | Fase 2. |
+| WON'T-05 | ~~Envío por email~~ | **Retirado**: ahora es RF-22 (Iteración 9, post-F7). |
 | WON'T-06 | API pública para integraciones | Solo verificación. |
 | WON'T-07 | Dashboards analíticos | Fase 2. |
 | WON'T-08 | Traducción a otros idiomas | Solo español latinoamericano. |

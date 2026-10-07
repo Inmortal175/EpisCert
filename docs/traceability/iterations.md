@@ -189,6 +189,44 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   captcha/backoff exponencial (RF-20 RN-20.6, RF-21 RN-21.4) aún.
 - **Commit:** `feat(api): add public verification endpoints with rate limiting`.
 
+## Iteración 8.5 — Nuevos requisitos (R1–R7) (cerrada)
+
+- **Objetivo:** incorporar UUID v7, código autogenerado, home pública con
+  buscador, logo admin, visor de PDF en modal, herramientas del editor y
+  envío por email (RF-01/22/23, RNF-38..42, ADR-018..021).
+- **Entregado (backend):**
+  - UUID v7 (`apps/domain/ids.py::new_id`, `UUIDModel` default v7, migración
+    `0006`).
+  - Código autogenerado `CT-{YYYY}-{NNNN}` (`CertificateTypeSequence`,
+    `DjangoCertificateTypeRepository`, `CertificateTypeService`; `0007`).
+  - `EmailSettings` singleton cifrado (Fernet/AES) + endpoints
+    `GET/PUT /email-settings` y `POST /email-settings/test` (`0008`).
+  - Envío de emails: puerto `EmailSender`, `GmailSmtpSender`,
+    `EmailSendingService` (skips, rate limit, errores aislados),
+    `POST /enrollments/{id}/send-emails`.
+  - `EmailLog` + trigger de inmutabilidad (`0009`, `0010`).
+- **Entregado (frontend):**
+  - Home pública con `HomeSearch` (buscador DNI) + `Footer` (acceso admin) y
+    `/verify` → redirect.
+  - Logo en el panel admin (`public/logo.svg`, `NEXT_PUBLIC_LOGO_URL`).
+  - `PdfViewerDialog` (modal con pdfjs; zoom, páginas, descargar, Esc) e
+    integración en templates y certificados.
+  - Herramientas del editor (snap, alineación, duplicar, capas, undo/redo) con
+    atajos.
+  - UI de email: `EmailSettingsForm`, `SendEmailsButton`, página de settings.
+- **Resultado:** backend **302 passed** (cobertura **92%**); frontend
+  **140 unit** + **24 E2E** verdes. `lint-imports` 4 kept; `ruff` limpio;
+  `schema-validate` OK; `fe lint`/`fe type-check`/`fe types-check` OK.
+- **Decisiones:** cifrado partido domain(puro)+infrastructure(settings); rate
+  limit vía puerto `email_config`; UUID v7 normalizado a `uuid.UUID`; toolbar
+  de alineación en la página del editor (Konva `Layer` solo admite nodos Konva).
+- **Deuda:** frontend sin umbral de cobertura configurado (79%); duplicar un
+  `FieldPlacement` no es persistible por INV (field único por versión) — útil
+  para `ImagePlacement` a futuro; `/verify` usa `permanentRedirect` (308), no
+  301 estricto.
+- **Commits:** `ef442f7`, `49284bd`, `504ee6d`, `9baa538`, `d58113b`, `2ebfeff`,
+  `031bc5d`, `7b7d155`, `6fab2ea`, `6268019`, `d26b407`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

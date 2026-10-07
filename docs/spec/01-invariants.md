@@ -293,6 +293,106 @@ Característica: Coherencia de tipos en placements
 
 ---
 
+## INV-10 — EmailLog inmutable
+
+**Justificación**: auditoría de envíos (RNF-41, ISO 27001 A.8.15). Un registro de envío no debe poder alterarse ni borrarse.
+
+```gherkin
+# language: es
+Característica: Inmutabilidad del registro de envíos por email
+  Para preservar la trazabilidad de lo enviado
+  Como sistema
+  Necesito que un EmailLog creado no se modifique ni elimine
+
+  Antecedentes:
+    Dado un EmailLog creado con status "sent"
+
+  Escenario: Un EmailLog no se puede modificar
+    Cuando se intenta actualizar su status, destinatario o certificate_id
+    Entonces la operación falla con IntegrityError
+
+  Escenario: Un EmailLog no se puede eliminar
+    Cuando se intenta eliminar el EmailLog
+    Entonces la operación falla con IntegrityError
+```
+
+**Campos del `EmailLog`**: `id`, `certificate_id`, `email`, `status` (`sent` | `error` | `skipped`), `sent_at`, `reason`/`error` (motivo: `missing_email`, `already_sent`, error SMTP), `created_at`.
+
+**Implementación**: trigger PostgreSQL `BEFORE UPDATE OR DELETE` + repositorio de solo inserción.
+
+---
+
+## INV-11 — CertificateType.code único y autogenerado
+
+**Justificación**: RF-01. Evitar colisiones y errores humanos; el `code` lo asigna el servidor.
+
+```gherkin
+# language: es
+Característica: Código autogenerado de CertificateType
+  Para evitar colisiones y errores humanos
+  Como sistema
+  Necesito que el code se genere en el servidor y sea inmutable
+
+  Escenario: Al crear un CertificateType se autogenera el code
+    Cuando el sistema crea un CertificateType con name "Python"
+    Entonces el code cumple el formato ^CT-\d{4}-\d{4}$
+    Y el code es único
+
+  Escenario: Si el cliente envía code, se ignora
+    Cuando el administrador crea un CertificateType con name "Python" y code "PY"
+    Entonces la creación NO falla
+    Y el code persistido NO es "PY"
+    Y cumple el formato autogenerado
+
+  Escenario: El code no se puede modificar tras la creación
+    Dado un CertificateType con code "CT-2025-0001"
+    Cuando se intenta cambiar su code
+    Entonces la operación falla
+
+  Escenario: La secuencia es anual
+    Dado que ya existe "CT-2025-0003"
+    Cuando se crea un nuevo CertificateType en 2025
+    Entonces su code es "CT-2025-0004"
+    Y uno creado en 2026 tiene code "CT-2026-0001"
+```
+
+**Implementación**: `UniqueConstraint(fields=["code"])` + `CertificateTypeService.create()` que usa la tabla **`CertificateTypeSequence(year, last_value)`** con `SELECT ... FOR UPDATE` (nunca `SELECT MAX(code)+1`) y **retry** ante colisión de carrera. El reinicio anual ocurre al no existir fila del nuevo año (se crea con `last_value=0`). El serializer de escritura **no** acepta `code`.
+
+---
+
+## INV-12 — EmailSettings singleton + credencial cifrada
+
+**Justificación**: RF-22, RNF-40, ISO 27001 A.8.24. Una sola configuración SMTP y contraseña cifrada en reposo.
+
+```gherkin
+# language: es
+Característica: Configuración SMTP única y segura
+  Para proteger la credencial y evitar configuraciones divergentes
+  Como sistema
+  Necesito una sola fila de EmailSettings con password cifrado
+
+  Escenario: El password se almacena cifrado
+    Cuando el administrador guarda la configuración SMTP con password "app-password"
+    Entonces la columna almacenada NO contiene "app-password" en claro
+    Y el sistema puede descifrarla para enviar correos
+
+  Escenario: Solo puede existir una fila de EmailSettings
+    Dado que existe una fila de EmailSettings
+    Cuando se guarda de nuevo la configuración
+    Entonces se actualiza la fila existente (upsert)
+    Y el conteo de EmailSettings es 1
+
+  Escenario: El password nunca se expone en la API
+    Dado EmailSettings configurado
+    Cuando se consulta GET /email-settings
+    Entonces la respuesta NO contiene el campo "password"
+    Y expone "configured": true
+```
+
+**Implementación**: tabla singleton con `id = SmallIntegerField(primary_key=True, default=1)` + `CheckConstraint(id=1)` + cifrado **Fernet** (clave maestra de 32 bytes; ver ADR-021).
+
+---
+
 ## Resumen de invariantes
 
 | ID | Descripción | Capa de enforcement | Test |
@@ -306,3 +406,6 @@ Característica: Coherencia de tipos en placements
 | INV-07 | VerificationToken opaco y único | DB UNIQUE + generador | ✅ |
 | INV-08 | data_snapshot autodescriptivo | Servicio + test | ✅ |
 | INV-09 | Coherencia de tipos en placements | DB trigger + validador | ✅ |
+| INV-10 | EmailLog inmutable | DB trigger + repo insert-only | ✅ |
+| INV-11 | CertificateType.code único y autogenerado | DB UNIQUE + service (secuencia) | ✅ |
+| INV-12 | EmailSettings singleton + password cifrado | DB unique + cifrado Fernet | ✅ |

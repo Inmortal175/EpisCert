@@ -19,8 +19,11 @@
 | 5 | 8 | 8 | 0 | 0 |
 | 6 | 9 | 9 | 0 | 0 |
 | 7 | 6 | 6 | 0 | 0 |
-| 8 | 8 | 0 | 8 | 0 |
-| Total | 64 | 56 | 8 | 0 |
+| 8 | 20 | 9 | 11 | 0 |
+| 8.5 | 12 | 12 | 0 | 0 |
+| 9 | 5 | 5 | 0 | 0 |
+| Post-MVP | 5 | 0 | 5 | 0 |
+| Total | 98 | 82 | 16 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -120,14 +123,71 @@
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-080 | Setup Next.js + shadcn + Tailwind | — | pending | — |
-| T-081 | Página login + auth context | RF-19 | pending | T-080, T-060 |
-| T-082 | Página CRUD certificate-types | RF-01 | pending | T-080 |
+| T-080 | Setup Next.js + shadcn + Tailwind | — | done | — |
+| T-081 | Página login + auth context | RF-19 | done | T-080, T-060 |
+| T-082 | Página CRUD certificate-types | RF-01 | done | T-080 |
 | T-083 | Página upload Excel | RF-04 | pending | T-080, T-034 |
-| T-084 | Editor de plantillas (react-konva) | RF-06 | pending | T-080, T-043 |
+| T-084 | Editor de plantillas (react-konva) | RF-06 | done | T-080, T-043 |
 | T-085 | Página emisión | RF-09 | pending | T-080, T-064 |
 | T-086 | Página verificación pública (DNI) | RF-11 | pending | T-080, T-072 |
 | T-087 | Página verificación pública (QR) | RF-12 | pending | T-080, T-073 |
+| T-088 | Deploy: `SECURE_PROXY_SSL_HEADER` + `USE_X_FORWARDED_HOST` para el proxy same-origin (ADR-017) | ADR-017, RNF-30 | pending | T-080 |
+| T-089 | Página admin: plantillas (lista + crear) | RF-06 | done | T-080 |
+| T-090 | Página admin: promociones (lista + detalle) | RF-03, RF-04 | done | T-080 |
+| T-091 | Página admin: certificados (lista + detalle + revoke + download) | RF-13, RF-15 | done | T-080 |
+| T-092 | Página admin: auditoría (lista + filtros) | RF-14 | done | T-080 |
+| T-093 | Contrato OpenAPI: paginación de `/templates` + `GET /certificates` | RF-06, RF-13 | done | T-060 |
+| T-094 | Arreglar `make api-diff`: fijar versión de oasdiff + `--strip-prefix-revision` + documentar uso | — | pending | — |
+| T-095 | Auditar endpoints del backend vs contrato (autogenerados) y decidir cuáles deben existir | — | pending | T-093 |
+| T-096 | Servir assets de imagen (firma, sello, logo) en el editor | RF-06 | pending | T-089 |
+| T-097 | BD de test dedicada para E2E (evitar flakiness por datos acumulados) | — | pending | — |
+| T-098 | Gestión de assets de imagen en el editor (subir/seleccionar firma, sello, logo). Complementa T-096 (servir) | RF-06 | pending | T-096 |
+| T-099 | Exponer `errors_csv_url` / descarga CSV de errores de ingesta (`IngestionReport`) | RF-04 | pending | T-034 |
+
+## Iteración 8.5 — Nuevos requisitos (R4, R5, R7, R1, R2, R3)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-100 | SDD: RF/RNF/US/INV/ADR/OpenAPI/backlog de los nuevos requisitos | — | done | — |
+| T-101 | UUID v7: `uuid-utils` + `UUIDModel` default + migración + tests | RNF-38, ADR-018 | done | T-100 |
+| T-102 | Código autogenerado `CT-{YYYY}-{NNNN}` (`CertificateTypeSequence` + `SELECT FOR UPDATE`) | RF-01, INV-11, ADR-019 | done | T-100 |
+| T-103 | API/contrato: `CertificateTypeWrite` sin `code`, `Read` con `code`; regenerar `types.d.ts` | RF-01, ADR-019 | done | T-102 |
+| T-104 | Home pública con buscador + `/verify` → 301 a `/` + footer (layout público) | RF-23, US-05, US-06 | done | T-100 |
+| T-105 | Logo en panel admin (placeholder Lucide `graduation-cap` / `NEXT_PUBLIC_LOGO_URL`) | — | done | T-100 |
+| T-106 | `PdfViewerDialog` (modal con pdfjs: zoom, páginas, descargar, Esc) | RNF-42 | done | T-100 |
+| T-107 | Editor: snap a grid (toggle 1%/2%/5%) | US-02 | done | T-084 |
+| T-108 | Editor: alineación a página (6 posiciones) | US-02 | done | T-084 |
+| T-109 | Editor: duplicar (`Ctrl+D`, offset +0.02) | US-02 | done | T-084 |
+| T-110 | Editor: capas (frente/fondo por `z_index`) | US-02 | done | T-084 |
+| T-111 | Editor: undo/redo (`Ctrl+Z` / `Ctrl+Shift+Z`, pila en memoria) | US-02 | done | T-084 |
+
+## Iteración 9 — Envío por email (R6)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-112 | `EmailSettings` singleton cifrado (Fernet) + endpoints `GET/PUT /email-settings`, `POST /email-settings/test` | RF-22, RNF-40, INV-12, ADR-021 | done | T-100 |
+| T-113 | `EmailSender` (puerto) + `SmtpEmailSender` + `SendCertificatesService` + rate limit + `EmailLog`/`AuditLog` | RF-22, RNF-39, RNF-41, INV-10, ADR-020 | done | T-112 |
+| T-114 | Frontend `EmailSettingsForm` (config SMTP en admin) | RF-22 | done | T-112 |
+| T-115 | Frontend `SendEmailsButton` + vista `EmailLog` | RF-22 | done | T-113 |
+| T-116 | E2E + i18n + cierre Iteración 9 | RF-22, US-10 | done | T-113, T-115 |
+
+## Backlog post-MVP
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-117 | Editor: selección múltiple (Shift+click) | US-02 | pending | T-107..T-111 |
+| T-118 | Editor: rotación de placements | US-02 | pending | T-107..T-111 |
+| T-119 | Editor: texto enriquecido | US-02 | pending | T-107..T-111 |
+| T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | pending | T-113 |
+| T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | pending | T-104 |
+
+## Orden de fases (secuenciación)
+
+- **Iteración 8** (frontend base): F5 (Excel + mark-ready + emisión), F6, F7.
+- **Iteración 8.5** (nuevos requisitos): R4, R5, R7, R1, R2, R3.
+  - R4 (UUID v7) y R5 (código autogenerado) son backend, pero implican **reset
+    de BD** (rompen los E2E actuales), por eso van en 8.5 y **no antes de F5**.
+- **Iteración 9**: R6 (envío por email).
 
 ## Reglas de mantenimiento
 

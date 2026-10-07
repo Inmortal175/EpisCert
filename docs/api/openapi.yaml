@@ -11,7 +11,8 @@ info:
     - IDs son UUID v4.
     - Fechas en ISO 8601 UTC.
     - Los endpoints públicos (`/api/v1/public/*`) no requieren autenticación.
-    - Los endpoints de administración requieren `Bearer JWT`.
+    - Los endpoints de administración requieren la cookie `access_token`
+      (JWT httpOnly; ver ADR-009).
 
 servers:
   - url: https://api.example.com/api/v1
@@ -38,12 +39,14 @@ tags:
     description: Verificación pública (DNI / QR)
   - name: audit
     description: Auditoría
+  - name: email
+    description: Envío de certificados por email y configuración SMTP
 
 # ============================================================
 # SEGURIDAD
 # ============================================================
 security:
-  - BearerAuth: []
+  - cookieAuth: []
 
 paths:
 
@@ -102,6 +105,27 @@ paths:
                 properties:
                   access: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Datos del administrador autenticado
+      responses:
+        "200":
+          description: Usuario actual
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Cerrar sesión y limpiar cookies
+      security: []
+      responses:
+        "204":
+          description: Sesión cerrada
 
   # ============================================================
   # CERTIFICATE TYPES
@@ -357,17 +381,18 @@ paths:
       tags: [templates]
       summary: Listar plantillas
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
         - name: certificate_type_id
           in: query
           schema: { type: string, format: uuid }
       responses:
         "200":
-          description: OK
+          description: Lista paginada
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/TemplateRead" }
+                $ref: "#/components/schemas/TemplateList"
     post:
       tags: [templates]
       summary: Crear plantilla
@@ -384,6 +409,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TemplateRead"
+
+  /templates/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [templates]
+      summary: Obtener plantilla
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateRead"
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /templates/{id}/versions:
     parameters:
@@ -492,6 +532,66 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
 
+  /template-versions/{id}/placements/{placement_id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+      - name: placement_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [templates]
+      summary: Actualizar placement (solo draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/FieldPlacementWrite"
+                - $ref: "#/components/schemas/ImagePlacementWrite"
+      responses:
+        "200":
+          description: Actualizado
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/FieldPlacementRead"
+                  - $ref: "#/components/schemas/ImagePlacementRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: La versión está publicada (INV-01)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      tags: [templates]
+      summary: Eliminar placement (solo draft)
+      responses:
+        "204": { description: Eliminado }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: La versión está publicada (INV-01)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /template-versions/{id}/pdf:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [templates]
+      summary: Descargar el PDF de la versión
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /template-versions/{id}/publish:
     parameters:
       - $ref: "#/components/parameters/PathId"
@@ -562,6 +662,30 @@ paths:
   # ============================================================
   # CERTIFICATES
   # ============================================================
+  /certificates:
+    get:
+      tags: [certificates]
+      summary: Listar certificados
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: certificate_type_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [issued, revoked] }
+        - name: person_enrollment_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateReadList"
+
   /certificates/{id}:
     parameters:
       - $ref: "#/components/parameters/PathId"
@@ -706,16 +830,117 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuditLogList"
 
+  # ============================================================
+  # EMAIL
+  # ============================================================
+  /email-settings:
+    get:
+      tags: [email]
+      summary: Obtener la configuración SMTP
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailSettingsRead" }
+    put:
+      tags: [email]
+      summary: Actualizar la configuración SMTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailSettingsWrite" }
+      responses:
+        "200":
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailSettingsRead" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /email-settings/test:
+    post:
+      tags: [email]
+      summary: Enviar un correo de prueba con la configuración actual
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to]
+              properties:
+                to: { type: string, format: email }
+      responses:
+        "200":
+          description: Resultado del envío de prueba
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailTestResult" }
+        "409":
+          description: Sin configuración SMTP (email_not_configured)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /enrollments/{id}/send-emails:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [email]
+      summary: Enviar certificados por email a los participantes
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SendEmailsRequest" }
+      responses:
+        "200":
+          description: Resultado del envío
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailBatchResult" }
+        "202":
+          description: Encolado (fase 2, lotes grandes)
+        "409":
+          description: Sin configuración SMTP (email_not_configured)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /email-logs:
+    get:
+      tags: [email]
+      summary: Listar registros de envío
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: enrollment_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [sent, error, skipped] }
+      responses:
+        "200":
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailLogList" }
+
 # ============================================================
 # COMPONENTS
 # ============================================================
 components:
 
   securitySchemes:
-    BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
 
   parameters:
     PathId:
@@ -774,6 +999,15 @@ components:
 
   schemas:
 
+    # ---------------- User (auth admin) ----------------
+    User:
+      type: object
+      required: [id, username, email]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, format: email }
+
     # ---------------- Problem (RFC 7807) ----------------
     Problem:
       type: object
@@ -820,9 +1054,12 @@ components:
     # ---------------- CertificateType ----------------
     CertificateTypeWrite:
       type: object
-      required: [code, name]
+      description: >
+        El `code` es autogenerado por el servidor con formato
+        `CT-{YYYY}-{NNNN}` (ver ADR-019). Si el cliente lo envía, se ignora
+        (no produce error).
+      required: [name]
       properties:
-        code: { type: string, minLength: 1, maxLength: 50 }
         name: { type: string, minLength: 1, maxLength: 255 }
         description: { type: string, maxLength: 2000 }
         active: { type: boolean, default: true }
@@ -831,8 +1068,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/CertificateTypeWrite"
         - type: object
-          required: [id, created_at, updated_at]
+          required: [id, code, created_at, updated_at]
           properties:
+            code: { type: string, pattern: "^CT-\\d{4}-\\d{4}$" }
             id: { type: string, format: uuid }
             created_at: { type: string, format: date-time }
             updated_at: { type: string, format: date-time }
@@ -936,7 +1174,9 @@ components:
         source_row: { type: integer }
         status: { $ref: "#/components/schemas/PersonEnrollmentStatus" }
         error_message: { type: string, nullable: true }
-        # NOTA: NO se expone el DNI ni row_data completo por privacidad.
+        email: { type: string, format: email, nullable: true }
+        # NOTA: `email` es PII; solo se expone en endpoints admin.
+        # NO se expone el DNI ni row_data completo por privacidad.
 
     PersonEnrollmentList:
       allOf:
@@ -974,6 +1214,15 @@ components:
           required: [id]
           properties:
             id: { type: string, format: uuid }
+
+    TemplateList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/TemplateRead" }
 
     TemplateVersionRead:
       type: object
@@ -1094,6 +1343,15 @@ components:
         pdf_sha256: { type: string }
         # NO se expone data_snapshot completo en este endpoint.
 
+    CertificateReadList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/CertificateRead" }
+
     CertificateRevocationRead:
       type: object
       required: [id, certificate_id, reason, revoked_at]
@@ -1154,3 +1412,83 @@ components:
             results:
               type: array
               items: { $ref: "#/components/schemas/AuditLogRead" }
+
+    # ---------------- Email ----------------
+    EmailSettingsRead:
+      type: object
+      properties:
+        configured: { type: boolean }
+        host: { type: string, nullable: true }
+        port: { type: integer, nullable: true }
+        username: { type: string, nullable: true }
+        from_name: { type: string, nullable: true }
+        from_email: { type: string, format: email, nullable: true }
+        use_tls: { type: boolean }
+        updated_at: { type: string, format: date-time, nullable: true }
+        # NOTA: el password NUNCA se expone.
+
+    EmailSettingsWrite:
+      type: object
+      required: [host, port, username, password, from_email]
+      properties:
+        host: { type: string }
+        port: { type: integer }
+        username: { type: string }
+        password: { type: string, writeOnly: true }
+        from_name: { type: string }
+        from_email: { type: string, format: email }
+        use_tls: { type: boolean, default: true }
+
+    EmailTestResult:
+      type: object
+      required: [sent]
+      properties:
+        sent: { type: boolean }
+        detail: { type: string, nullable: true }
+
+    SendEmailsRequest:
+      type: object
+      properties:
+        only_pending: { type: boolean, default: true }
+        certificate_ids:
+          type: array
+          items: { type: string, format: uuid }
+        force: { type: boolean, default: false }
+
+    EmailBatchResult:
+      type: object
+      required: [sent, skipped, errors]
+      properties:
+        sent: { type: integer }
+        skipped: { type: integer }
+        errors: { type: integer }
+        error_details:
+          type: array
+          items:
+            type: object
+            properties:
+              certificate_id: { type: string, format: uuid }
+              email: { type: string, format: email, nullable: true }
+              code: { type: string }
+              message: { type: string }
+
+    EmailLogRead:
+      type: object
+      required: [id, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        certificate_id: { type: string, format: uuid, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        status: { type: string, enum: [sent, error, skipped] }
+        reason: { type: string, nullable: true }
+        sent_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    EmailLogList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/EmailLogRead" }
