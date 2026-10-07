@@ -38,6 +38,7 @@ coverage/
 playwright-report/
 test-results/
 .auth/
+*.tsbuildinfo
 
 # OpenAPI generado (no oficial; el contrato vive en docs/api/openapi.yaml)
 docs/api/openapi.generated.yaml
