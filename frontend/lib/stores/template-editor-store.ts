@@ -175,7 +175,8 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
       const source = state.placements.find(
         (placement) => placement.key === key,
       );
-      if (!source) {
+      // INV-09 / T-123: un FieldPlacement es único por versión, no se puede duplicar.
+      if (!source || source.kind !== "image") {
         return {};
       }
       const copy: EditorPlacement = {

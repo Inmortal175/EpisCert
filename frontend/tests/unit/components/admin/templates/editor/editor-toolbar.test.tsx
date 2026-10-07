@@ -18,6 +18,18 @@ const placement = (key: string, z = 0) => ({
   field_definition_id: "f1",
 });
 
+const imagePlacement = (key: string, z = 0) => ({
+  key,
+  kind: "image" as const,
+  page: 1,
+  x_ratio: 0.1,
+  y_ratio: 0.4,
+  w_ratio: 0.3,
+  h_ratio: 0.05,
+  z_index: z,
+  asset_id: "a1",
+});
+
 beforeEach(() => {
   useTemplateEditorStore.getState().reset();
 });
@@ -51,7 +63,7 @@ describe("EditorToolbar", () => {
   it("duplica el placement seleccionado", async () => {
     useTemplateEditorStore.getState().initialize({
       templateVersionId: "v1",
-      placements: [placement("k1")],
+      placements: [imagePlacement("k1")],
     });
     useTemplateEditorStore.getState().select("k1");
 
@@ -61,10 +73,22 @@ describe("EditorToolbar", () => {
     expect(useTemplateEditorStore.getState().placements).toHaveLength(2);
   });
 
-  it("deshace el último cambio", async () => {
+  it("deshabilita duplicar para un FieldPlacement (INV-09)", () => {
     useTemplateEditorStore.getState().initialize({
       templateVersionId: "v1",
       placements: [placement("k1")],
+    });
+    useTemplateEditorStore.getState().select("k1");
+
+    renderWithIntl(<EditorToolbar />);
+
+    expect(screen.getByRole("button", { name: "Duplicar" })).toBeDisabled();
+  });
+
+  it("deshace el último cambio", async () => {
+    useTemplateEditorStore.getState().initialize({
+      templateVersionId: "v1",
+      placements: [imagePlacement("k1")],
     });
     useTemplateEditorStore.getState().select("k1");
 

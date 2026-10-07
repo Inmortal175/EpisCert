@@ -181,7 +181,7 @@
 | T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | pending | T-113 |
 | T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | pending | T-104 |
 | T-122 | Configurar umbral de cobertura del frontend (≥75%) en `vitest.config.ts`/CI | RNF-43 | pending | T-116 |
-| T-123 | Deshabilitar "duplicar" para `FieldPlacement` (INV-09: field único por versión); habilitar solo para `ImagePlacement` | US-02, INV-09 | pending | T-109 |
+| T-123 | Deshabilitar "duplicar" para `FieldPlacement` (INV-09: field único por versión); habilitar solo para `ImagePlacement` | US-02, INV-09 | done | T-109 |
 
 ## Orden de fases (secuenciación)
 

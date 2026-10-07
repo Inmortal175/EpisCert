@@ -71,6 +71,11 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
   const needsSelection = readOnly || !hasSelection;
   const canUndo = !readOnly && historyIndex > 0;
   const canRedo = !readOnly && historyIndex < historyLength - 1;
+  // INV-09 / T-123: solo se puede duplicar un ImagePlacement.
+  const selectedKind = selectedId
+    ? placements.find((placement) => placement.key === selectedId)?.kind ?? null
+    : null;
+  const canDuplicate = !readOnly && selectedKind === "image";
 
   function alignSelected(apply: (box: Box) => Box) {
     if (!selectedId) {
@@ -125,7 +130,7 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
         variant="ghost"
         size="icon"
         aria-label={t("duplicate")}
-        disabled={needsSelection}
+        disabled={!canDuplicate}
         onClick={() => selectedId && duplicatePlacement(selectedId)}
       >
         <Copy className="h-4 w-4" />

@@ -31,12 +31,11 @@ async function saveAndWait(page: Page): Promise<void> {
   await expect(save).toBeDisabled();
 }
 
-test("undo revierte el duplicado antes de guardar", async ({ page }) => {
+test("Ctrl+D no duplica un FieldPlacement (INV-09)", async ({ page }) => {
   const versionId = await openEditor(page);
 
   await selectDefaultPlacement(page);
   await page.keyboard.press("Control+d");
-  await page.keyboard.press("Control+z");
   await saveAndWait(page);
 
   const placements = await fetchPlacements(page, versionId);
