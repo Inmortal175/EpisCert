@@ -227,6 +227,12 @@
       "p2": "2%",
       "p5": "5%"
     },
+    "toolbar": "Herramientas de edición",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "duplicate": "Duplicar",
+    "bringToFront": "Traer al frente",
+    "sendToBack": "Enviar al fondo",
     "readOnly": "Versión publicada (solo lectura).",
     "mobileNotice": "El editor está optimizado para escritorio (≥1024px).",
     "canvasLabel": "Área de edición del PDF",

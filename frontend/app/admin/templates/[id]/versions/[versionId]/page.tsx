@@ -3,20 +3,11 @@
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  AlignEndHorizontal,
-  AlignEndVertical,
-  AlignStartHorizontal,
-  AlignStartVertical,
-  Minus,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { EditorToolbar } from "@/components/admin/templates/editor/editor-toolbar";
 import { FieldPalette } from "@/components/admin/templates/editor/field-palette";
 import { FormatPanel } from "@/components/admin/templates/editor/format-panel";
 import { PlacementsLayer } from "@/components/admin/templates/editor/placements-layer";
@@ -26,13 +17,6 @@ import { SaveButton } from "@/components/admin/templates/editor/save-button";
 import { ErrorState } from "@/components/data/error-state";
 import { LoadingState } from "@/components/data/loading-state";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useApiQuery } from "@/lib/api/hooks";
 import {
   getTemplate,
@@ -44,15 +28,6 @@ import {
   fromFieldPlacementRead,
   fromImagePlacementRead,
 } from "@/lib/editor/payloads";
-import {
-  alignBottom,
-  alignCenterH,
-  alignLeft,
-  alignMiddleV,
-  alignRight,
-  alignTop,
-  type Box,
-} from "@/lib/editor/tools";
 import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
 
 const PdfCanvas = dynamic(
@@ -90,45 +65,6 @@ export default function TemplateEditorPage() {
   const zoom = useTemplateEditorStore((state) => state.zoom);
   const setPage = useTemplateEditorStore((state) => state.setPage);
   const setZoom = useTemplateEditorStore((state) => state.setZoom);
-  const selectedId = useTemplateEditorStore((state) => state.selectedId);
-  const removePlacement = useTemplateEditorStore(
-    (state) => state.removePlacement,
-  );
-  const updatePlacement = useTemplateEditorStore(
-    (state) => state.updatePlacement,
-  );
-  const snapStep = useTemplateEditorStore((state) => state.snapStep);
-  const setSnapStep = useTemplateEditorStore((state) => state.setSnapStep);
-
-  const ALIGNMENTS = [
-    { labelKey: "align.left", apply: alignLeft, Icon: AlignStartVertical },
-    { labelKey: "align.centerH", apply: alignCenterH, Icon: AlignCenterHorizontal },
-    { labelKey: "align.right", apply: alignRight, Icon: AlignEndVertical },
-    { labelKey: "align.top", apply: alignTop, Icon: AlignStartHorizontal },
-    { labelKey: "align.middleV", apply: alignMiddleV, Icon: AlignCenterVertical },
-    { labelKey: "align.bottom", apply: alignBottom, Icon: AlignEndHorizontal },
-  ] as const;
-
-  function alignSelected(apply: (box: Box) => Box) {
-    if (!selectedId) {
-      return;
-    }
-    const placement = useTemplateEditorStore
-      .getState()
-      .placements.find((item) => item.key === selectedId);
-    if (!placement) {
-      return;
-    }
-    updatePlacement(
-      selectedId,
-      apply({
-        x_ratio: placement.x_ratio,
-        y_ratio: placement.y_ratio,
-        w_ratio: placement.w_ratio,
-        h_ratio: placement.h_ratio,
-      }),
-    );
-  }
 
   useEffect(() => {
     if (!placements.data) {
@@ -166,7 +102,10 @@ export default function TemplateEditorPage() {
         actions={
           <div className="flex items-end gap-2">
             <SaveButton templateVersionId={versionId} readOnly={readOnly} />
-            <PreviewDialog templateVersionId={versionId} fields={fields.data ?? []} />
+            <PreviewDialog
+              templateVersionId={versionId}
+              fields={fields.data ?? []}
+            />
             <PublishButton
               templateVersionId={versionId}
               readOnly={readOnly}
@@ -190,9 +129,9 @@ export default function TemplateEditorPage() {
         <div
           role="group"
           aria-label={t("canvasLabel")}
-          className="flex-1 space-y-2 overflow-auto rounded-lg border bg-muted/20 p-4"
+          className="flex-1 space-y-3 overflow-auto rounded-lg border bg-muted/20 p-4"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -238,36 +177,7 @@ export default function TemplateEditorPage() {
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {ALIGNMENTS.map(({ labelKey, apply, Icon }) => (
-              <Button
-                key={labelKey}
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={t(labelKey)}
-                disabled={readOnly || !selectedId}
-                onClick={() => alignSelected(apply)}
-              >
-                <Icon className="h-4 w-4" />
-              </Button>
-            ))}
-
-            <Select
-              value={String(snapStep)}
-              onValueChange={(value) => setSnapStep(Number(value))}
-            >
-              <SelectTrigger className="w-40" aria-label={t("snap.label")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0">{t("snap.off")}</SelectItem>
-                <SelectItem value="0.01">{t("snap.p1")}</SelectItem>
-                <SelectItem value="0.02">{t("snap.p2")}</SelectItem>
-                <SelectItem value="0.05">{t("snap.p5")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <EditorToolbar readOnly={readOnly} />
 
           {version.isLoading ? (
             <LoadingState />
@@ -286,17 +196,6 @@ export default function TemplateEditorPage() {
         <aside className="w-full space-y-4 lg:w-80">
           <FieldPalette fields={fields.data ?? []} readOnly={readOnly} />
           <FormatPanel readOnly={readOnly} />
-          {selectedId && !readOnly ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => removePlacement(selectedId)}
-            >
-              <Trash2 className="h-4 w-4" />
-              {t("deletePlacement")}
-            </Button>
-          ) : null}
         </aside>
       </div>
     </div>
