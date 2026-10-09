@@ -227,6 +227,391 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Commits:** `ef442f7`, `49284bd`, `504ee6d`, `9baa538`, `d58113b`, `2ebfeff`,
   `031bc5d`, `7b7d155`, `6fab2ea`, `6268019`, `d26b407`.
 
+## Iteración 10 — Corrección de bugs del editor y endurecimiento (cerrada)
+
+- **Objetivo:** corregir los defectos reportados del editor de plantillas
+  (re-alta de campo, formato en vivo, QR) y endurecer emisión/revocación con
+  pruebas que expongan bugs ocultos por el manejo transaccional de pytest
+  (RF-06/07/09/10/13; RN-06.8/07.5/09.7/09.8/10.6/13.4).
+- **Hallazgo raíz:** `pdf-canvas.tsx` tenía un error de sintaxis
+  (`className 0 "..."`) que impedía compilar el lienzo; de ahí que el formato,
+  el QR y los objetos del editor no funcionaran.
+- **Entregado (frontend):**
+  - `pdf-canvas.tsx` corregido (Stage `className="bg-white shadow"`).
+  - `placements-layer.tsx` redibuja el texto del campo con el
+    `ParagraphFormat` en tiempo real (tamaño, color, fuente, alineación,
+    valign, negrita/cursiva/subrayado, mayúsculas, prefijo/sufijo).
+  - `AssetPalette` "Agregar QR" idempotente (no duplica; selecciona el
+    existente) y render del asset en el lienzo.
+  - Paleta de campos: regresión que garantiza la re-alta tras eliminar.
+- **Entregado (backend):**
+  - `IssuanceService.issue_batch` envuelto en `uow.atomic()` (el
+    `SELECT ... FOR UPDATE` ya no falla en autocommit y las transiciones de
+    estado son atómicas).
+  - `data_snapshot.schema.json` empaquetado en
+    `apps/application/issuance/schemas/` (la emisión ya no depende de `docs/`).
+  - `DjangoCertificateRevocationRepository.create` traduce el
+    `IntegrityError` del `OneToOne` a `DomainError("already_revoked")` (409).
+- **Tests nuevos:** `tests/integration/test_issuance_batch_transaction.py`
+  (`django_db(transaction=True)` para reproducir autocommit),
+  `tests/integration/test_revocation_repository.py`, schema empaquetado en
+  `tests/unit/test_snapshot_builder.py`; frontend: formato en vivo (4),
+  re-alta de campo (1), QR idempotente (1) e imagen/QR en el lienzo (1).
+- **Resultado:** backend suite completa verde; frontend **229 unit verdes**.
+  `lint-imports` 4 kept; `ruff` limpio; `eslint`/`tsc --noEmit` OK.
+
+## Iteración 11 — Verificación por QR y descarga pública (cerrada)
+
+- **Objetivo:** que el interesado pueda verificar por QR y ver/descargar su
+  certificado sin sesión de administrador (RF-12, RF-15; RN-12.6, RN-15.3/15.4/15.5).
+- **Hallazgos:**
+  - El QR se generaba con `{PUBLIC_BASE_URL}/verify/{token}` y `PUBLIC_BASE_URL`
+    apuntaba al backend (`:8000`), que no tiene ruta `/verify`; el QR daba 404.
+  - No existía descarga pública: `/certificates/{id}/download` exige JWT de
+    admin y la verificación por token no ofrecía ver/descargar.
+- **Entregado:**
+  - `PUBLIC_BASE_URL` (`.env`, `.env.example`, default en `base.py`) apunta al
+    frontend (`http://localhost:3000`); afecta QR y enlaces de email.
+  - `VerificationService.document_by_token()` (nuevo DTO interno
+    `CertificateDocument`) y endpoint `GET /api/v1/public/certificates/{token}/download`
+    (AllowAny + throttle por IP, `Content-Disposition: attachment`, 404/410 igual
+    que la verificación; revocados descargables).
+  - Contrato OpenAPI del endpoint + `types.d.ts` regenerado (`make fe-types`).
+  - `TokenVerification` con botones "Ver certificado" (modal `PdfViewerDialog`)
+    y "Descargar certificado".
+- **Tests:** `tests/integration/test_public_download.py` (4) y 3 nuevos en
+  `tests/unit/components/public/TokenVerification.test.tsx`.
+- **Verificación en vivo (stack Docker):** emitido un certificado nuevo con
+  `PUBLIC_BASE_URL=http://localhost:3000`; descarga 200 `application/pdf`
+  (12 274 bytes) por el proxy `:3000` y directo `:8000`; token inválido → 404
+  `token_not_found`; revocado → descarga 200; página `/verify/{token}` → 200.
+- **Resultado:** backend suite verde; frontend **232 unit verdes**;
+  `lint-imports` 4 kept; `ruff`, `eslint` y `tsc --noEmit` OK; `make verify` OK.
+
+## Iteración 12 — Búsqueda pública profesional (cerrada)
+
+- **Objetivo:** convertir la home de verificación por DNI en una página de
+  utilidad profesional (RF-11, RF-15; RN-11.6/11.7, US-05).
+- **Investigación:** patrones de portales de verificación (utilidad sobria,
+  estado en lenguaje claro con badges, resultado compacto, mínimo de datos,
+  tabla accesible, móvil primero, `aria-live` para anunciar el resultado).
+- **Entregado (backend):** `certificate_code` (no PII) en `CertificateSummary`
+  (DTO → servicio → serializer) disponible en `GET /public/verify?dni=`;
+  contrato OpenAPI + `types.d.ts` regenerados; whitelist de privacidad
+  actualizada.
+- **Entregado (frontend):**
+  - `CertificateActions` (componente reutilizable): ver en modal
+    (`PdfViewerDialog`) y descargar por token; reutilizado por la búsqueda y la
+    verificación por QR.
+  - Home rediseñada: hero institucional azul con logo, tarjeta de búsqueda
+    prominente, resultados en **tabla accesible** (desktop) y **tarjetas**
+    (móvil), badges de estado, contador y región `aria-live`.
+- **Tests:** +6 en `HomeSearch.test.tsx` (tabla, acciones, modal, vacío, error,
+  revocado) y backend `test_verify_by_dni_returns_certificate_code`.
+- **Verificación en vivo:** búsqueda por DNI en el navegador (Chromium) con
+  tabla, badges y botones Ver/Descargar funcionando.
+- **Resultado:** backend suite verde; frontend suite verde; `lint-imports`,
+  `ruff`, `eslint`, `tsc --noEmit`, `types-check` y `make verify` OK.
+
+## Iteración 13 — Filtros y exportación de la búsqueda pública (cerrada)
+
+- **Objetivo:** enriquecer la búsqueda pública con filtros y exportación
+  (RF-11; RN-11.8/11.9, US-05).
+- **Entregado (frontend):**
+  - Helpers puros `filterCertificates`/`uniqueTypes`
+    (`lib/public/certificates.ts`) y CSV `toCsv`/`downloadCsv`
+    (`lib/csv.ts`, RFC 4180 + BOM UTF-8).
+  - Barra de filtros en `HomeSearch` (estado y tipo, client-side, sin nuevas
+    llamadas), contador filtrado/total y botón "Exportar CSV" de los
+    resultados filtrados (nombre `certificados-{dni}.csv`).
+- **Tests:** `tests/unit/lib/csv.test.ts` (4), `tests/unit/lib/public/certificates.test.ts`
+  (4) y +3 en `HomeSearch.test.tsx`.
+- **Verificación en vivo (Chromium):** DNI 88888888 → 3 filas; filtro por tipo
+  → 1 fila; "Exportar CSV" → `certificados-88888888.csv`.
+- **Resultado:** frontend suite verde; `eslint` y `tsc --noEmit` OK;
+  `types-check` sin drift; `make verify` OK.
+
+## Iteración 14 — Paginación configurable e interfaz adaptable (cerrada)
+
+- **Objetivo:** paginación editable en tamaño (5/10/15/20/100) en todas las
+  tablas e interfaz adaptable a cualquier dispositivo (RF-11; RNF-44,
+  RN-11.10, US-05).
+- **Entregado (frontend):**
+  - `Pagination` compartido con selector "Filas por página"
+    (5/10/15/20/100) y layout responsive (columna en móvil, fila en
+    escritorio); el selector solo aparece si se provee `onPageSizeChange`.
+  - Búsqueda pública: paginación client-side (default 10), reinicio a página 1
+    al buscar/filtrar/cambiar tamaño; filtros y exportación reflowables.
+  - Tablas de admin (`certificates`, `enrollments`, `templates`, `audit`,
+    `certificate-types`, `person-enrollments`): `pageSize` en el query key y en
+    la llamada al API (`page_size`), con selector de tamaño.
+- **Tests:** +3 en `pagination.test.tsx` (selector presente/ausente, opciones
+  5/10/15/20/100, callback) y +1 en `HomeSearch.test.tsx` (paginación +
+  cambio de tamaño).
+- **Verificación en vivo (Chromium):** DNI 66666666 con 12 certificados →
+  "Página 1 de 2" (10 filas por default); tamaño 5 → "Página 1 de 3" (5 filas);
+  "Siguiente" → "Página 2 de 3"; opciones del selector
+  `[5,10,15,20,100]`; en viewport 390px el overflow horizontal es **0 px**.
+- **Resultado:** frontend suite verde (**251 unit**); `eslint`/`tsc --noEmit`
+  OK; `types-check` sin drift; `make verify` OK (**79 requisitos**).
+
+## Iteración 15 — Defaults de paginación (cerrada)
+
+- **Objetivo:** que todas las tablas inicien en **10 filas** y la búsqueda
+  pública de certificados en **5** (RF-11, RNF-44, RN-11.10).
+- **Entregado:**
+  - Backend: `StandardPagination.page_size` y `REST_FRAMEWORK.PAGE_SIZE` → **10**.
+  - Frontend admin (`certificates`, `enrollments`, `templates`, `audit`,
+    `certificate-types`, `person-enrollments`): `pageSize` default **10**.
+  - Búsqueda pública (`HomeSearch`): `DEFAULT_PAGE_SIZE` → **5**.
+- **Tests:** backend `test_list_certificates`/`test_list_certificate_types`
+  esperan `page_size == 10`; en frontend, `HomeSearch` verifica 5 filas por
+  defecto y el cambio a 10.
+- **Resultado:** backend y frontend verdes; `eslint`/`tsc --noEmit` OK;
+  `make verify` OK.
+
+## Iteración 16 — Iconos en la barra de menú del admin (cerrada)
+
+- **Objetivo:** mejorar la navegación del panel admin con iconos (RNF-12).
+- **Entregado (frontend):** `admin-shell.tsx` con un icono lucide por ítem
+  (Panel, Tipos de certificado, Promociones, Plantillas, Certificados,
+  Auditoría, Configuración) e icono en "Cerrar sesión"; los iconos son
+  decorativos (`aria-hidden`) para no alterar el nombre accesible del enlace.
+- **Tests:** `AdminShell.test.tsx` verifica que cada enlace de la barra tiene
+  un `svg` (y que existen 7 ítems).
+- **Resultado:** frontend suite verde; `eslint`/`tsc --noEmit` OK.
+
+## Iteración 17 — Lienzo del editor con estilo Canva (cerrada)
+
+- **Objetivo:** mejorar el editor de plantillas con una hoja que "flota" sobre
+  un área de trabajo contrastada (RF-06, RN-06.9, US-02).
+- **Hallazgo:** el intento previo puso `className` (CSS) sobre `KonvaImage`,
+  que es un nodo Konva (no DOM): la sombra nunca se aplicaba. El `className`
+  correcto va en el `Stage` (contenedor DOM del canvas).
+- **Entregado (frontend):**
+  - `pdf-canvas.tsx`: `Stage` con `bg-white shadow-[0_22px_45px_-15px_...]
+    ring-1 ring-black/10` (sombra marcada de "papel flotante").
+  - Página del editor: área de trabajo `bg-slate-200` (contraste claro con la
+    hoja) y la hoja centrada (`flex justify-center`).
+- **Tests:** `pdf-canvas.test.tsx` verifica que el `Stage` lleva clase de
+  sombra; la página del editor verifica el fondo contrastado del área.
+- **Verificación visual (Chromium):** captura del editor con login temporal
+  (contraseña restaurada después): hoja blanca con sombra sobre fondo gris.
+- **Resultado:** frontend suite verde; `eslint`/`tsc --noEmit` OK.
+
+## Iteración 18 — Vista previa con el fondo de la plantilla (cerrada)
+
+- **Objetivo:** que la vista previa muestre el PDF subido como fondo, no solo
+  los campos (RF-18, RN-18.1, US-02).
+- **Diagnóstico:** `RenderingService.render` elegía `ReportLabComposer`
+  (página en blanco) cuando `pdf_presigned=false`, así que la vista previa de
+  una plantilla no pre-firmada perdía el diseño de fondo (el editor sí lo
+  mostraba). ADR-005 mantiene esa regla para la **emisión**.
+- **Entregado (backend):**
+  - `RenderingService.render(..., *, with_background=False)` fuerza el
+    `OverlayComposer` (fondo + contenido) sin alterar el comportamiento de la
+    emisión.
+  - `TemplateVersionService.preview()` renderiza con `with_background=True` y
+    **degrada** a la composición sin fondo si el PDF no está disponible
+    (`_background_available`), para no romper versiones con `pdf_uri` no
+    recuperable.
+- **Tests:** `test_render_with_background_overlays_base_pdf` y
+  `test_preview_includes_uploaded_background` (el fondo "FONDO-PREVIEW" y el
+  nombre de ejemplo aparecen en el PDF).
+- **Verificación en vivo:** `POST /template-versions/{id}/preview` →
+  texto extraído `'Certificado de prueba\n...\nJuan\n'` (fondo + campo).
+- **Resultado:** backend suite verde; `ruff` limpio; `make verify` OK.
+
+## Iteración 19 — Versión vigente explícita y rollback (cerrada)
+
+- **Objetivo:** resolver qué versión usa la emisión cuando hay varias
+  publicadas y permitir **volver a una versión anterior sin duplicar**
+  (RF-08; RN-08.4/5, US-03).
+- **Decisión (ADR-022):** separar **publicado** (inmutable) de **vigente**.
+  `CertificateType.active_version` apunta a la versión que se usa al emitir.
+  Se eligió por tipo de certificado (coincide con la resolución de emisión),
+  activación automática al publicar y rollback activando una versión ya
+  publicada (no se crea ni duplica ninguna `TemplateVersion`).
+- **Entregado:**
+  - Modelo `CertificateType.active_version` (+ migración
+    `0012_certificatetype_active_version`); `get_published_for_certificate_type`
+    prioriza la vigente y cae a "mayor número" si no hay (compatibilidad).
+  - `publish()` activa automáticamente; `activate()` (rollback) con
+    `POST /template-versions/{id}/activate`; `is_active` en el serializer;
+    `version_not_published` → 409. Endpoint y `is_active` en el contrato OpenAPI
+    (+ `types.d.ts`).
+  - Frontend: badge **"Vigente"** y botón **"Usar esta versión"** (con
+    confirmación) en la lista de versiones.
+- **Tests:** servicio (`test_publish_sets_active_version`,
+  `test_activate_switches_active_version_without_new_version`,
+  `test_activate_requires_published_version`), emisión
+  (`test_issue_batch_uses_active_version_after_rollback`), API
+  (`test_activate_version_endpoint`, `test_activate_draft_returns_409`) y
+  frontend (badge + rollback).
+- **Resultado:** backend y frontend verdes; `lint-imports`, `ruff`, `eslint`,
+  `tsc --noEmit`, `types-check` y `make verify` OK.
+
+## Iteración 20 — Agregar personas después de emitir (cerrada)
+
+- **Objetivo:** permitir agregar participantes cuando la promoción ya está
+  `ready` o `issued`, y emitir solo a los nuevos con la versión **vigente**
+  (RF-03, RF-04, RF-05; RN-04.8/11).
+- **Decisión:** alta unitaria y carga Excel permitidas en `draft`, `ready` e
+  `issued`; bloqueadas en `issuing`/`archived` (nuevo código
+  `enrollment_not_editable` → 409). Los nuevos quedan `pending`; para emitirlos
+  se vuelve a marcar `ready` y se emite (`issue_batch` solo procesa `pending`
+  e ignora los ya emitidos; usa la vigente y no altera certificados previos).
+- **Entregado:**
+  - `ParticipantService.add` y `ExcelIngestionService.ingest` con el nuevo
+    guard; mapeo/mensaje `enrollment_not_editable`.
+  - Frontend: `IssuePanel` habilita "Marcar como lista" también en `issued`.
+- **Tests:** `test_add_participant_on_ready_enrollment_succeeds`,
+  `test_add_participant_on_issued_enrollment_succeeds`,
+  `test_add_participant_while_issuing_returns_409`,
+  `test_ingest_blocked_while_issuing` y `IssuePanel` ("issued").
+- **Resultado:** backend y frontend verdes.
+
+## Iteración 21 — El certificado conserva el fondo de la plantilla (cerrada)
+
+- **Objetivo:** que el PDF del certificado emitido muestre el PDF de la
+  plantilla usado como fondo (RF-09, RN-09.9).
+- **Diagnóstico:** la emisión elegía `ReportLabComposer` (página en blanco)
+  cuando `pdf_presigned=false`, perdiendo el diseño de fondo (la vista previa ya
+  lo incluía desde la Iteración 18).
+- **Entregado (backend):** `IssuanceService._render_pdf` renderiza con
+  `with_background=True` cuando el fondo está disponible
+  (`_background_available`) y **degrada** a sin fondo si no es recuperable. El
+  flag `pdf_presigned` sigue controlando las imágenes `only_if_presigned_false`.
+  Se enmienda ADR-005.
+- **Tests:** `test_issue_keeps_template_background` (el PDF emitido contiene el
+  texto del fondo y el campo).
+- **Resultado:** backend suite verde; `ruff` limpio; `make verify` OK.
+
+## Iteración 22 — Consistencia: regenerar PDFs de certificados existentes (cerrada)
+
+- **Objetivo:** dejar el sistema **consistente**: los certificados emitidos antes
+  de RN-09.9 se regeneran con el render actual (con fondo de plantilla) reusando
+  su token (RF-09, RN-09.10).
+- **Entregado:**
+  - `IssuanceService.rerender(certificate)`: reconstruye el PDF desde
+    `data_snapshot` + `template_version` (con fondo si está disponible),
+    reinyecta el QR con el **mismo** `VerificationToken`, actualiza
+    `pdf_uri`/`pdf_sha256` y audita `certificate_rerendered`.
+  - Comando `manage.py rerender_certificates [--dry-run]`.
+  - Ejecutado en dev: `regenerados=19 errores=0`.
+- **Tests:** `test_rerender_rebuilds_pdf_with_background` (tras simular un
+  certificado sin fondo, la regeneración incluye el fondo y conserva el token).
+- **Nota:** si la plantilla no tiene un PDF real recuperable, no hay fondo que
+  mostrar (degradación prevista); las plantillas subidas por la UI sí lo tienen.
+- **Resultado:** backend suite verde; `ruff` limpio; `make verify` OK.
+
+## Iteración 23 — Información relevante en el panel admin (cerrada)
+
+- **Objetivo:** que el administrador vea datos útiles (nombres, DNI, tipo,
+  código) en lugar de UUIDs truncados (RF-03, RF-13; RN-03.5/13.5).
+- **Entregado (backend):** serializers admin enriquecidos:
+  `PersonEnrollmentRead` (full_name, dni, email), `CertificateRead`
+  (certificate_type_name, certificate_code, full_name) y `EnrollmentRead`
+  (certificate_type_name); `select_related` para evitar N+1. Contrato OpenAPI +
+  `types.d.ts`.
+- **Entregado (frontend):**
+  - Inscripciones (detalle): la columna "Persona" muestra **nombre + DNI**
+    (o "Sin identificar").
+  - Certificados: columnas **Titular**, **Tipo** (nombre) y **Código**
+    (código del certificado).
+  - Promociones: nueva columna **Tipo** (nombre del tipo de certificado).
+- **Tests:** `test_person_enrollment_response_includes_holder_info`,
+  `test_list_certificates_includes_holder_and_type` y los tests de las páginas.
+- **Resultado:** backend y frontend verdes; `ruff`, `eslint`, `tsc --noEmit`,
+  `types-check` y `make verify` OK.
+
+## Iteración 24 — El panel de Recursos no lista el QR (cerrada)
+
+- **Contexto:** en el editor aparecían varios QR en "Recursos" con imagen rota.
+  No era un bug del sistema: el botón "Agregar QR" usa el **singleton**
+  (`POST /assets/qr`), así que en uso normal hay **1 QR**. Los duplicados eran
+  assets QR creados **directamente por los scripts de prueba** (sin pasar por el
+  endpoint singleton), con `uri=memory://...` (sin archivo).
+- **Entregado (frontend):** `AssetPalette` filtra `kind="qr"`; el panel lista
+  solo firma/sello/logo y el QR se agrega con su botón dedicado (RF-10,
+  RN-10.7).
+- **Tests:** `AssetPalette` (no lista QR; el botón "Agregar QR" sigue).
+- **Nota (datos de dev):** los QR de prueba están referenciados por
+  `ImagePlacement` de versiones publicadas (inmutables), por lo que no se borran
+  sin romper esas plantillas de prueba; en un entorno limpio no aparecen.
+- **Resultado:** frontend verde; `eslint`/`tsc --noEmit` OK.
+
+## Iteración 25 — Corregir datos y reintentar emisión (cerrada)
+
+- **Objetivo:** que el admin pueda **corregir los datos del titular** y
+  **reintentar** una emisión fallida (RF-03, RF-16; RN-03.6, RN-16.1/2/3).
+- **Entregado (backend):**
+  - `PATCH /persons/{id}` (nombre/DNI/email) vía
+    `ParticipantService.update_person` con validación de DNI único
+    (`dni_already_exists` → 409) y auditoría `person_updated`.
+  - `POST /enrollments/{id}/person-enrollments/{pe_id}/retry`: revierte
+    `error → pending` (limpia el mensaje) y audita `issuance_retry`;
+    `participant_not_error` → 409. `PersonEnrollmentRepository.get`/
+    `mark_pending`.
+  - Contrato OpenAPI (`/persons/{id}`, retry) + `types.d.ts`.
+- **Entregado (frontend):** acciones por fila en el detalle de la promoción:
+  **"Editar datos"** (diálogo nombre/DNI/email) y **"Reintentar"** (solo en
+  `error`).
+- **Tests:** `test_update_person_data`,
+  `test_update_person_duplicate_dni_returns_409`,
+  `test_retry_failed_person_enrollment`, `test_retry_non_error_returns_409` y
+  el test de página (reintento).
+- **Nota:** editar la persona afecta a **emisiones futuras**; los certificados
+  ya emitidos conservan su snapshot (no cambian).
+- **Resultado:** backend y frontend verdes; `lint-imports`, `ruff`, `eslint`,
+  `tsc --noEmit`, `types-check` y `make verify` OK. RF-16 deja de ser *gap*.
+
+## Iteración 26 — Confirmaciones en acciones irreversibles (cerrada)
+
+- **Objetivo:** dejar de tratar al admin como infalible en acciones
+  irreversibles (RF-05, RF-09; RN-05.3, RN-09.11).
+- **Entregado (frontend):** `IssuePanel` envuelve **"Marcar como lista"** y
+  **"Emitir certificados"** en `ConfirmDialog` (con descripción del impacto y
+  estado pendiente). El resto de acciones destructivas ya confirmaban
+  (publicar, activar versión, eliminar borrador, desactivar tipo, revocar,
+  enviar emails).
+- **Tests:** `IssuePanel` (confirmar → marcar lista; confirmar → emitir y ver
+  resultado).
+- **Resultado:** frontend verde; `eslint`/`tsc --noEmit` OK.
+
+## Iteración 27 — Editar promoción, participante, campo y plantilla (cerrada)
+
+- **Objetivo:** cerrar los huecos de edición del panel (RF-02, RF-03, RF-04, RF-06).
+- **Entregado (backend + frontend):**
+  - **Promoción** `PATCH /enrollments/{id}`: nombre siempre; `issue_date` solo
+    en `draft`/`ready` (`enrollment_locked` → 409). Diálogo "Editar" en el
+    detalle.
+  - **`row_data` del participante** `PATCH .../person-enrollments/{pe_id}`
+    (bloqueado si `issued`/`skipped` → `participant_locked`); se expone
+    `row_data` en el serializer admin y el diálogo de participante edita los
+    campos propios de la promoción.
+  - **Campo** `PATCH`/`DELETE /certificate-types/{id}/fields/{field_id}`
+    (bloqueo si el campo está usado en una plantilla → `field_has_placements`);
+    botones editar/eliminar en `FieldsManager`.
+  - **Plantilla** `PATCH /templates/{id}` (nombre/activo) + diálogo "Editar".
+  - Contrato OpenAPI + `types.d.ts`.
+- **Tests:** `test_edits.py` (7), `test_enrollments` (PII/row_data),
+  `FieldsManager`, páginas de inscripciones y plantillas.
+- **Resultado:** backend y frontend verdes; `lint-imports`, `ruff`, `eslint`,
+  `tsc --noEmit`, `types-check` y `make verify` OK.
+
+## Iteración 28 — Breadcrumb en dashboard admin (cerrada)
+
+- **Objetivo:** cerrar el único hueco de navegación con breadcrumbs en el panel
+  admin: agregar breadcrumb al dashboard (RNF-12).
+- **Entregado (frontend):**
+  - `app/admin/page.tsx`: reemplazó el `<h1>`/`<p>` manual por `PageHeader`
+    con `breadcrumbs={[{label:"Administración"}]}` para consistencia visual y
+    navegacional con las otras 17 páginas de admin.
+  - Test: `tests/unit/app/admin/page.test.tsx` (importa y renderiza).
+- **Resultado:** frontend verde; test rojo→verde; `eslint` sin warnings; commit
+  `chore(frontend): add breadcrumb to admin dashboard (T-187)`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

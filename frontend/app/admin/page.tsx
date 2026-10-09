@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { DashboardCounters } from "@/components/admin/dashboard-counters";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SECTIONS = [
@@ -16,14 +17,17 @@ export default async function DashboardPage() {
   const t = await getTranslations("Dashboard");
   const tAdmin = await getTranslations("Admin");
 
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración" },
+  ];
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        breadcrumbs={breadcrumbs}
+      />
 
       <DashboardCounters />
 

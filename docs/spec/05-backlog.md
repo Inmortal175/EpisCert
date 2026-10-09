@@ -19,11 +19,33 @@
 | 5 | 8 | 8 | 0 | 0 |
 | 6 | 9 | 9 | 0 | 0 |
 | 7 | 6 | 6 | 0 | 0 |
-| 8 | 20 | 9 | 11 | 0 |
+| 8 | 20 | 20 | 0 | 0 |
 | 8.5 | 12 | 12 | 0 | 0 |
 | 9 | 5 | 5 | 0 | 0 |
-| Post-MVP | 7 | 0 | 7 | 0 |
-| Total | 100 | 82 | 18 | 0 |
+| 10 | 8 | 8 | 0 | 0 |
+| 11 | 5 | 5 | 0 | 0 |
+| 12 | 4 | 4 | 0 | 0 |
+| 13 | 3 | 3 | 0 | 0 |
+| 14 | 4 | 4 | 0 | 0 |
+| 15 | 2 | 2 | 0 | 0 |
+| 16 | 2 | 2 | 0 | 0 |
+| 17 | 2 | 2 | 0 | 0 |
+| 18 | 2 | 2 | 0 | 0 |
+| 19 | 4 | 4 | 0 | 0 |
+| 20 | 3 | 3 | 0 | 0 |
+| 21 | 2 | 2 | 0 | 0 |
+| 22 | 2 | 2 | 0 | 0 |
+| 23 | 3 | 3 | 0 | 0 |
+| 24 | 2 | 2 | 0 | 0 |
+| 25 | 3 | 3 | 0 | 0 |
+| 26 | 2 | 2 | 0 | 0 |
+| 27 | 4 | 4 | 0 | 0 |
+| 28 | 1 | 1 | 0 | 0 |
+| 29 | 1 | 0 | 1 | 0 |
+| 30 | 1 | 0 | 1 | 0 |
+| 31 | 1 | 0 | 1 | 0 |
+| Post-MVP | 13 | 13 | 0 | 0 |
+| Total | 168 | 168 | 3 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -126,23 +148,23 @@
 | T-080 | Setup Next.js + shadcn + Tailwind | — | done | — |
 | T-081 | Página login + auth context | RF-19 | done | T-080, T-060 |
 | T-082 | Página CRUD certificate-types | RF-01 | done | T-080 |
-| T-083 | Página upload Excel | RF-04 | pending | T-080, T-034 |
+| T-083 | Página upload Excel | RF-04 | done | T-080, T-034 |
 | T-084 | Editor de plantillas (react-konva) | RF-06 | done | T-080, T-043 |
-| T-085 | Página emisión | RF-09 | pending | T-080, T-064 |
-| T-086 | Página verificación pública (DNI) | RF-11 | pending | T-080, T-072 |
-| T-087 | Página verificación pública (QR) | RF-12 | pending | T-080, T-073 |
-| T-088 | Deploy: `SECURE_PROXY_SSL_HEADER` + `USE_X_FORWARDED_HOST` para el proxy same-origin (ADR-017) | ADR-017, RNF-30 | pending | T-080 |
+| T-085 | Página emisión | RF-09 | done | T-080, T-064 |
+| T-086 | Página verificación pública (DNI) | RF-11 | done | T-080, T-072 |
+| T-087 | Página verificación pública (QR) | RF-12 | done | T-080, T-073 |
+| T-088 | Deploy: `SECURE_PROXY_SSL_HEADER` + `USE_X_FORWARDED_HOST` para el proxy same-origin (ADR-017) | ADR-017, RNF-30 | done | T-080 |
 | T-089 | Página admin: plantillas (lista + crear) | RF-06 | done | T-080 |
 | T-090 | Página admin: promociones (lista + detalle) | RF-03, RF-04 | done | T-080 |
 | T-091 | Página admin: certificados (lista + detalle + revoke + download) | RF-13, RF-15 | done | T-080 |
 | T-092 | Página admin: auditoría (lista + filtros) | RF-14 | done | T-080 |
 | T-093 | Contrato OpenAPI: paginación de `/templates` + `GET /certificates` | RF-06, RF-13 | done | T-060 |
-| T-094 | Arreglar `make api-diff`: fijar versión de oasdiff + `--strip-prefix-revision` + documentar uso | — | pending | — |
-| T-095 | Auditar endpoints del backend vs contrato (autogenerados) y decidir cuáles deben existir | — | pending | T-093 |
-| T-096 | Servir assets de imagen (firma, sello, logo) en el editor | RF-06 | pending | T-089 |
-| T-097 | BD de test dedicada para E2E (evitar flakiness por datos acumulados) | — | pending | — |
-| T-098 | Gestión de assets de imagen en el editor (subir/seleccionar firma, sello, logo). Complementa T-096 (servir) | RF-06 | pending | T-096 |
-| T-099 | Exponer `errors_csv_url` / descarga CSV de errores de ingesta (`IngestionReport`) | RF-04 | pending | T-034 |
+| T-094 | Arreglar `make api-diff`: fijar versión de oasdiff + `--strip-prefix-revision` + documentar uso | — | done | — |
+| T-095 | Auditar endpoints del backend vs contrato (autogenerados) y decidir cuáles deben existir | — | done | T-093 |
+| T-096 | Servir assets de imagen (firma, sello, logo) en el editor | RF-06 | done | T-089 |
+| T-097 | BD de test dedicada para E2E (evitar flakiness por datos acumulados) | — | done | — |
+| T-098 | Gestión de assets de imagen en el editor (subir/seleccionar firma, sello, logo). Complementa T-096 (servir) | RF-06 | done | T-096 |
+| T-099 | Exponer `errors_csv_url` / descarga CSV de errores de ingesta (`IngestionReport`) | RF-04 | done | T-034 |
 
 ## Iteración 8.5 — Nuevos requisitos (R4, R5, R7, R1, R2, R3)
 
@@ -171,17 +193,176 @@
 | T-115 | Frontend `SendEmailsButton` + vista `EmailLog` | RF-22 | done | T-113 |
 | T-116 | E2E + i18n + cierre Iteración 9 | RF-22, US-10 | done | T-113, T-115 |
 
+## Iteración 10 — Corrección de bugs del editor y endurecimiento (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-130 | Editor: corregir error de sintaxis en `pdf-canvas.tsx` que rompía el lienzo (bloqueaba formato en vivo, QR y objetos) | RF-06, US-02 | done | T-124 |
+| T-131 | Editor: previsualizar `ParagraphFormat` en vivo (tamaño, color, alineación, valign, negrita/cursiva/subrayado, mayúsculas, prefijo/sufijo) | RF-07, RN-07.5, US-02 | done | T-119 |
+| T-132 | Editor: re-alta de un `FieldDefinition` tras eliminar su placement y guardar (regresión INV-09) | RF-06, RN-06.8, INV-09 | done | T-084 |
+| T-133 | Editor: "Agregar QR" idempotente (no duplica; selecciona el existente) y render del asset QR en el lienzo | RF-10, RN-10.6, US-02 | done | T-129 |
+| T-134 | `IssuanceService.issue_batch` dentro de una única transacción atómica (incluye `SELECT ... FOR UPDATE`) | RF-09, RN-09.7 | done | T-064 |
+| T-135 | Empaquetar `data_snapshot.schema.json` en `apps/application/issuance/schemas/` (emisión sin depender de `docs/`) | RF-09, RN-09.8, INV-08 | done | T-024 |
+| T-136 | Revocación concurrente: traducir `IntegrityError` del `OneToOne` a `already_revoked` (409, no 500) | RF-13, RN-13.4 | done | T-068 |
+| T-137 | Actualizar trazabilidad (matriz + iteraciones) y specs con las reglas nuevas | — | done | T-130..T-136 |
+
+## Iteración 11 — Verificación por QR y descarga pública (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-138 | Corregir `PUBLIC_BASE_URL` para que el QR/enlaces de email apunten al frontend (`/verify/{token}`), no al API | RF-10, RF-12, RN-12.6 | done | T-100 |
+| T-139 | Endpoint público de descarga `GET /api/v1/public/certificates/{token}/download` + `VerificationService.document_by_token` | RF-15, RN-15.3, RN-15.4 | done | T-073 |
+| T-140 | Contrato OpenAPI del endpoint público + regenerar `types.d.ts` | RF-15 | done | T-139 |
+| T-141 | Frontend: botones "Ver certificado" (modal `PdfViewerDialog`) y "Descargar certificado" en la verificación por token | RF-15, RN-15.5, US-06 | done | T-087 |
+| T-142 | Tests backend (descarga pública por token) y frontend (`TokenVerification`) + trazabilidad | RF-15 | done | T-139, T-141 |
+
+## Iteración 12 — Búsqueda pública profesional (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-143 | API pública: incluir `certificate_code` (no PII) en la búsqueda por DNI | RF-11, RN-11.6 | done | T-070 |
+| T-144 | Componente reutilizable `CertificateActions` (Ver en modal + Descargar) por token | RF-15, US-05 | done | T-141 |
+| T-145 | Rediseño profesional de la home: hero institucional, tarjeta de búsqueda, tabla accesible (desktop) + tarjetas (móvil), estados claros | RF-11, RN-11.7, US-05 | done | T-104 |
+| T-146 | i18n, tests (HomeSearch/TokenVerification) y trazabilidad de la búsqueda | RF-11, RF-15 | done | T-143, T-145 |
+
+## Iteración 13 — Filtros y exportación de la búsqueda pública (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-147 | Filtros client-side por estado y tipo de certificado + helper puro `filterCertificates`/`uniqueTypes` | RF-11, RN-11.8, US-05 | done | T-145 |
+| T-148 | Exportación CSV (UTF-8, escape) de los resultados filtrados + helper `toCsv`/`downloadCsv` | RF-11, RN-11.9, US-05 | done | T-145 |
+| T-149 | i18n, tests (HomeSearch, `csv`, `certificates`), trazabilidad de la iteración | RF-11 | done | T-147, T-148 |
+
+## Iteración 14 — Paginación configurable e interfaz adaptable (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-150 | `Pagination` con selector de tamaño (5/10/15/20/100) y layout responsive | RNF-44, RF-11 | done | T-122 |
+| T-151 | Paginación client-side en la búsqueda pública (default 10), reinicio al filtrar/cambiar tamaño | RF-11, RN-11.10, US-05 | done | T-147 |
+| T-152 | Estandarizar paginación (tamaño + `page_size` al API) en las tablas de admin | RNF-44, RF-11 | done | T-150 |
+| T-153 | RNF-44 (interfaz adaptable) + tests (`pagination`, `HomeSearch`) + trazabilidad | RNF-44 | done | T-150..T-152 |
+
+## Iteración 15 — Defaults de paginación (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-154 | Default de paginación: **10** filas en tablas admin y API (`StandardPagination.page_size`/`PAGE_SIZE`); **5** en la búsqueda pública de certificados | RF-11, RNF-44, RN-11.10 | done | T-150, T-151 |
+| T-155 | Actualizar tests (backend `page_size`=10, frontend default 5) y trazabilidad | RF-11, RNF-44 | done | T-154 |
+
+## Iteración 16 — Iconos en la barra de menú del admin (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-156 | Iconos (lucide) en cada ítem de la navegación del admin + icono en "Cerrar sesión"; decorativos (`aria-hidden`) para no duplicar el texto accesible | RNF-12, RNF-17 | done | T-080 |
+| T-157 | Test de `AdminShell` (un `svg` por ítem) + trazabilidad | RNF-12 | done | T-156 |
+
+## Iteración 17 — Lienzo del editor con estilo Canva (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-158 | Contraste del área de trabajo y sombra de la hoja en el editor (efecto "papel flotante", centrado) | RF-06, RN-06.9, US-02 | done | T-124 |
+| T-159 | Tests (`pdf-canvas` sombra; página del editor fondo contrastado) + trazabilidad | RF-06, RN-06.9 | done | T-158 |
+
+## Iteración 18 — Vista previa con el fondo de la plantilla (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-160 | Vista previa conserva el PDF subido como fondo: `RenderingService.render(with_background=...)` y `preview()` con degradación si el fondo no está disponible | RF-18, RN-18.1, US-02 | done | T-041 |
+| T-161 | Tests (`preview_includes_uploaded_background`, `render_with_background_overlays_base_pdf`) + trazabilidad | RF-18 | done | T-160 |
+
+## Iteración 19 — Versión vigente explícita y rollback (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-162 | `CertificateType.active_version` (FK nullable) + migración; `get_published_for_certificate_type` prioriza la vigente (fallback a mayor número) | RF-08, RN-08.4/5 | done | T-009 |
+| T-163 | `TemplateVersionService.publish` activa automáticamente; nuevo `activate()` (rollback) y endpoint `POST /template-versions/{id}/activate`; `is_active` en el serializer; mapeo `version_not_published` | RF-08, RN-08.4/5, US-03 | done | T-162 |
+| T-164 | Frontend: badge "Vigente" y botón "Usar esta versión" (rollback, sin duplicar) en la lista de versiones | RF-08, US-03 | done | T-163 |
+| T-165 | Tests (servicio, emisión usa la vigente, API, frontend) + trazabilidad + contrato/tipos | RF-08 | done | T-163, T-164 |
+
+## Iteración 20 — Agregar personas después de emitir (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-166 | Permitir alta unitaria y carga Excel en `draft`/`ready`/`issued` (bloquear `issuing`/`archived`) → `enrollment_not_editable` (409) | RF-03, RF-04, RN-04.8/11 | done | T-126 |
+| T-167 | Frontend: habilitar "Marcar como lista" cuando `issued` (emitir solo los nuevos pendientes con la versión vigente) | RF-05, RF-09, US-01 | done | T-166 |
+| T-168 | Tests (participantes draft/ready/issued, Excel bloqueado en issuing, IssuePanel) + spec/trazabilidad | RF-03, RF-04, RF-05 | done | T-166, T-167 |
+
+## Iteración 21 — El certificado conserva el fondo de la plantilla (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-169 | La emisión conserva el PDF de plantilla como fondo (overlay) aunque `pdf_presigned=false`, con degradación si no es recuperable | RF-09, RN-09.9, ADR-005 (enmienda) | done | T-054 |
+| T-170 | Test `test_issue_keeps_template_background` + spec/ADR/trazabilidad | RF-09 | done | T-169 |
+
+## Iteración 22 — Consistencia: regenerar PDFs de certificados existentes (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-171 | `IssuanceService.rerender` (reconstruye desde `data_snapshot` + versión, con fondo, reusa token) + comando `manage.py rerender_certificates` | RF-09, RN-09.10 | done | T-169 |
+| T-172 | Test `test_rerender_rebuilds_pdf_with_background` + spec/trazabilidad + ejecución en dev | RF-09 | done | T-171 |
+
+## Iteración 23 — Información relevante en el panel admin (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-173 | Serializers admin con datos útiles: `PersonEnrollment` (full_name/dni/email), `Certificate` (certificate_type_name/certificate_code/full_name), `Enrollment` (certificate_type_name) + select_related | RF-03, RF-13, RN-03.5/13.5 | done | T-090 |
+| T-174 | Frontend: inscripciones (nombre+DNI), certificados (titular/tipo/código), promociones (tipo) en lugar de UUIDs | RF-03, RF-13 | done | T-173 |
+| T-175 | Tests + contrato OpenAPI/tipos + trazabilidad | RF-03, RF-13 | done | T-173, T-174 |
+
+## Iteración 24 — El panel de Recursos no lista el QR (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-176 | Filtrar los assets `kind="qr"` del panel Recursos (se agregan con el botón dedicado) | RF-10, RN-10.7 | done | T-133 |
+| T-177 | Test `AssetPalette` (no lista QR) + trazabilidad | RF-10 | done | T-176 |
+
+## Iteración 25 — Corregir datos y reintentar emisión (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-178 | `PATCH /persons/{id}` (corregir nombre/DNI/email) + `ParticipantService.update_person` + auditoría + `dni_already_exists` (409) | RF-03, RN-03.6, INV-05 | done | T-127 |
+| T-179 | Reintento de emisión fallida (RF-16): `POST /enrollments/{id}/person-enrollments/{pe_id}/retry` (error → pending) + `participant_not_error` (409) | RF-16 | done | T-064 |
+| T-180 | Frontend: acciones "Editar datos" (diálogo) y "Reintentar" en el detalle de la promoción + contrato/tipos | RF-03, RF-16 | done | T-178, T-179 |
+
+## Iteración 26 — Confirmaciones en acciones irreversibles (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-181 | `IssuePanel`: confirmación (modal) antes de "Marcar como lista" y "Emitir certificados" | RF-05, RF-09, RN-05.3/09.11 | done | T-085 |
+| T-182 | Tests `IssuePanel` (confirmar/emitir) + spec/trazabilidad | RF-05, RF-09 | done | T-181 |
+
+## Iteración 27 — Editar promoción, participante, campo y plantilla (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-183 | Editar promoción: `PATCH /enrollments/{id}` (nombre siempre; `issue_date` solo pre-emisión) + UI | RF-03, RN-03.7 | done | T-178 |
+| T-184 | Editar `row_data` del participante: `PATCH .../person-enrollments/{pe_id}` + exponer `row_data` + UI dinámica | RF-04, RN-04.12 | done | T-180 |
+| T-185 | Editar/eliminar `FieldDefinition`: `PATCH`/`DELETE /certificate-types/{id}/fields/{field_id}` (bloqueo si tiene placements) + UI | RF-02, RN-02.5 | done | T-128 |
+| T-186 | Editar plantilla: `PATCH /templates/{id}` (nombre/activo) + UI | RF-06, RN-06.10 | done | T-089 |
+
+## Iteración 28 — Breadcrumb en dashboard admin (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-187 | Dashboard admin: reemplazar `<h1>`/`<p>` manual por `PageHeader` (con breadcrumb = "Administración") + test | RNF-12 | done | — |
+
 ## Backlog post-MVP
 
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
-| T-117 | Editor: selección múltiple (Shift+click) | US-02 | pending | T-107..T-111 |
-| T-118 | Editor: rotación de placements | US-02 | pending | T-107..T-111 |
-| T-119 | Editor: texto enriquecido | US-02 | pending | T-107..T-111 |
-| T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | pending | T-113 |
-| T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | pending | T-104 |
-| T-122 | Configurar umbral de cobertura del frontend (≥75%) en `vitest.config.ts`/CI | RNF-43 | pending | T-116 |
+| T-117 | Editor: selección múltiple (Shift+click) | US-02 | done | T-107..T-111 |
+| T-118 | Editor: rotación de placements | US-02 | done | T-107..T-111 |
+| T-119 | Editor: texto enriquecido (negrita/cursiva/subrayado) | US-02 | done | T-107..T-111 |
+| T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | done | T-113 |
+| T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | done | T-104 |
+| T-122 | Configurar umbral de cobertura del frontend (≥75%) en `vitest.config.ts`/CI | RNF-43 | done | T-116 |
 | T-123 | Deshabilitar "duplicar" para `FieldPlacement` (INV-09: field único por versión); habilitar solo para `ImagePlacement` | US-02, INV-09 | done | T-109 |
+| T-124 | Editor estilo Konva Canvas Editor: cámara de `Stage` (zoom real), snapping entre objetos y panel de objetos accesible | US-02 | done | T-117 |
+| T-125 | Alta de promoción desde la UI (`/admin/enrollments/new` + botón en la lista) | RF-03 | done | T-090 |
+| T-126 | Descarga de plantilla XLSX de participantes y alta unitaria de participante (endpoint + UI) | RF-03, RF-04 | done | T-083 |
+| T-127 | Alta de asistente en modal desde el detalle de la promoción + descarga de plantilla en el detalle | RF-03 | done | T-126 |
+| T-128 | UI de gestión de `FieldDefinition` por tipo (crear/listar + "campos base") | RF-02 | done | T-082 |
+| T-129 | Asset QR singleton (`POST /assets/qr`) + botón "Agregar QR" en el editor | RF-10 | done | T-096 |
 
 ## Orden de fases (secuenciación)
 
@@ -190,6 +371,25 @@
   - R4 (UUID v7) y R5 (código autogenerado) son backend, pero implican **reset
     de BD** (rompen los E2E actuales), por eso van en 8.5 y **no antes de F5**.
 - **Iteración 9**: R6 (envío por email).
+
+## Notas de deuda pendiente
+
+- **T-095**: la superficie de endpoints oficial vs runtime se audita en
+  `backend/tests/api/test_contract_surface.py` (paths + métodos). Se
+  documentaron `/audit-logs/{id}`, `/email-logs/{id}` y `/template-versions`.
+  `make api-diff` sigue siendo un chequeo **a nivel de esquema** (drf-
+  spectacular no describe las respuestas manuales); sirve para detectar
+  cambios rompientes, no para igualar el contrato línea a línea.
+- **T-118 (rotación)**: implementado `rotation` en `PlacementBoundsMixin`
+  (+migración 0011), serializers, composer ReportLab (pivote superior-izq.) y
+  editor (Transformer con snaps a 0/90/180/270).
+- **T-119 (texto enriquecido)**: implementado `bold`/`italic`/`underline` en
+  `ParagraphFormat` (+migración), `resolve_style` en la whitelist de fuentes,
+  composer (variantes de fuente + subrayado) y panel de formato del editor.
+- **Editor (Konva Canvas Editor)**: cámara de `Stage` (zoom real), snapping
+  a rejilla y entre objetos, panel de objetos accesible, multi-selección,
+  rotación, estilos (negrita/cursiva/subrayado) y assets. Mejora futura:
+  guías visuales en vivo durante el arrastre.
 
 ## Reglas de mantenimiento
 
