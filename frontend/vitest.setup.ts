@@ -32,3 +32,41 @@ HTMLCanvasElement.prototype.getContext = function getContext(
   }
   return null;
 } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+// Global mocks para dependencias comunes en tests
+import { vi } from "vitest";
+
+// Mock de react-query
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: vi.fn(() => ({
+    data: null,
+    isLoading: false,
+    isError: false,
+    error: null,
+  })),
+  useMutation: vi.fn(() => ({
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    isSuccess: false,
+    error: null,
+    data: null,
+  })),
+  useQueryClient: vi.fn(() => ({
+    invalidateQueries: vi.fn(),
+    setQueryData: vi.fn(),
+  })),
+}));
+
+// Mock de hookform/resolvers
+vi.mock("@hookform/resolvers/zod", () => ({
+  zodResolver: vi.fn((schema) => (data: any) => {
+    try {
+      schema.parse(data);
+      return { values: data, errors: {} };
+    } catch (error: any) {
+      return { values: {}, errors: error.flatten?.()?.fieldErrors || {} };
+    }
+  }),
+}));
