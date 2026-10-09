@@ -2,8 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Download, FileSearch, Search, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect, type FormEvent } from "react";
 
 import { CertificateActions } from "@/components/public/certificate-actions";
 import { getPublicThemeSettings } from "@/lib/api/resources/theme";
@@ -47,7 +46,11 @@ function StatusBadge({ status, label }: { status: "issued" | "revoked"; label: s
   );
 }
 
-export function HomeSearch() {
+interface HomeSearchProps {
+  themeSettings?: { logo_url?: string | null } | null;
+}
+
+export function HomeSearch({ themeSettings: initialThemeSettings }: HomeSearchProps = {}) {
   const t = useTranslations("Home");
   const [dni, setDni] = useState("");
   const [results, setResults] = useState<CertificateSummary[] | null>(null);
@@ -57,12 +60,31 @@ export function HomeSearch() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
-  // Fetchear el logo del tema
-  const { data: themeSettings } = useQuery({
-    queryKey: ["public-theme-settings"],
-    queryFn: () => getPublicThemeSettings(),
-  });
+  // Cargar tema si no se proporcionó
+  useEffect(() => {
+    if (initialThemeSettings?.logo_url) {
+      setLogoUrl(initialThemeSettings.logo_url);
+      return;
+    }
+
+    let mounted = true;
+    const loadTheme = async () => {
+      try {
+        const settings = await getPublicThemeSettings();
+        if (mounted && settings?.logo_url) {
+          setLogoUrl(settings.logo_url);
+        }
+      } catch {
+        // Silently fail, use default logo
+      }
+    };
+    loadTheme();
+    return () => {
+      mounted = false;
+    };
+  }, [initialThemeSettings?.logo_url]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,7 +153,7 @@ export function HomeSearch() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={
-              themeSettings?.logo_url ??
+              logoUrl ??
               process.env.NEXT_PUBLIC_LOGO_URL ??
               "/logo.svg"
             }

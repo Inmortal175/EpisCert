@@ -5,27 +5,44 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LogOut, Menu } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
-import { getPublicThemeSettings } from "@/lib/api/resources/theme";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { getPublicThemeSettings } from "@/lib/api/resources/theme";
 
-export function AdminShell({ children }: { children: ReactNode }) {
+interface AdminShellProps {
+  children: ReactNode;
+}
+
+export function AdminShell({ children }: AdminShellProps) {
   const t = useTranslations("Admin");
   const tCommon = useTranslations("Common");
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
-  // Fetchear el logo del tema
-  const { data: themeSettings } = useQuery({
-    queryKey: ["public-theme-settings"],
-    queryFn: () => getPublicThemeSettings(),
-  });
+  // Fetch theme settings on component mount
+  useEffect(() => {
+    let mounted = true;
+    const loadTheme = async () => {
+      try {
+        const settings = await getPublicThemeSettings();
+        if (mounted && settings?.logo_url) {
+          setLogoUrl(settings.logo_url);
+        }
+      } catch {
+        // Silently fail, use default logo
+      }
+    };
+    loadTheme();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isLoading && user === null) {
@@ -57,7 +74,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={
-              themeSettings?.logo_url ??
+              logoUrl ??
               process.env.NEXT_PUBLIC_LOGO_URL ??
               "/logo.svg"
             }
@@ -82,12 +99,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span className="sr-only">Abrir navegación</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-6">
+              <SheetContent className="w-64 p-6">
                 <Link href="/admin" className="flex items-center mb-6">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={
-                      themeSettings?.logo_url ??
+                      logoUrl ??
                       process.env.NEXT_PUBLIC_LOGO_URL ??
                       "/logo.svg"
                     }
