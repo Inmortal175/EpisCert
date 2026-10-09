@@ -3,42 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  Award,
-  GraduationCap,
-  LayoutDashboard,
-  LayoutTemplate,
-  LogOut,
-  ScrollText,
-  Settings,
-  Tags,
-  type LucideIcon,
-} from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { LogOut, Menu } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
 import { getPublicThemeSettings } from "@/lib/api/resources/theme";
-
-const NAV_ITEMS: { href: string; labelKey: string; Icon: LucideIcon }[] = [
-  { href: "/admin", labelKey: "nav.dashboard", Icon: LayoutDashboard },
-  {
-    href: "/admin/certificate-types",
-    labelKey: "nav.certificateTypes",
-    Icon: Tags,
-  },
-  {
-    href: "/admin/enrollments",
-    labelKey: "nav.enrollments",
-    Icon: GraduationCap,
-  },
-  { href: "/admin/templates", labelKey: "nav.templates", Icon: LayoutTemplate },
-  { href: "/admin/certificates", labelKey: "nav.certificates", Icon: Award },
-  { href: "/admin/audit", labelKey: "nav.audit", Icon: ScrollText },
-  { href: "/admin/settings", labelKey: "nav.settings", Icon: Settings },
-];
+import { AdminNav } from "@/components/admin/admin-nav";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("Admin");
@@ -46,6 +19,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Fetchear el logo del tema
   const { data: themeSettings } = useQuery({
@@ -77,6 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
+      {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r bg-muted/30 p-4 md:block">
         <Link href="/admin" className="flex items-center px-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -91,31 +66,46 @@ export function AdminShell({ children }: { children: ReactNode }) {
             className="h-12 w-auto"
           />
         </Link>
-        <nav className="mt-4 flex flex-col gap-1">
-          {NAV_ITEMS.map(({ href, labelKey, Icon }) => {
-            const isActive = pathname === href;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                  isActive && "bg-accent text-accent-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t(labelKey)}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="mt-4">
+          <AdminNav pathname={pathname} />
+        </div>
       </aside>
 
       <div className="flex flex-1 flex-col">
         <header className="flex items-center justify-between border-b px-6 py-3">
-          <span className="text-sm text-muted-foreground">
-            {t("signedInAs", { username: user.username })}
-          </span>
+          <div className="flex items-center gap-3">
+            {/* Mobile hamburger button */}
+            <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden">
+                  <Menu className="h-5 w-5" />
+                  <span className="sr-only">Abrir navegación</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 p-6">
+                <Link href="/admin" className="flex items-center mb-6">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      themeSettings?.logo_url ??
+                      process.env.NEXT_PUBLIC_LOGO_URL ??
+                      "/logo.svg"
+                    }
+                    alt={tCommon("appName")}
+                    className="h-12 w-auto"
+                  />
+                </Link>
+                <AdminNav
+                  pathname={pathname}
+                  onNavigate={() => setIsDrawerOpen(false)}
+                />
+              </SheetContent>
+            </Sheet>
+
+            <span className="text-sm text-muted-foreground hidden sm:inline">
+              {t("signedInAs", { username: user.username })}
+            </span>
+          </div>
           <Button variant="outline" size="sm" onClick={handleLogout}>
             <LogOut className="h-4 w-4" />
             {t("logout")}

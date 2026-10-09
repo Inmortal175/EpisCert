@@ -639,6 +639,28 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Decisiones clave:** ADR-024 (SSR inline vs client provider, FK+endpoint acotado vs reabrir `AssetViewSet.content`, por qué `--success` queda fuera de configurable).
 - **Commit:** `feat(iteration-29): theme branding configurable (RF-24, INV-13, US-11)`.
 
+## Iteración 30 — Sidebar admin responsive en móvil (cerrada)
+
+- **Objetivo:** hacer la barra lateral del admin responsive en dispositivos móviles (RNF-44: "Interfaz adaptable a cualquier dispositivo"). En viewport móvil (< md), ocultar el sidebar y mostrar un botón hamburguesa que abre un drawer con la navegación.
+- **Entregado (frontend):**
+  - `components/admin/admin-nav.tsx`: componente reutilizable de navegación que recibe `pathname` (para marcar activos) y `onNavigate` opcional (callback para cerrar drawer). Exporta `NAV_ITEMS` para reutilización.
+  - `components/ui/sheet.tsx`: drawer posicionado a la izquierda (Radix Dialog + animaciones de translate horizontal). Análogo a `dialog.tsx` pero para panels laterales.
+  - `admin-shell.tsx`: refactorizado:
+    - Desktop: sidebar desktop (`hidden md:block`) reutiliza `AdminNav`.
+    - Mobile: botón hamburguesa (Menu icon, `md:hidden`) abre `Sheet` que contiene `AdminNav` + logo.
+    - Estado local `isDrawerOpen` para controlar apertura/cierre del drawer.
+    - Navegación automáticamente cierra el drawer (callback `onNavigate`).
+  - `tests/unit/components/admin/admin-shell.test.tsx`: 6 tests rojo→verde:
+    - Renderiza hamburguesa en móvil.
+    - Click hamburguesa abre drawer.
+    - Drawer contiene los 7 items de navegación.
+    - Sidebar desktop oculto en móvil, visible en md+.
+    - Botón logout presente.
+- **Resultado:** frontend tests rojo→verde; `eslint`, `tsc --noEmit` OK. NAV_ITEMS centralizado (no se duplica entre desktop y drawer).
+- **Arquitectura:** extraer componentes reutilizables reduce DRY violations y simplifica testing.
+- **Deuda:** el drawer cierra automáticamente en navegación (por diseño del Link de Next.js que hace full page nav); en fase 2 si hubiera SPA-like routing, se usaría `useRouter.push()` + callback explícito.
+- **Commit:** `feat(iteration-30): responsive admin sidebar with mobile drawer (RNF-44)`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

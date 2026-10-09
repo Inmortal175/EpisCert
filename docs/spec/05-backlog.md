@@ -42,10 +42,10 @@
 | 27 | 4 | 4 | 0 | 0 |
 | 28 | 1 | 1 | 0 | 0 |
 | 29 | 18 | 18 | 0 | 0 |
-| 30 | 1 | 0 | 1 | 0 |
+| 30 | 4 | 4 | 0 | 0 |
 | 31 | 1 | 0 | 1 | 0 |
 | Post-MVP | 13 | 13 | 0 | 0 |
-| Total | 184 | 183 | 2 | 0 |
+| Total | 187 | 186 | 1 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -368,6 +368,15 @@
 | T-203 | Frontend: mensajes i18n para admin.settings y admin.settings.branding | RF-24 | done | — |
 | T-204 | Frontend: tests para `layout.tsx` (fetch exitoso + fallback) | RF-24 | done | T-194 |
 | T-205 | Frontend: tests para `BrandingSettingsForm` (renderizado + flujo básico) | RF-24, US-11 | done | T-195 |
+
+## Iteración 30 — Sidebar admin responsive en móvil (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-206 | Frontend: crear `admin-nav.tsx` (componente reutilizable de navegación) | RNF-44 | done | — |
+| T-207 | Frontend: crear `components/ui/sheet.tsx` (drawer posicionado a la izquierda) | RNF-44 | done | — |
+| T-208 | Frontend: actualizar `admin-shell.tsx` con botón hamburguesa (Menu icon) + drawer móvil (md:hidden) | RNF-44 | done | T-206, T-207 |
+| T-209 | Frontend: tests para `AdminShell` (hamburguesa abre drawer, 7 items navegación, closes on navigate) | RNF-44 | done | T-206, T-208 |
 
 ## Backlog post-MVP
 
