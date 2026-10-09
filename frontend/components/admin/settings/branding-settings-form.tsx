@@ -35,7 +35,7 @@ const BrandingSettingsSchema = z.object({
 type BrandingSettingsFormValues = z.infer<typeof BrandingSettingsSchema>;
 
 export function BrandingSettingsForm() {
-  const t = useTranslations("admin.settings.branding");
+  const t = useTranslations("AdminSettingsBranding");
   const [previewColor, setPreviewColor] = useState<string>("#2563eb");
 
   // Fetchear la configuración actual

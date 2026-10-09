@@ -558,7 +558,7 @@
     "downloadError": "No se pudo obtener el certificado para descargar.",
     "backHome": "Volver al inicio"
   },
-  "admin.settings": {
+  "AdminSettings": {
     "title": "Configuración",
     "email_title": "SMTP",
     "email_description": "Credenciales de correo electrónico",
@@ -567,7 +567,7 @@
     "branding_description": "Color primario y logo",
     "branding_details": "Personalice los colores y el logo del sistema."
   },
-  "admin.settings.branding": {
+  "AdminSettingsBranding": {
     "page_title": "Identidad Visual",
     "page_description": "Configure el color primario y el logo del sistema.",
     "primary_color_label": "Color primario",

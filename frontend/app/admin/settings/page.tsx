@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function AdminSettingsHub() {
-  const t = useTranslations("admin.settings");
+  const t = useTranslations("AdminSettings");
 
   return (
     <div className="space-y-6">

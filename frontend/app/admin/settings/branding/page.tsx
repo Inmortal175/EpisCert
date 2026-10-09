@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { BrandingSettingsForm } from "@/components/admin/settings/branding-settings-form";
 
 export default function AdminBrandingSettingsPage() {
-  const t = useTranslations("admin.settings.branding");
+  const t = useTranslations("AdminSettingsBranding");
 
   return (
     <div className="space-y-6">
