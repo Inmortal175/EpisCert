@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { ErrorState } from "@/components/data/error-state";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,12 @@ export default function NewTemplatePage() {
   const tCommon = useTranslations("Common");
   const tValidation = useTranslations("Validation");
   const router = useRouter();
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title"), href: "/admin/templates" },
+    { label: t("newTitle") },
+  ];
 
   const types = useApiQuery("certificate-types:options", () =>
     listCertificateTypes({ pageSize: 100 }),
@@ -62,7 +68,7 @@ export default function NewTemplatePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("newTitle")} description={t("newDescription")} />
+      <PageHeader title={t("newTitle")} description={t("newDescription")} breadcrumbs={breadcrumbs} />
 
       <form className="max-w-md space-y-4" onSubmit={handleSubmit} noValidate>
         <FormField id="name" label={t("form.name")} error={errors.name}>

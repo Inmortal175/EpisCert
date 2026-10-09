@@ -37,7 +37,7 @@ Tipos de evidencia:
 | RF-20 | `tests/integration/test_public_rate_limit.py` | test |
 | RF-21 | `tests/integration/test_public_privacy.py` | test |
 | RF-22 | `tests/integration/test_email_sending.py`, `tests/api/test_email_settings.py`, `tests/api/test_email_logs.py` | test |
-| RF-23 | `tests/e2e/home-public.spec.ts`, `tests/unit/components/public/TokenVerification.test.tsx` | e2e |
+| RF-23 | `tests/e2e/home-public.spec.ts`, `tests/unit/components/public/TokenVerification.test.tsx`, `tests/unit/components/public/Footer.test.tsx` (RN-23.7–23.9) | e2e |
 | INV-01 | `tests/integration/test_db_enforcement.py`, `tests/integration/test_template_version_service.py` | test |
 | INV-02 | OBSOLETA (absorbida por INV-09) | inspect |
 | INV-03 | `tests/integration/test_db_enforcement.py`, `tests/unit/test_placement_validator.py` | test |

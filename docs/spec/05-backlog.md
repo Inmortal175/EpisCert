@@ -377,6 +377,7 @@
 | T-207 | Frontend: crear `components/ui/sheet.tsx` (drawer posicionado a la izquierda) | RNF-44 | done | — |
 | T-208 | Frontend: actualizar `admin-shell.tsx` con botón hamburguesa (Menu icon) + drawer móvil (md:hidden) | RNF-44 | done | T-206, T-207 |
 | T-209 | Frontend: tests para `AdminShell` (hamburguesa abre drawer, 7 items navegación, closes on navigate) | RNF-44 | done | T-206, T-208 |
+| T-210 | Frontend: footer profesional de la página de búsqueda pública (RN-23.7–23.9): landmark `contentinfo`, bloque de identidad, navegación secundaria, año dinámico, layout responsivo | RF-23 | in_progress | T-209 |
 
 ## Iteración 31 — Rediseño visual de verificación pública (cerrada)
 

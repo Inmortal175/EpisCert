@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { AssetPalette } from "@/components/admin/templates/editor/asset-palette";
 import { EditorToolbar } from "@/components/admin/templates/editor/editor-toolbar";
 import { FieldPalette } from "@/components/admin/templates/editor/field-palette";
@@ -42,6 +42,7 @@ const PdfCanvas = dynamic(
 
 export default function TemplateEditorPage() {
   const t = useTranslations("Editor");
+  const tTemplates = useTranslations("Templates");
   const params = useParams<{ id: string; versionId: string }>();
   const templateId = params.id;
   const versionId = params.versionId;
@@ -52,6 +53,13 @@ export default function TemplateEditorPage() {
   const template = useApiQuery(`template:${templateId}`, () =>
     getTemplate(templateId),
   );
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: tTemplates("title"), href: "/admin/templates" },
+    { label: template.data?.name ?? "Cargando...", href: `/admin/templates/${templateId}` },
+    { label: `v${version.data?.version ?? ""}` },
+  ];
   const certificateTypeId = template.data?.certificate_type_id;
   const fields = useApiQuery(`fields:${certificateTypeId ?? ""}`, () =>
     certificateTypeId
@@ -101,6 +109,7 @@ export default function TemplateEditorPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        breadcrumbs={breadcrumbs}
         actions={
           <div className="flex items-end gap-2">
             <SaveButton templateVersionId={versionId} readOnly={readOnly} />

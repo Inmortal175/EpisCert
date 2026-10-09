@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { History, Pencil, Trash2 } from "lucide-react";
 
 import { NewVersionDialog } from "@/components/admin/templates/new-version-dialog";
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { ViewPdfButton } from "@/components/admin/view-pdf-button";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { ErrorState } from "@/components/data/error-state";
@@ -18,6 +18,7 @@ import {
   activateTemplateVersion,
   deleteTemplateVersion,
   fetchTemplateVersionPdf,
+  getTemplate,
   listTemplateVersions,
   type TemplateVersion,
 } from "@/lib/api/resources";
@@ -28,11 +29,20 @@ export default function TemplateVersionsPage() {
   const params = useParams<{ id: string }>();
   const templateId = params.id;
 
+  const templateQuery = useApiQuery(`template:${templateId}`, () =>
+    getTemplate(templateId),
+  );
   const query = useApiQuery(`template-versions:${templateId}`, () =>
     listTemplateVersions(templateId),
   );
   const remove = useApiMutation(deleteTemplateVersion);
   const activate = useApiMutation(activateTemplateVersion);
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title"), href: "/admin/templates" },
+    { label: templateQuery.data?.name ?? "Cargando..." },
+  ];
 
   const columns: Column<TemplateVersion>[] = [
     {
@@ -135,6 +145,7 @@ export default function TemplateVersionsPage() {
       <PageHeader
         title={t("versionsTitle")}
         description={t("versionsDescription")}
+        breadcrumbs={breadcrumbs}
         actions={<NewVersionDialog templateId={templateId} />}
       />
 
