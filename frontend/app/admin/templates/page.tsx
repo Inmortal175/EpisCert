@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { EditTemplateDialog } from "@/components/admin/templates/edit-template-dialog";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { Pagination } from "@/components/data/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -20,9 +21,10 @@ import {
 export default function TemplatesPage() {
   const t = useTranslations("Templates");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const templates = useApiQuery(`templates:${page}`, () =>
-    listTemplates({ page }),
+  const templates = useApiQuery(`templates:${page}:${pageSize}`, () =>
+    listTemplates({ page, pageSize }),
   );
   const types = useApiQuery("certificate-types:options", () =>
     listCertificateTypes({ pageSize: 100 }),
@@ -59,6 +61,13 @@ export default function TemplatesPage() {
           <Badge variant="secondary">{t("inactive")}</Badge>
         ),
     },
+    {
+      key: "actions",
+      header: t("columns.actions"),
+      cell: (row) => (
+        <EditTemplateDialog template={row} onUpdated={templates.refetch} />
+      ),
+    },
   ];
 
   return (
@@ -90,6 +99,11 @@ export default function TemplatesPage() {
           page={page}
           totalPages={templates.data?.total_pages ?? 1}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

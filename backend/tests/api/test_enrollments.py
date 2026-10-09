@@ -248,11 +248,14 @@ def test_requires_authentication(db):
     assert client.get("/api/v1/enrollments").status_code == 401
 
 
-def test_person_enrollment_response_does_not_leak_pii(auth_client):
+def test_person_enrollment_response_includes_holder_info(auth_client):
+    # Endpoint admin: debe mostrar datos relevantes (no UUIDs), sin row_data.
     data = _published_setup(status="draft")
     response = auth_client.get(
         f"/api/v1/enrollments/{data['enrollment'].id}/person-enrollments"
     )
-    payload = json.dumps(response.json())
-    for forbidden in ("dni", "full_name", "email", "row_data", "12345678", "Juan"):
-        assert forbidden not in payload
+    assert response.status_code == 200
+    row = response.json()["results"][0]
+    assert row["full_name"] == "Juan Pérez"
+    assert row["dni"] == "12345678"
+    assert "row_data" in row

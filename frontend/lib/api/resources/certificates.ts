@@ -59,3 +59,20 @@ export async function fetchCertificatePdf(id: string): Promise<ArrayBuffer> {
   });
   return data as ArrayBuffer;
 }
+
+/**
+ * Descarga el PDF de un certificado con el token opaco del QR.
+ * Endpoint público (RF-15, RN-15.3): no requiere sesión de administrador.
+ */
+export async function fetchPublicCertificatePdf(
+  token: string,
+): Promise<ArrayBuffer> {
+  const { data } = await apiClient.GET(
+    "/public/certificates/{token}/download",
+    {
+      params: { path: { token } },
+      parseAs: "arrayBuffer",
+    },
+  );
+  return data as ArrayBuffer;
+}

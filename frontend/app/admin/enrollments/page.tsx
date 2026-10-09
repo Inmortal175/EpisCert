@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Eye } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/admin/page-header";
@@ -40,12 +40,18 @@ const VARIANT: Record<
 export default function EnrollmentsPage() {
   const t = useTranslations("Enrollments");
   const [page, setPage] = useState(1);
-  const query = useApiQuery(`enrollments:${page}`, () =>
-    listEnrollments({ page }),
+  const [pageSize, setPageSize] = useState(10);
+  const query = useApiQuery(`enrollments:${page}:${pageSize}`, () =>
+    listEnrollments({ page, pageSize }),
   );
 
   const columns: Column<Enrollment>[] = [
     { key: "name", header: t("columns.name"), cell: (row) => row.name },
+    {
+      key: "type",
+      header: t("columns.type"),
+      cell: (row) => row.certificate_type_name,
+    },
     {
       key: "status",
       header: t("columns.status"),
@@ -78,7 +84,18 @@ export default function EnrollmentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button asChild>
+            <Link href="/admin/enrollments/new">
+              <Plus className="mr-2 h-4 w-4" />
+              {t("createShort")}
+            </Link>
+          </Button>
+        }
+      />
 
       <DataTable
         columns={columns}
@@ -94,6 +111,11 @@ export default function EnrollmentsPage() {
           page={page}
           totalPages={query.data?.total_pages ?? 1}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

@@ -18,7 +18,6 @@ import {
 type FormFieldName = keyof CertificateTypeFormValues;
 
 export interface CertificateTypeFormSubmit {
-  code: string;
   name: string;
   description?: string;
   active: boolean;
@@ -69,15 +68,6 @@ export function CertificateTypeForm({
 
   return (
     <form className="max-w-md space-y-4" onSubmit={handleSubmit} noValidate>
-      <FormField id="code" label={t("form.code")} error={errors.code}>
-        <Input
-          id="code"
-          value={values.code}
-          autoComplete="off"
-          onChange={(event) => update("code", event.target.value)}
-        />
-      </FormField>
-
       <FormField id="name" label={t("form.name")} error={errors.name}>
         <Input
           id="name"

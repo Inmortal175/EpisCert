@@ -3,6 +3,7 @@
 import { create } from "zustand";
 
 import { roundRatio } from "@/lib/editor/coordinates";
+import { clamp } from "@/lib/editor/coordinates";
 import type { ParagraphFormatValues } from "@/lib/validation";
 
 export type PlacementKind = "field" | "image";
@@ -19,6 +20,7 @@ export interface EditorPlacement {
   w_ratio: number;
   h_ratio: number;
   z_index: number;
+  rotation?: number;
   field_definition_id?: string;
   asset_id?: string;
   only_if_presigned_false?: boolean;
@@ -46,6 +48,7 @@ interface TemplateEditorState {
   placements: EditorPlacement[];
   originalPlacements: EditorPlacement[];
   selectedId: string | null;
+  selectedKeys: string[];
   dirty: boolean;
   isSaving: boolean;
   history: EditorPlacement[][];
@@ -64,6 +67,12 @@ interface TemplateEditorState {
   duplicatePlacement: (key: string) => void;
   bringToFront: (key: string) => void;
   sendToBack: (key: string) => void;
+  toggleSelect: (key: string) => void;
+  selectNone: () => void;
+  removeSelected: () => void;
+  bringSelectedToFront: () => void;
+  sendSelectedToBack: () => void;
+  nudgeSelected: (dx: number, dy: number) => void;
   undo: () => void;
   redo: () => void;
   select: (key: string | null) => void;
@@ -111,6 +120,7 @@ const initialState = {
   placements: [] as EditorPlacement[],
   originalPlacements: [] as EditorPlacement[],
   selectedId: null as string | null,
+  selectedKeys: [] as string[],
   dirty: false,
   isSaving: false,
   history: [[]] as EditorPlacement[][],
@@ -129,6 +139,7 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
       pdfSize,
       page,
       selectedId: null,
+      selectedKeys: [],
       dirty: false,
       isSaving: false,
       history: [clonePlacements(snapshot)],
@@ -147,7 +158,7 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
     set((state) =>
       withHistory(state, [...state.placements, { ...placement, key }]),
     );
-    set({ selectedId: key });
+    set({ selectedId: key, selectedKeys: [key] });
     return key;
   },
 
@@ -168,6 +179,7 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
         state.placements.filter((placement) => placement.key !== key),
       ),
       selectedId: state.selectedId === key ? null : state.selectedId,
+      selectedKeys: state.selectedKeys.filter((selected) => selected !== key),
     })),
 
   duplicatePlacement: (key) =>
@@ -189,6 +201,7 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
       return {
         ...withHistory(state, [...state.placements, copy]),
         selectedId: copy.key,
+        selectedKeys: [copy.key],
       };
     }),
 
@@ -250,7 +263,104 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
       };
     }),
 
-  select: (key) => set({ selectedId: key }),
+  select: (key) =>
+    set({ selectedId: key, selectedKeys: key ? [key] : [] }),
+
+  toggleSelect: (key) =>
+    set((state) => {
+      const alreadySelected = state.selectedKeys.includes(key);
+      const selectedKeys = alreadySelected
+        ? state.selectedKeys.filter((selected) => selected !== key)
+        : [...state.selectedKeys, key];
+      return {
+        selectedKeys,
+        selectedId: selectedKeys.length
+          ? (alreadySelected ? selectedKeys[selectedKeys.length - 1] : key)
+          : null,
+      };
+    }),
+
+  selectNone: () => set({ selectedId: null, selectedKeys: [] }),
+
+  removeSelected: () =>
+    set((state) => {
+      if (state.selectedKeys.length === 0) {
+        return {};
+      }
+      const selected = new Set(state.selectedKeys);
+      return {
+        ...withHistory(
+          state,
+          state.placements.filter((placement) => !selected.has(placement.key)),
+        ),
+        selectedId: null,
+        selectedKeys: [],
+      };
+    }),
+
+  bringSelectedToFront: () =>
+    set((state) => {
+      const selected = state.selectedKeys;
+      if (selected.length === 0) {
+        return {};
+      }
+      const maxZ = Math.max(...state.placements.map((p) => p.z_index), 0);
+      const rank = new Map(selected.map((key, index) => [key, index]));
+      return withHistory(
+        state,
+        state.placements.map((placement) =>
+          rank.has(placement.key)
+            ? { ...placement, z_index: maxZ + 1 + (rank.get(placement.key) ?? 0) }
+            : placement,
+        ),
+      );
+    }),
+
+  sendSelectedToBack: () =>
+    set((state) => {
+      const selected = state.selectedKeys;
+      if (selected.length === 0) {
+        return {};
+      }
+      const minZ = Math.min(...state.placements.map((p) => p.z_index), 0);
+      const rank = new Map(selected.map((key, index) => [key, index]));
+      return withHistory(
+        state,
+        state.placements.map((placement) =>
+          rank.has(placement.key)
+            ? { ...placement, z_index: minZ - 1 - (rank.get(placement.key) ?? 0) }
+            : placement,
+        ),
+      );
+    }),
+
+  nudgeSelected: (dx, dy) =>
+    set((state) => {
+      if (state.selectedKeys.length === 0) {
+        return {};
+      }
+      const selected = new Set(state.selectedKeys);
+      return withHistory(
+        state,
+        state.placements.map((placement) =>
+          selected.has(placement.key)
+            ? {
+                ...placement,
+                x_ratio: clamp(
+                  roundRatio(placement.x_ratio + dx),
+                  0,
+                  Math.max(0, 1 - placement.w_ratio),
+                ),
+                y_ratio: clamp(
+                  roundRatio(placement.y_ratio + dy),
+                  0,
+                  Math.max(0, 1 - placement.h_ratio),
+                ),
+              }
+            : placement,
+        ),
+      );
+    }),
 
   assignIds: (entries) =>
     set((state) => {

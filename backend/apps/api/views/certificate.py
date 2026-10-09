@@ -44,7 +44,10 @@ class CertificateViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = Certificate.objects.select_related(
-            "template_version__template", "verification_token", "revocation"
+            "template_version__template__certificate_type",
+            "person_enrollment__person",
+            "verification_token",
+            "revocation",
         ).order_by("-issued_at")
         if self.action != "list":
             return queryset

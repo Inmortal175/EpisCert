@@ -143,7 +143,10 @@ def test_render_metadata_has_fixed_producer(setup):
     assert metadata.get("/Creator") == FIXED_CREATOR
 
 
-REFERENCE_SHA256 = "b9d4018ea28ee94173acae5318cc437eb7c75084c778db49b6a4b53bb3a2687a"
+# Actualizado al agregar rotación por placement (T-118): el composer ahora
+# envuelve cada comando en saveState/restoreState (q/Q), lo que cambia el
+# stream de contenido. El render sigue siendo determinista.
+REFERENCE_SHA256 = "341673221838106e9bc9c1c3e8b7b97a4c31c72c36fdd03f827a64285cfb4d69"
 
 
 @pytest.fixture

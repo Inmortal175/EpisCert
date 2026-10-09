@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ApiError } from "@/lib/api-client";
+import { messageForError } from "@/lib/api/hooks/use-api-error";
 
 export interface ApiMutationResult<TArgs extends unknown[], TResult> {
   mutate: (...args: TArgs) => Promise<TResult>;
@@ -26,7 +26,7 @@ export function useApiMutation<TArgs extends unknown[], TResult>(
       try {
         return await mutator(...args);
       } catch (err: unknown) {
-        setError(toMessage(err, t));
+        setError(messageForError(err, t));
         throw err;
       } finally {
         setIsLoading(false);
@@ -38,18 +38,4 @@ export function useApiMutation<TArgs extends unknown[], TResult>(
   const reset = useCallback(() => setError(null), []);
 
   return { mutate, isLoading, error, reset };
-}
-
-type ErrorsTranslator = (key: "unauthorized" | "forbidden" | "notFound" | "conflict" | "tooManyRequests" | "network" | "unknown") => string;
-
-function toMessage(error: unknown, t: ErrorsTranslator): string {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return t("unauthorized");
-    if (error.status === 403) return t("forbidden");
-    if (error.status === 404) return t("notFound");
-    if (error.status === 409) return t("conflict");
-    if (error.status === 429) return t("tooManyRequests");
-    return error.problem?.detail ?? t("unknown");
-  }
-  return t("network");
 }

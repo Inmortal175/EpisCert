@@ -28,7 +28,17 @@ class TemplateVersionRepository(Protocol):
         ...
 
     def get_published_for_certificate_type(self, certificate_type_id: Any) -> Any | None:
-        """Return a published TemplateVersion for a CertificateType, or None."""
+        """Return the active published TemplateVersion for a CertificateType.
+
+        Prefers the explicit `active_version` of the type; falls back to the
+        highest published version (RN-08.4/5).
+        """
+        ...
+
+    def set_active_version(
+        self, certificate_type_id: Any, template_version_id: Any
+    ) -> None:
+        """Mark a published version as the active one for a CertificateType."""
         ...
 
     def exists_published_for_certificate_type(self, certificate_type_id: Any) -> bool:

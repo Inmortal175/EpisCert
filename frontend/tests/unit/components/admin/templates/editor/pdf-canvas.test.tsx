@@ -4,8 +4,16 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 const pdfjsMock = vi.hoisted(() => ({ GlobalWorkerOptions: { workerSrc: "" } }));
 
 vi.mock("react-konva", () => ({
-  Stage: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="pdf-stage">{children}</div>
+  Stage: ({
+    children,
+    className,
+  }: {
+    children?: React.ReactNode;
+    className?: string;
+  }) => (
+    <div data-testid="pdf-stage" className={className}>
+      {children}
+    </div>
   ),
   Layer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Image: () => <div data-testid="pdf-page" />,
@@ -75,5 +83,14 @@ describe("PdfCanvas", () => {
         "/pdf.worker.min.mjs",
       ),
     );
+  });
+
+  it("aplica una sombra a la hoja (efecto tipo Canva)", async () => {
+    fetchMock.mockResolvedValue(new ArrayBuffer(0));
+
+    renderWithIntl(<PdfCanvas templateVersionId="v1" />);
+
+    const stage = await screen.findByTestId("pdf-stage");
+    expect(stage.className).toContain("shadow");
   });
 });

@@ -131,6 +131,55 @@ Característica: Carga de Excel de participantes
     Entonces se crea 1 Person
     Y se crea 1 PersonEnrollment con status=pending
     Y se crea 1 PersonEnrollment con status=skipped y motivo "duplicate_in_excel"
+
+  Escenario: Descargar la plantilla de carga
+    Dado un Enrollment cuyo CertificateType define los campos DNI, Nombre y Nota
+    Cuando el administrador descarga la plantilla XLSX
+    Entonces recibe un archivo .xlsx con una columna por campo (encabezados = label)
+    Y la plantilla no contiene filas de datos (solo el encabezado)
+
+  Escenario: Descargar plantilla sin campos definidos
+    Dado un Enrollment cuyo CertificateType no tiene FieldDefinition
+    Cuando el administrador intenta descargar la plantilla XLSX
+    Entonces la API responde 409 con código "certificate_type_has_no_fields"
+    Y la UI muestra una guía para definir los campos primero
+
+  Escenario: Agregar un participante de forma unitaria
+    Dado un Enrollment en estado draft
+    Cuando el administrador envía dni, nombre y los campos obligatorios
+    Entonces se crea (o reutiliza) la Person por DNI (INV-05)
+    Y se crea un PersonEnrollment en estado pending
+    Y se registra el evento de auditoría "participant_added"
+
+  Escenario: Agregar un asistente desde la promoción en un modal
+    Dado el detalle de una Enrollment en estado draft
+    Cuando el administrador pulsa "Agregar asistente"
+    Entonces se abre un modal con el formulario de campos del tipo de certificado
+    Y al enviarlo se crea el PersonEnrollment sin salir del detalle
+    Y la lista de inscripciones se refresca
+  Escenario: Descargar la plantilla desde la promoción
+    Dado el detalle de una Enrollment
+    Cuando el administrador pulsa "Descargar plantilla"
+    Entonces descarga el XLSX de formato de carga (una columna por campo)
+  Escenario: Tipo de certificado sin campos definidos
+    Dado una Enrollment cuyo CertificateType no tiene FieldDefinition
+    Cuando el administrador abre el modal "Agregar asistente"
+    Entonces el modal muestra un aviso con enlace a "Tipos de certificado"
+    Y no ofrece el botón de guardar (no hay campos que completar)
+
+  Escenario: Rechazar un participante duplicado
+    Dado un participante ya inscrito en la promoción
+    Cuando el administrador intenta agregarlo de nuevo
+    Entonces la API responde 409 con código "duplicate_participant"
+
+  Escenario: Rechazar un participante con DNI inválido
+    Cuando el administrador envía un DNI con formato inválido
+    Entonces la API responde 400 con código "invalid_dni"
+
+  Escenario: Descargar el CSV de errores de una carga
+    Dado un EnrollmentBatch con filas en estado error o skipped
+    Cuando el administrador descarga el CSV de errores
+    Entonces recibe un text/csv con las filas fallidas y su motivo
 ```
 
 ### Trazabilidad
@@ -140,9 +189,9 @@ Característica: Carga de Excel de participantes
 | UC | UC-02 |
 | INV | INV-04, INV-05 |
 | Diagramas | Actividad ExcelIngestion, Secuencia Seq_ExcelIngestion |
-| Tests unitarios | `test_person_resolver_*`, `test_excel_row_validation_*` |
+| Tests unitarios | `test_person_resolver_*`, `test_excel_row_validation_*`, `ParticipantForm.test.tsx` |
 | Tests integración | `test_excel_ingestion_*` |
-| Tests API | `test_post_enrollment_upload_*` |
+| Tests API | `test_post_enrollment_upload_*`, `test_participants.py`, `test_ingestion_errors_csv.py` |
 
 ---
 
@@ -270,6 +319,32 @@ Característica: Diseño de plantilla
     Entonces se crea un nuevo placement con x_ratio=0.12, y_ratio=0.42
     Y ambos coexisten en el editor
 
+  Escenario: Agregar el QR al diseño
+    Dado el editor de una TemplateVersion
+    Cuando el administrador pulsa "Agregar QR"
+    Entonces el sistema crea (o reutiliza) el Asset QR singleton vía POST /assets/qr
+    Y agrega un ImagePlacement de ese asset al lienzo
+    Y el QR se visualiza en el lienzo
+    Y la emisión ya no falla por "no_qr_placement"
+
+  Escenario: Agregar QR dos veces no duplica
+    Dado el editor con un ImagePlacement del Asset QR singleton ya colocado
+    Cuando el administrador pulsa "Agregar QR" nuevamente
+    Entonces el sistema no agrega otro ImagePlacement
+    Y selecciona el placement QR existente
+
+  Escenario: Formato de párrafo previsualizado en vivo
+    Dado un FieldPlacement "nombre" seleccionado con ParagraphFormat por defecto
+    Cuando el administrador cambia color, tamaño de letra o alineación
+    Entonces el texto "nombre" del lienzo se redibuja de inmediato con esos valores
+    Y no requiere guardar para verse
+
+  Escenario: Re-alta de un campo eliminado
+    Dado un FieldPlacement "nombre" guardado en la versión
+    Cuando el administrador lo elimina y guarda
+    Entonces "nombre" vuelve a listarse como disponible en la paleta de campos
+    Y puede volver a colocarse (INV-09: a lo sumo un placement por campo)
+
   Escenario: Undo/Redo de una edición
     Dado un FieldPlacement movido por el administrador
     Cuando el administrador pulsa Ctrl+Z
@@ -309,7 +384,8 @@ Característica: Diseño de plantilla
 3. El sistema valida que `published_at IS NULL`.
 4. El sistema valida que haya al menos un `FieldPlacement`.
 5. El sistema re-valida todos los invariantes.
-6. El sistema actualiza `published_at = now()`.
+6. El sistema actualiza `published_at = now()` y marca esta versión como la
+   **vigente** del tipo de certificado (activa `CertificateType.active_version`).
 7. Un trigger PostgreSQL impide futuras modificaciones a placements (INV-01).
 8. El sistema registra un `AuditLog` con action `template_version_published`.
 9. El sistema devuelve la versión publicada.
@@ -370,6 +446,23 @@ Característica: Publicación de versión de plantilla
     Y un FieldPlacement suyo
     Cuando se intenta eliminar el FieldPlacement
     Entonces se lanza DomainError con código "immutable_after_publish"
+
+  Escenario: Publicar activa la versión vigente
+    Dado un Template "Diploma Python" del tipo "Curso Python"
+    Cuando el administrador publica v1
+    Entonces la versión vigente de "Curso Python" es v1
+
+  Escenario: Revertir a una versión anterior sin duplicar
+    Dado v1 y v2 publicadas del mismo tipo, con v2 vigente
+    Cuando el administrador marca v1 como vigente
+    Entonces la versión vigente es v1
+    Y no se crea ninguna TemplateVersion nueva
+    Y los certificados ya emitidos conservan su versión original
+
+  Escenario: No se puede activar una versión en borrador
+    Dado una TemplateVersion en draft
+    Cuando el administrador intenta activarla
+    Entonces se lanza DomainError con código "version_not_published"
 ```
 
 ### Trazabilidad
@@ -546,6 +639,7 @@ Característica: Emisión de certificados por lote
 6. Para cada uno, deriva `is_revoked` (EXISTS en `CertificateRevocation`).
 7. Devuelve una lista de `CertificateSummary`:
    - `certificate_type.name`
+   - `certificate_code` (no PII)
    - `issued_at`
    - `status` (issued | revoked)
    - `token` (para ver el detalle)
@@ -615,6 +709,51 @@ Característica: Verificación por DNI
     Entonces el payload NO contiene el campo "dni"
     Y el payload NO contiene el campo "full_name"
 
+  Escenario: La búsqueda muestra una tabla con la información del certificado
+    Dado una Person con un Certificate emitido
+    Cuando el verificador busca su DNI
+    Entonces ve una tabla con las columnas Certificado, Código, Emitido, Estado y Acciones
+    Y ve el código del certificado y su estado en lenguaje claro
+
+  Escenario: La búsqueda ofrece ver y descargar cada certificado
+    Dado un resultado de búsqueda
+    Cuando el verificador pulsa "Ver"
+    Entonces el certificado se abre en un modal
+    Y al pulsar "Descargar" se obtiene el PDF (application/pdf)
+
+  Escenario: La búsqueda es responsiva
+    Dado un resultado de búsqueda
+    En pantallas pequeñas los resultados se muestran como tarjetas apiladas
+    Y en pantallas grandes como tabla
+    Y los filtros, el botón de exportar y la paginación se reorganizan sin scroll horizontal
+
+  Escenario: La búsqueda pagina los resultados
+    Dado un resultado con más certificados que el tamaño de página
+    Cuando el verificador cambia el tamaño de página a 5, 10, 15, 20 o 100
+    Entonces la tabla muestra solo esa cantidad de filas por página
+    Y el pie indica "Página X de Y"
+
+  Escenario: La búsqueda es accesible
+    Cuando el verificador busca su DNI con resultados
+    Entonces el número de resultados se anuncia en una región aria-live
+
+  Escenario: La búsqueda permite filtrar por estado
+    Dado un resultado con certificados vigentes y revocados
+    Cuando el verificador filtra por estado "Revocado"
+    Entonces solo ve los certificados revocados
+    Y el contador refleja el total filtrado
+
+  Escenario: La búsqueda permite filtrar por tipo
+    Dado un resultado con certificados de dos tipos distintos
+    Cuando el verificador filtra por un tipo
+    Entonces solo ve los certificados de ese tipo
+
+  Escenario: La búsqueda permite exportar a CSV
+    Dado un resultado (posiblemente filtrado)
+    Cuando el verificador pulsa "Exportar CSV"
+    Entonces se descarga un CSV UTF-8 con las columnas del listado
+    Y los valores con comas o comillas se escapan correctamente
+
   Escenario: Rate limiting
     Dado que el verificador hizo 61 requests en 1 minuto
     Cuando hace el request 62
@@ -669,8 +808,8 @@ Característica: Verificación por DNI
      - `certificate_type.name`
      - `issued_at`
      - `status`
-     - Si revocado: `revoked_at`, `revocation.reason`.
-     - `download_url` (opcional).
+      - Si revocado: `revoked_at`, `revocation.reason`.
+      - Enlace de descarga pública `GET /public/certificates/{token}/download` (RF-15).
 7. Registra `AuditLog(action="verify_by_qr")`.
 
 ### Flujos alternos
@@ -727,6 +866,26 @@ Característica: Verificación por QR
     Entonces la respuesta es 200 OK
     Y status es "revoked"
     Y contiene revoked_at y revocation.reason
+
+  Escenario: El interesado ve su certificado en un modal
+    Dado un VerificationToken válido
+    Cuando el verificador pulsa "Ver certificado"
+    Entonces el sistema obtiene el PDF vía GET /public/certificates/{token}/download
+    Y lo muestra en un modal, sin requerir sesión de administrador
+
+  Escenario: El interesado descarga su certificado
+    Dado un VerificationToken válido (aunque el Certificate esté revocado)
+    Cuando el verificador pulsa "Descargar certificado"
+    Entonces el sistema entrega el PDF (application/pdf) como adjunto
+    Y no requiere autenticación
+
+  Escenario: Token inválido no permite descargar
+    Cuando el verificador pide GET /public/certificates/token-invalido/download
+    Entonces la respuesta es 404 con code="token_not_found"
+
+  Escenario: El QR apunta a la página de verificación del frontend
+    Dado un certificado emitido con PUBLIC_BASE_URL=http://localhost:3000
+    Entonces el QR codifica http://localhost:3000/verify/{token}
 
   Escenario: La respuesta no expone el DNI del titular
     Dado un Certificate emitido
@@ -897,6 +1056,13 @@ Característica: Gestión de tipos de certificado
     Dado un CertificateType con emisiones
     Cuando el administrador intenta eliminarlo
     Entonces se lanza DomainError con código "type_has_issuances"
+
+  Escenario: Gestionar campos del tipo desde la UI
+    Dado el detalle de edición de un CertificateType sin campos
+    Cuando el administrador pulsa "Agregar campos base"
+    Entonces se crean los FieldDefinition DNI, Nombre y Email (source=person)
+    Y se listan en el tipo
+    Y el formulario de alta de asistente y la plantilla XLSX ya muestran esos campos
 ```
 
 ### Trazabilidad
@@ -905,6 +1071,7 @@ Característica: Gestión de tipos de certificado
 |---|---|
 | UC | UC-01 |
 | Tests API | `test_certificate_type_*` |
+| Tests UI | `FieldsManager.test.tsx` |
 
 ---
 
@@ -928,7 +1095,7 @@ Característica: Gestión de tipos de certificado
    1. Resuelve el email del participante (`Person.email`).
    2. Si no hay email → `skipped` con motivo `missing_email`.
    3. Si ya fue enviado a ese email y no hay `force` → `skipped` con motivo `already_sent`.
-   4. Compone el correo con el **enlace de verificación** `{PUBLIC_BASE_URL}/verify/{token}`; **no** adjunta el PDF.
+   4. Compone el correo con el **enlace de verificación** `{PUBLIC_BASE_URL}/verify/{token}` y **adjunta** el PDF del certificado (T-120, RN-22.5).
    5. Envía vía SMTP y registra `EmailLog` (`sent` o `error`).
 5. El sistema acumula `{ sent, skipped, errors, error_details[] }`.
 6. El sistema registra `AuditLog(action="certificates_emailed")`.

@@ -40,6 +40,15 @@ def test_verify_by_dni_returns_list(client):
     assert {item["token"] for item in certificates} == {"tok-a", "tok-b"}
 
 
+def test_verify_by_dni_returns_certificate_code(client):
+    person = make_person(dni="12345678")
+    add_certificate(person, name="Curso Python", token="tok-a")
+
+    certificates = client.get(VERIFY_DNI_URL, {"dni": "12345678"}).json()["certificates"]
+
+    assert certificates[0]["certificate_code"] == "CERT-tok-a"
+
+
 def test_verify_by_dni_returns_empty_if_unknown(client):
     response = client.get(VERIFY_DNI_URL, {"dni": "00000000"})
     assert response.status_code == 200

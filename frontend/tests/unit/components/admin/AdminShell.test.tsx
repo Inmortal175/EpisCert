@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({
@@ -27,5 +27,20 @@ describe("AdminShell", () => {
     );
 
     expect(screen.getByTestId("brand-logo")).toBeInTheDocument();
+  });
+
+  it("muestra un icono en cada elemento de la barra de menú", () => {
+    renderWithIntl(
+      <AdminShell>
+        <p>Contenido</p>
+      </AdminShell>,
+    );
+
+    const links = within(screen.getByRole("navigation")).getAllByRole("link");
+
+    expect(links).toHaveLength(7);
+    for (const link of links) {
+      expect(link.querySelector("svg")).not.toBeNull();
+    }
   });
 });

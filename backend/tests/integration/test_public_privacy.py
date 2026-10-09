@@ -9,7 +9,13 @@ pytestmark = pytest.mark.django_db
 VERIFY_DNI_URL = "/api/v1/public/verify"
 VERIFY_TOKEN_URL = "/api/v1/public/verify/{token}"
 
-SUMMARY_FIELDS = {"certificate_type_name", "issued_at", "status", "token"}
+SUMMARY_FIELDS = {
+    "certificate_type_name",
+    "certificate_code",
+    "issued_at",
+    "status",
+    "token",
+}
 VIEW_FIELDS = {
     "certificate_type_name",
     "issued_at",

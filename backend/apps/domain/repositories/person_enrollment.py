@@ -40,3 +40,15 @@ class PersonEnrollmentRepository(Protocol):
     def list_pending(self, enrollment_id: Any) -> list[Any]:
         """Return the pending PersonEnrollments of an Enrollment."""
         ...
+
+    def get(self, enrollment_id: Any, person_enrollment_id: Any) -> Any | None:
+        """Return a PersonEnrollment scoped to an Enrollment, or None."""
+        ...
+
+    def mark_pending(self, person_enrollment: Any) -> None:
+        """Revert a PersonEnrollment to pending and clear its error (RF-16)."""
+        ...
+
+    def set_row_data(self, person_enrollment: Any, row_data: dict) -> None:
+        """Replace the PersonEnrollment row_data (enrollment-specific values)."""
+        ...

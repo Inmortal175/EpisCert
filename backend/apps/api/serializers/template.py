@@ -29,7 +29,15 @@ class TemplateReadSerializer(serializers.ModelSerializer):
         fields = ["id", "certificate_type_id", "name", "active"]
 
 
+class TemplateUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Template
+        fields = ["name", "active"]
+
+
 class TemplateVersionReadSerializer(serializers.ModelSerializer):
+    is_active = serializers.SerializerMethodField()
+
     class Meta:
         model = TemplateVersion
         fields = [
@@ -43,7 +51,11 @@ class TemplateVersionReadSerializer(serializers.ModelSerializer):
             "height_pt",
             "pdf_presigned",
             "published_at",
+            "is_active",
         ]
+
+    def get_is_active(self, obj) -> bool:
+        return obj.template.certificate_type.active_version_id == obj.id
 
 
 class ParagraphFormatSerializer(serializers.ModelSerializer):
@@ -58,6 +70,9 @@ class ParagraphFormatSerializer(serializers.ModelSerializer):
             "line_height",
             "overflow",
             "uppercase",
+            "bold",
+            "italic",
+            "underline",
             "prefix",
             "suffix",
             "date_format",
@@ -74,6 +89,9 @@ class FieldPlacementWriteSerializer(serializers.Serializer):
     w_ratio = serializers.DecimalField(max_digits=6, decimal_places=5)
     h_ratio = serializers.DecimalField(max_digits=6, decimal_places=5)
     z_index = serializers.IntegerField(default=0)
+    rotation = serializers.DecimalField(
+        max_digits=6, decimal_places=2, required=False, default=0
+    )
     paragraph_format = ParagraphFormatSerializer(required=False)
 
     def create(self, validated_data):
@@ -108,6 +126,7 @@ class FieldPlacementReadSerializer(serializers.ModelSerializer):
             "w_ratio",
             "h_ratio",
             "z_index",
+            "rotation",
             "paragraph_format",
         ]
 
@@ -122,6 +141,9 @@ class ImagePlacementWriteSerializer(serializers.Serializer):
     w_ratio = serializers.DecimalField(max_digits=6, decimal_places=5)
     h_ratio = serializers.DecimalField(max_digits=6, decimal_places=5)
     z_index = serializers.IntegerField(default=0)
+    rotation = serializers.DecimalField(
+        max_digits=6, decimal_places=2, required=False, default=0
+    )
     only_if_presigned_false = serializers.BooleanField(default=False)
 
     def create(self, validated_data):
@@ -150,5 +172,6 @@ class ImagePlacementReadSerializer(serializers.ModelSerializer):
             "w_ratio",
             "h_ratio",
             "z_index",
+            "rotation",
             "only_if_presigned_false",
         ]

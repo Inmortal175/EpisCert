@@ -39,3 +39,14 @@ export async function getTemplate(id: string): Promise<Template> {
   });
   return data as Template;
 }
+
+export async function updateTemplate(
+  id: string,
+  body: { name?: string; active?: boolean },
+): Promise<Template> {
+  const { data } = await apiClient.PATCH("/templates/{id}", {
+    params: { path: { id } },
+    body,
+  });
+  return data as Template;
+}

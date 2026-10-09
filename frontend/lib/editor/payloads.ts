@@ -41,6 +41,7 @@ export function fromFieldPlacementRead(
     w_ratio: Number(placement.w_ratio),
     h_ratio: Number(placement.h_ratio),
     z_index: placement.z_index,
+    rotation: Number(placement.rotation ?? 0),
     field_definition_id: placement.field_definition_id,
     paragraph_format: normalizeParagraphFormat(placement.paragraph_format),
   };
@@ -59,6 +60,7 @@ export function fromImagePlacementRead(
     w_ratio: Number(placement.w_ratio),
     h_ratio: Number(placement.h_ratio),
     z_index: placement.z_index,
+    rotation: Number(placement.rotation ?? 0),
     asset_id: placement.asset_id,
     only_if_presigned_false: placement.only_if_presigned_false,
   };
@@ -76,6 +78,7 @@ export function toFieldPlacementWrite(
     w_ratio: placement.w_ratio,
     h_ratio: placement.h_ratio,
     z_index: placement.z_index,
+    rotation: Number(placement.rotation ?? 0),
     paragraph_format: placement.paragraph_format as ParagraphFormat,
   };
 }
@@ -92,6 +95,7 @@ export function toImagePlacementWrite(
     w_ratio: placement.w_ratio,
     h_ratio: placement.h_ratio,
     z_index: placement.z_index,
+    rotation: Number(placement.rotation ?? 0),
     only_if_presigned_false: placement.only_if_presigned_false ?? false,
   };
 }

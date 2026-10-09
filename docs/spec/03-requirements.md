@@ -53,9 +53,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe permitir declarar `FieldDefinition` sobre un `CertificateType`, indicando `key`, `label`, `source`, `source_path`, `data_type` y `required`. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-02.1: `(certificate_type_id, key)` único.<br>RN-02.2: `source` ∈ {person, enrollment, system, literal}.<br>RN-02.3: `data_type` ∈ {text, number, date, bool}. |
+| **Reglas de negocio** | RN-02.1: `(certificate_type_id, key)` único.<br>RN-02.2: `source` ∈ {person, enrollment, system, literal}.<br>RN-02.3: `data_type` ∈ {text, number, date, bool}.<br>RN-02.4: la UI del tipo permite listar y crear `FieldDefinition` (incluido un atajo "campos base": DNI, Nombre, Email).<br>RN-02.5: el Administrador puede **editar** (`PATCH /certificate-types/{id}/fields/{field_id}`) y **eliminar** un `FieldDefinition`; la eliminación se bloquea si el campo está usado en algún `FieldPlacement` (`field_has_placements` → 409). |
 | **Trazabilidad** | UC-01, US-09 |
-| **Tests** | `test_field_definition_create`, `test_field_definition_unique_key`, `test_field_definition_source_enum` |
+| **Tests** | `test_field_definition_create`, `test_field_definition_unique_key`, `test_field_definition_source_enum`, `FieldsManager.test.tsx` |
 
 ---
 
@@ -66,9 +66,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe permitir crear una `Enrollment` (promoción) asociada a un `CertificateType`, con nombre y fecha de emisión. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-03.1: una `Enrollment` nace en estado `draft`.<br>RN-03.2: `issue_date` puede ser nula (se fija al emitir). |
+| **Reglas de negocio** | RN-03.1: una `Enrollment` nace en estado `draft`.<br>RN-03.2: `issue_date` puede ser nula (se fija al emitir).<br>RN-03.3: la UI de alta (`/admin/enrollments/new`) exige `name` y `certificate_type_id` válidos (zod) y redirige al detalle.<br>RN-03.4: el detalle permite "Agregar asistente" en un modal y "Descargar plantilla" (formato de carga XLSX).<br>RN-03.5: el detalle de la promoción lista los participantes con **nombre y DNI** (no identificadores técnicos); si la persona no está resuelta, muestra "Sin identificar". `row_data` no se expone.<br>RN-03.6: los datos del titular (nombre/DNI/email) son corregibles desde el detalle de la promoción (`PATCH /persons/{id}`); afecta a emisiones futuras, no a los certificados ya emitidos (snapshot congelado).<br>RN-03.7: la promoción es editable (`PATCH /enrollments/{id}`): el **nombre** siempre; la **fecha de emisión** solo antes de emitir (`draft`/`ready`); si ya se emitió → `enrollment_locked` (409). |
 | **Trazabilidad** | UC-02, US-01 |
-| **Tests** | `test_enrollment_create`, `test_enrollment_initial_status_draft` |
+| **Tests** | `test_enrollment_create`, `test_enrollment_initial_status_draft`, `NewEnrollmentPage`, `AddParticipantDialog` |
 
 ---
 
@@ -81,9 +81,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Prioridad** | MUST |
 | **Entradas** | Archivo `.xlsx`, mapeo columna→key |
 | **Salidas** | `EnrollmentBatch` + `PersonEnrollment` |
-| **Reglas de negocio** | RN-04.1: idempotente por SHA-256 del archivo.<br>RN-04.2: `Person` única por DNI (INV-05).<br>RN-04.3: `PersonEnrollment` único por `(enrollment, person)` (INV-04).<br>RN-04.4: una fila con error no aborta el lote.<br>RN-04.5: el archivo subido nunca se ejecuta; solo se parsea con openpyxl (previene macros).<br>RN-04.6: el archivo se almacena con nombre aleatorio (no el original) y se elimina tras N días. |
+| **Reglas de negocio** | RN-04.1: idempotente por SHA-256 del archivo.<br>RN-04.2: `Person` única por DNI (INV-05).<br>RN-04.3: `PersonEnrollment` único por `(enrollment, person)` (INV-04).<br>RN-04.4: una fila con error no aborta el lote.<br>RN-04.5: el archivo subido nunca se ejecuta; solo se parsea con openpyxl (previene macros).<br>RN-04.6: el archivo se almacena con nombre aleatorio (no el original) y se elimina tras N días.<br>RN-04.7: el sistema ofrece una plantilla `.xlsx` descargable con una columna por `FieldDefinition` (encabezados = `label`); si el tipo **no tiene campos**, la descarga responde 409 `certificate_type_has_no_fields` y la UI guía a definirlos.<br>RN-04.8: alta unitaria de participante (`POST /enrollments/{id}/participants`): valida DNI (formato), campos obligatorios, no duplicado y `Enrollment` no en `issuing`/`archived` (draft, ready o issued); crea `PersonEnrollment` en `pending`.<br>RN-04.9: los errores de ingesta se pueden descargar como CSV (`errors_csv_url`).<br>RN-04.10: si el tipo de certificado no tiene `FieldDefinition`, el formulario de alta unitaria muestra un aviso con enlace para definirlos y no permite guardar.<br>RN-04.11: tanto el alta unitaria como la carga Excel permiten agregar participantes mientras el `Enrollment` no esté en `issuing` ni `archived` (draft, ready o issued). Los nuevos quedan `pending`; para emitirlos se vuelve a marcar la promoción como `ready` y se emite (se usa la versión **vigente** y **no** se alteran los certificados previos).<br>RN-04.12: los valores propios de la promoción de un participante (`row_data`) son corregibles (`PATCH /enrollments/{id}/person-enrollments/{pe_id}`) mientras no esté `issued`/`skipped`; si lo está → `participant_locked` (409). |
 | **Trazabilidad** | UC-02, US-01, INV-04, INV-05 |
-| **Tests** | `test_excel_ingestion_*`, `test_person_resolver_*` |
+| **Tests** | `test_excel_ingestion_*`, `test_person_resolver_*`, `test_participants.py`, `test_ingestion_errors_csv.py` |
 
 ---
 
@@ -94,7 +94,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe permitir al Administrador marcar una `Enrollment` como `ready`, validando que exista al menos una `TemplateVersion` publicada y al menos un `PersonEnrollment` en `pending`. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-05.1: guards obligatorios (template publicada + personas pendientes).<br>RN-05.2: si guards fallan → `DomainError`. |
+| **Reglas de negocio** | RN-05.1: guards obligatorios (template publicada + personas pendientes).<br>RN-05.2: si guards fallan → `DomainError`.<br>RN-05.3: la UI pide **confirmación** antes de marcar la promoción como lista. |
 | **Trazabilidad** | UC-02, US-01 |
 | **Tests** | `test_enrollment_mark_ready_*` |
 
@@ -107,9 +107,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe permitir crear `Template` y `TemplateVersion` en estado `draft`, asociando un PDF y posicionando `FieldPlacement` e `ImagePlacement` con coordenadas relativas. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-06.1: ratios en [0,1] y no exceden canvas (INV-03).<br>RN-06.2: coherencia de `certificate_type_id` (INV-09).<br>RN-06.3: una `TemplateVersion` nueva se clona desde la última publicada si existe.<br>RN-06.4: solo se aceptan PDFs con magic bytes `%PDF-`; nunca otros formatos renombrados.<br>RN-06.5: PDFs subidos se validan para no contener JavaScript embebido ni acciones automáticas. |
+| **Reglas de negocio** | RN-06.1: ratios en [0,1] y no exceden canvas (INV-03).<br>RN-06.2: coherencia de `certificate_type_id` (INV-09).<br>RN-06.3: una `TemplateVersion` nueva se clona desde la última publicada si existe.<br>RN-06.4: solo se aceptan PDFs con magic bytes `%PDF-`; nunca otros formatos renombrados.<br>RN-06.5: PDFs subidos se validan para no contener JavaScript embebido ni acciones automáticas.<br>RN-06.6: los placements aceptan `rotation` (grados) con pivote en el vértice superior-izquierdo, idéntico en editor y render.<br>RN-06.7: los assets de imagen (firma/sello/logo) se validan por magic bytes (PNG/JPEG/GIF/WEBP) y se sirven por `GET /assets/{id}/content`.<br>RN-06.8: la paleta de campos lista todo `FieldDefinition` sin `FieldPlacement` en la versión; al eliminar un placement y guardar, el campo vuelve a estar disponible para colocarlo (INV-09).<br>RN-06.9: el editor presenta la hoja (PDF) sobre un área de trabajo de fondo contrastado, con sombra alrededor de la hoja (efecto de "papel flotante", estilo Canva) y centrada, para separarla visualmente del fondo.<br>RN-06.10: la plantilla es editable (`PATCH /templates/{id}`): nombre y estado activo. |
 | **Trazabilidad** | UC-03, US-02, INV-03, INV-09 |
-| **Tests** | `test_template_version_*`, `test_field_placement_*`, `test_image_placement_*`, `test_pdf_magic_bytes`, `test_pdf_no_embedded_js` |
+| **Tests** | `test_template_version_*`, `test_field_placement_*`, `test_image_placement_*`, `test_pdf_magic_bytes`, `test_pdf_no_embedded_js`, `test_assets.py`, `tests/unit/components/admin/templates/editor/field-palette.test.tsx`, `tests/unit/components/admin/templates/editor/pdf-canvas.test.tsx` |
 
 ---
 
@@ -120,9 +120,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | Cada `FieldPlacement` debe tener un `ParagraphFormat` con alineación, valign, fuente, tamaño, color, line-height, overflow, uppercase, prefix, suffix y date_format. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-07.1: `overflow` ∈ {clip, shrink, wrap}.<br>RN-07.2: si `overflow=shrink`, el render reduce el font antes de desbordar.<br>RN-07.3: `font_family` solo de una lista blanca de fuentes empaquetadas (determinismo). |
+| **Reglas de negocio** | RN-07.1: `overflow` ∈ {clip, shrink, wrap}.<br>RN-07.2: si `overflow=shrink`, el render reduce el font antes de desbordar.<br>RN-07.3: `font_family` solo de una lista blanca de fuentes empaquetadas (determinismo).<br>RN-07.4: soporte de texto enriquecido `bold`/`italic`/`underline` (variantes de fuente + subrayado).<br>RN-07.5: el editor previsualiza el `ParagraphFormat` **en tiempo real** sobre el texto del campo en el lienzo (tamaño, color, fuente, alineación, valign, negrita/cursiva/subrayado, mayúsculas, prefijo/sufijo), sin necesidad de guardar. |
 | **Trazabilidad** | UC-03, US-02 |
-| **Tests** | `test_paragraph_format_*`, `test_renderer_overflow_shrink`, `test_font_family_whitelist` |
+| **Tests** | `test_paragraph_format_*`, `test_renderer_overflow_shrink`, `test_font_family_whitelist`, `test_font_whitelist.py`, `tests/unit/components/admin/templates/editor/placements-layer.test.tsx` |
 
 ---
 
@@ -133,9 +133,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe permitir publicar una `TemplateVersion`, marcando `published_at` e impidiendo modificaciones posteriores a sus placements. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-08.1: publicar exige ≥1 `FieldPlacement`.<br>RN-08.2: publicar dos veces → error (INV-01).<br>RN-08.3: post-publicación, INSERT/UPDATE/DELETE sobre placements → error. |
+| **Reglas de negocio** | RN-08.1: publicar exige ≥1 `FieldPlacement`.<br>RN-08.2: publicar dos veces → error (INV-01).<br>RN-08.3: post-publicación, INSERT/UPDATE/DELETE sobre placements → error.<br>RN-08.4: la versión **vigente** de un tipo de certificado es explícita (`CertificateType.active_version`); al publicar una versión queda como la vigente (activación automática).<br>RN-08.5: se puede **revertir** activando una versión publicada anterior (`POST /template-versions/{id}/activate`), **sin crear ni duplicar versiones**; los certificados ya emitidos no cambian y las emisiones nuevas usan la vigente. Activar una versión no publicada → error; si no hay vigente, la emisión usa la publicada de mayor número (compatibilidad). |
 | **Trazabilidad** | UC-04, US-03, INV-01 |
-| **Tests** | `test_publish_*`, `test_immutability_after_publish_*` |
+| **Tests** | `test_publish_*`, `test_immutability_after_publish_*`, `test_activate_*`, `test_issue_uses_active_version` |
 
 ---
 
@@ -146,9 +146,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe emitir certificados para todos los `PersonEnrollment` en `pending` de una `Enrollment` en estado `ready`, generando `Certificate` + `VerificationToken` por cada uno. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-09.1: idempotente por `PersonEnrollment` (INV-06).<br>RN-09.2: errores por fila se aíslan.<br>RN-09.3: `data_snapshot` autodescriptivo (INV-08).<br>RN-09.4: render determinista.<br>RN-09.5: el PDF final incluye el QR inyectado antes de calcular el `pdf_sha256` final.<br>RN-09.6: si la inyección del QR falla, el `PersonEnrollment` pasa a `error`; no se emite un certificado sin QR. |
+| **Reglas de negocio** | RN-09.1: idempotente por `PersonEnrollment` (INV-06).<br>RN-09.2: errores por fila se aíslan.<br>RN-09.3: `data_snapshot` autodescriptivo (INV-08).<br>RN-09.4: render determinista.<br>RN-09.5: el PDF final incluye el QR inyectado antes de calcular el `pdf_sha256` final.<br>RN-09.6: si la inyección del QR falla, el `PersonEnrollment` pasa a `error`; no se emite un certificado sin QR.<br>RN-09.7: `issue_batch` corre dentro de una única transacción atómica (incluido el `SELECT ... FOR UPDATE`); sin ella el lock falla en autocommit y las transiciones de estado no son atómicas.<br>RN-09.8: el schema `data_snapshot.schema.json` viaja empaquetado con la aplicación (`apps/application/issuance/schemas/`), de modo que la emisión no falla con `snapshot_schema_missing` en la imagen de producción.<br>RN-09.9: el PDF del certificado emitido **conserva el PDF de la plantilla como fondo** (superponiendo campos e imágenes) cuando está disponible; si el fondo no es recuperable, se compone sin fondo.<br>RN-09.10: existe un comando de mantenimiento (`manage.py rerender_certificates`) que reconstruye los PDFs de los certificados existentes desde su `data_snapshot` + versión de plantilla (aplica RN-09.9 de forma consistente), **reusando su mismo `VerificationToken`**, actualiza `pdf_sha256` y audita `certificate_rerendered`.<br>RN-09.11: la UI pide **confirmación** antes de emitir un lote (acción irreversible: genera certificados/PDFs). |
 | **Trazabilidad** | UC-05, US-04, INV-06, INV-08 |
-| **Tests** | `test_issuance_*`, `test_snapshot_*`, `test_render_determinism`, `test_qr_injection_required` |
+| **Tests** | `test_issuance_*`, `test_issuance_batch_transaction.py`, `test_snapshot_*`, `test_render_determinism`, `test_qr_injection_required`, `test_issue_keeps_template_background`, `test_rerender_rebuilds_pdf_with_background` |
 
 ---
 
@@ -159,9 +159,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El sistema debe generar un `VerificationToken` opaco por `Certificate` y una imagen QR que codifique la URL pública `/verify/{token}`, e inyectarla en el PDF final. |
 | **Actor** | Sistema |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-10.1: token ≥32 bytes de entropía, único (INV-07).<br>RN-10.2: el token no contiene DNI ni datos identificables.<br>RN-10.3: el QR se inyecta según un `ImagePlacement`.<br>RN-10.4: el QR nunca contiene el DNI ni datos personales en la URL. |
+| **Reglas de negocio** | RN-10.1: token ≥32 bytes de entropía, único (INV-07).<br>RN-10.2: el token no contiene DNI ni datos identificables.<br>RN-10.3: el QR se inyecta según un `ImagePlacement` cuyo `Asset.kind=qr`.<br>RN-10.4: el QR nunca contiene el DNI ni datos personales en la URL.<br>RN-10.5: el sistema provee un `Asset` QR singleton (`POST /assets/qr`, idempotente) y el editor permite colocar ese placement, para que la emisión no falle por `no_qr_placement`.<br>RN-10.6: en el editor, "Agregar QR" crea a lo sumo un `ImagePlacement` con el asset singleton; si ya está colocado, lo selecciona en vez de duplicarlo, y el `Asset` se renderiza en el lienzo.<br>RN-10.7: el panel de **Recursos** del editor lista solo firma/sello/logo; el QR se agrega con su botón dedicado (asset singleton), para no duplicarlo ni listar assets sin archivo. |
 | **Trazabilidad** | UC-05, US-04, INV-07 |
-| **Tests** | `test_token_*`, `test_qr_generation_*`, `test_qr_injection_*`, `test_qr_url_has_no_pii` |
+| **Tests** | `test_token_*`, `test_qr_generation_*`, `test_qr_injection_*`, `test_qr_url_has_no_pii`, `test_assets.py::test_ensure_qr_asset_*`, `tests/unit/components/admin/templates/editor/AssetPalette.test.tsx`, `tests/unit/components/admin/templates/editor/placements-layer.test.tsx` |
 
 ---
 
@@ -169,12 +169,12 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 | Campo | Valor |
 |---|---|
-| **Descripción** | Cualquier persona puede consultar los certificados de un titular ingresando su DNI. La respuesta lista los certificados con tipo, fecha y estado, **sin exponer datos personales**. |
+| **Descripción** | Cualquier persona puede consultar los certificados de un titular ingresando su DNI. La respuesta lista los certificados con tipo, código, fecha y estado, **sin exponer datos personales**. |
 | **Actor** | Verificador anónimo |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-11.1: respuesta uniforme aunque el DNI no exista.<br>RN-11.2: no se expone `dni` ni `full_name` en la respuesta.<br>RN-11.3: rate limiting por IP y por DNI.<br>RN-11.4: validación estricta de formato de DNI antes de consultar la base.<br>RN-11.5: tiempo de respuesta constante entre DNI existente y no existente (anti-timing). |
+| **Reglas de negocio** | RN-11.1: respuesta uniforme aunque el DNI no exista.<br>RN-11.2: no se expone `dni` ni `full_name` en la respuesta.<br>RN-11.3: rate limiting por IP y por DNI.<br>RN-11.4: validación estricta de formato de DNI antes de consultar la base.<br>RN-11.5: tiempo de respuesta constante entre DNI existente y no existente (anti-timing).<br>RN-11.6: el resumen público incluye `certificate_code` (no PII, impreso en el certificado) junto a tipo, fecha y estado.<br>RN-11.7: la página de búsqueda presenta los resultados en una **tabla accesible** (desktop) y tarjetas (móvil) con estado en lenguaje claro, e incluye las acciones "Ver" (modal) y "Descargar" (RF-15); anuncia el resultado con una región `aria-live` y no depende de la apariencia visual para verificar.<br>RN-11.8: la búsqueda permite **filtrar** los resultados por estado (todos | vigente | revocado) y por tipo de certificado, en el cliente, sin nuevas llamadas al API.<br>RN-11.9: la búsqueda permite **exportar a CSV** los resultados (filtrados), con codificación UTF-8 y escape correcto de comas/comillas; el archivo se nombra con el DNI consultado.<br>RN-11.10: la tabla pagina los resultados en el cliente con tamaños seleccionables 5/10/15/20/100 (default **5** para la búsqueda pública) y navegación anterior/siguiente, reiniciando a la página 1 al cambiar filtros o tamaño. |
 | **Trazabilidad** | UC-08, US-05 |
-| **Tests** | `test_verify_by_dni_*`, `test_verify_privacy_*`, `test_rate_limit_dni`, `test_verify_uniform_response`, `test_verify_constant_time` |
+| **Tests** | `test_verify_by_dni_*`, `test_verify_privacy_*`, `test_rate_limit_dni`, `test_verify_uniform_response`, `test_verify_constant_time`, `tests/unit/components/public/HomeSearch.test.tsx`, `tests/unit/lib/csv.test.ts`, `tests/unit/lib/public/certificates.test.ts` |
 
 ---
 
@@ -185,9 +185,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | Cualquier persona puede escanear el QR de un certificado y ver su estado (válido o revocado) sin exponer datos personales. |
 | **Actor** | Verificador anónimo |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-12.1: token expirado → 410.<br>RN-12.2: token inválido → 404 con mensaje uniforme.<br>RN-12.3: incrementa `scan_count`.<br>RN-12.4: si el certificado está revocado, se muestra el motivo.<br>RN-12.5: 404 y 410 son indistinguibles en tiempo de respuesta. |
+| **Reglas de negocio** | RN-12.1: token expirado → 410.<br>RN-12.2: token inválido → 404 con mensaje uniforme.<br>RN-12.3: incrementa `scan_count`.<br>RN-12.4: si el certificado está revocado, se muestra el motivo.<br>RN-12.5: 404 y 410 son indistinguibles en tiempo de respuesta.<br>RN-12.6: el QR codifica la URL pública **del frontend** `{PUBLIC_BASE_URL}/verify/{token}`, donde `PUBLIC_BASE_URL` es el origen público del frontend (no el del API); la página de verificación ofrece ver el certificado en un modal y descargarlo. |
 | **Trazabilidad** | UC-09, US-06, INV-07 |
-| **Tests** | `test_verify_by_token_*`, `test_scan_count_*`, `test_token_error_constant_time` |
+| **Tests** | `test_verify_by_token_*`, `test_scan_count_*`, `test_token_error_constant_time`, `tests/unit/components/public/TokenVerification.test.tsx` |
 
 ---
 
@@ -198,9 +198,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El Administrador puede revocar un certificado indicando un motivo. La revocación se refleja inmediatamente en la verificación pública. |
 | **Actor** | Administrador |
 | **Prioridad** | MUST |
-| **Reglas de negocio** | RN-13.1: no se puede revocar dos veces.<br>RN-13.2: el QR sigue resolviendo, pero indica revocación.<br>RN-13.3: la revocación queda auditada con actor, motivo y timestamp. |
+| **Reglas de negocio** | RN-13.1: no se puede revocar dos veces.<br>RN-13.2: el QR sigue resolviendo, pero indica revocación.<br>RN-13.3: la revocación queda auditada con actor, motivo y timestamp.<br>RN-13.4: la idempotencia resiste la concurrencia: si dos revocaciones pasan el chequeo previo, la restricción `OneToOne` se traduce en `already_revoked` (409), nunca en un 500.<br>RN-13.5: el listado de certificados del admin muestra información relevante (titular, tipo y código) en lugar de UUIDs. |
 | **Trazabilidad** | UC-06, US-07 |
-| **Tests** | `test_revocation_*` |
+| **Tests** | `test_revocation_*`, `test_revocation_repository.py` |
 
 ---
 
@@ -221,12 +221,12 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 | Campo | Valor |
 |---|---|
-| **Descripción** | El Administrador y el Verificador (si el certificado lo permite) pueden descargar el PDF del certificado. |
+| **Descripción** | El Administrador y el Verificador (interesado, con token válido) pueden ver y descargar el PDF del certificado. |
 | **Actor** | Administrador, Verificador anónimo |
 | **Prioridad** | SHOULD |
-| **Reglas de negocio** | RN-15.1: el PDF descargado tiene el mismo `pdf_sha256` que el emitido.<br>RN-15.2: certificados revocados pueden descargarse con marca de "revocado".<br>RN-15.3: la descarga pública solo es posible con token válido. |
+| **Reglas de negocio** | RN-15.1: el PDF descargado tiene el mismo `pdf_sha256` que el emitido.<br>RN-15.2: los certificados revocados también se pueden descargar; en v1 sin marca de agua (el estado se indica en la verificación, RN-15.5).<br>RN-15.3: la descarga pública solo es posible con token válido (404/410 igual que la verificación).<br>RN-15.4: la descarga pública es `GET /api/v1/public/certificates/{token}/download` (sin sesión de administrador, con rate limiting por IP).<br>RN-15.5: la página de verificación por token muestra botones "Ver certificado" (modal) y "Descargar certificado" para el interesado. |
 | **Trazabilidad** | UC-05, UC-09, US-04, US-06 |
-| **Tests** | `test_download_certificate_*` |
+| **Tests** | `test_download_certificate_*`, `tests/integration/test_public_download.py`, `tests/unit/components/public/TokenVerification.test.tsx` |
 
 ---
 
@@ -237,9 +237,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | El Administrador puede reintentar la emisión de `PersonEnrollment` en estado `error`, después de corregir los datos. |
 | **Actor** | Administrador |
 | **Prioridad** | SHOULD |
-| **Reglas de negocio** | RN-16.1: el reintento solo aplica a `PersonEnrollment` en `error`.<br>RN-16.2: al reintentar, vuelve a `pending` y se procesa de nuevo. |
+| **Reglas de negocio** | RN-16.1: el reintento solo aplica a `PersonEnrollment` en `error`.<br>RN-16.2: al reintentar, vuelve a `pending` y se procesa de nuevo.<br>RN-16.3: antes de reintentar se pueden corregir los datos del titular con `PATCH /persons/{id}` (nombre/DNI/email); el DNI no puede duplicarse (INV-05, → 409 `dni_already_exists`). |
 | **Trazabilidad** | UC-05, US-04 |
-| **Tests** | `test_retry_failed_issuance_*` |
+| **Tests** | `test_retry_failed_person_enrollment`, `test_retry_non_error_returns_409`, `test_update_person_data`, `test_update_person_duplicate_dni_returns_409` |
 
 ---
 
@@ -262,8 +262,9 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | Antes de publicar, el Administrador puede generar un PDF de preview con datos ficticios para validar el diseño. |
 | **Actor** | Administrador |
 | **Prioridad** | COULD |
+| **Reglas de negocio** | RN-18.1: la vista previa conserva el PDF subido como **fondo** de la plantilla (incluso si `pdf_presigned=false`), superponiendo los campos e imágenes; si el fondo no está disponible, degrada a la composición sin fondo. |
 | **Trazabilidad** | UC-03, US-02 |
-| **Tests** | `test_template_preview_*` |
+| **Tests** | `test_preview_returns_pdf`, `test_preview_includes_uploaded_background`, `test_render_with_background_overlays_base_pdf` |
 
 ---
 
@@ -318,7 +319,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Prioridad** | SHOULD |
 | **Entradas** | `enrollment_id`, filtro opcional (`only_pending`, `certificate_ids`, `force`), configuración SMTP activa |
 | **Salidas** | `BatchResult` (`sent`, `skipped`, `errors`, `error_details[]`) + registros `EmailLog` |
-| **Reglas de negocio** | RN-22.1: solo certificados `issued` (nunca `revoked`).<br>RN-22.2: destinatario = email del participante; sin email → `skipped: missing_email`.<br>RN-22.3: idempotente por `(certificate_id, email)`; no reenvía salvo `force=true`.<br>RN-22.4: errores por destinatario aislados; no abortan el lote.<br>RN-22.5: el email incluye enlace de verificación/descarga con token; **no** adjunta PDF (ISO A.5.34).<br>RN-22.6: requiere configuración SMTP válida; si no → 409 `email_not_configured`.<br>RN-22.7: respeta el rate limit de envío (RNF-39).<br>RN-22.8: la credencial SMTP nunca se expone al cliente (RNF-40).<br>RN-22.9: cada intento → `EmailLog` + `AuditLog` (RNF-41, INV-10).<br>RN-22.10: lotes grandes → Celery (fase 2); pequeños → síncrono con timeout. |
+| **Reglas de negocio** | RN-22.1: solo certificados `issued` (nunca `revoked`).<br>RN-22.2: destinatario = email del participante; sin email → `skipped: missing_email`.<br>RN-22.3: idempotente por `(certificate_id, email)`; no reenvía salvo `force=true`.<br>RN-22.4: errores por destinatario aislados; no abortan el lote.<br>RN-22.5: el email incluye el enlace de verificación y **adjunta** el PDF del certificado (T-120).<br>RN-22.6: requiere configuración SMTP válida; si no → 409 `email_not_configured`.<br>RN-22.7: respeta el rate limit de envío (RNF-39).<br>RN-22.8: la credencial SMTP nunca se expone al cliente (RNF-40).<br>RN-22.9: cada intento → `EmailLog` + `AuditLog` (RNF-41, INV-10).<br>RN-22.10: lotes grandes → Celery (fase 2); pequeños → síncrono con timeout. |
 | **Controles ISO 27001** | A.5.14, A.5.34, A.8.24 |
 | **Trazabilidad** | UC-02, US-10, INV-10, ADR-020, ADR-021, RNF-39, RNF-40, RNF-41 |
 | **Tests** | `test_send_emails_to_enrollment_participants`, `test_send_emails_skips_missing_email`, `test_send_emails_idempotent`, `test_send_emails_not_configured`, `test_email_log_recorded`, `test_email_rate_limit` |
@@ -804,6 +805,16 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Trazabilidad** | RNF-13 |
 | **Prioridad** | SHOULD |
 
+### RNF-44 — Interfaz adaptable a cualquier dispositivo
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Usability — Adaptability |
+| **Métrica** | Todas las vistas (admin y públicas) se adaptan a anchos de 320px–1920px sin scroll horizontal: el contenido reflowa (tablas → tarjetas o scroll contenido), y filtros, paginación y acciones se reorganizan en pantallas pequeñas; objetivos táctiles ≥ 44px. Las tablas de administración y la API inician en **10 filas por página**; la búsqueda pública de certificados inicia en **5**. |
+| **Verificación** | Tests de componente (estructura desktop/móvil) y revisión E2E en viewports móvil y escritorio. |
+| **Trazabilidad** | RF-11, RNF-16, US-05 |
+| **Prioridad** | SHOULD |
+
 ---
 
 ### Resumen de RNF
@@ -813,7 +824,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Performance Efficiency | RNF-01, RNF-02, RNF-18, RNF-38 |
 | Reliability | RNF-04, RNF-19 |
 | Security | RNF-05..RNF-10, RNF-20..RNF-37, RNF-39..RNF-41 |
-| Usability | RNF-11, RNF-12, RNF-17, RNF-42 |
+| Usability | RNF-11, RNF-12, RNF-17, RNF-42, RNF-44 |
 | Maintainability | RNF-13, RNF-43 |
 | Portability | RNF-14 |
 | Scalability | RNF-15 |
@@ -822,7 +833,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 
 **Prioridad**:
 - MUST: 30
-- SHOULD: 8
+- SHOULD: 9
 - COULD: 2
 
 ---
@@ -832,7 +843,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | OBJ | RF | RNF | UC | US | INV | Tests |
 |---|---|---|---|---|---|---|
 | OBJ-01 | RF-09, RF-10, RF-13, RF-21 | RNF-03, RNF-05, RNF-10, RNF-24 | UC-05, UC-06 | US-04, US-07 | INV-06, INV-07, INV-08 | `test_issuance_*`, `test_token_*`, `test_render_determinism` |
-| OBJ-02 | RF-11, RF-12, RF-15, RF-20, RF-23 | RNF-02, RNF-04, RNF-12, RNF-24, RNF-25 | UC-08, UC-09 | US-05, US-06 | — | `test_verify_by_dni_*`, `test_verify_by_token_*`, `test_rate_limit_*` |
+| OBJ-02 | RF-11, RF-12, RF-15, RF-20, RF-23 | RNF-02, RNF-04, RNF-12, RNF-24, RNF-25, RNF-44 | UC-08, UC-09 | US-05, US-06 | — | `test_verify_by_dni_*`, `test_verify_by_token_*`, `test_rate_limit_*` |
 | OBJ-03 | RF-09 | RNF-01, RNF-15 | UC-05 | US-04 | — | `test_issuance_load_*` |
 | OBJ-04 | RF-14, RF-17 | RNF-09, RNF-25 | UC-07 | US-08 | — | `test_audit_log_*` |
 | OBJ-05 | RF-04, RF-06, RF-07, RF-08, RF-22 | RNF-11, RNF-18, RNF-33, RNF-34, RNF-42 | UC-02, UC-03, UC-04 | US-01, US-02, US-03 | INV-01, INV-03, INV-09 | `test_excel_ingestion_*`, `test_template_*` |

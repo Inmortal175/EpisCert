@@ -21,6 +21,7 @@ from .person import Person
 from .person_enrollment import PersonEnrollment
 from .template import Template
 from .template_version import TemplateVersion
+from .theme_settings import ThemeSettings
 from .verification_token import VerificationToken
 
 __all__ = [
@@ -43,5 +44,6 @@ __all__ = [
     "PlacementBoundsMixin",
     "Template",
     "TemplateVersion",
+    "ThemeSettings",
     "VerificationToken",
 ]

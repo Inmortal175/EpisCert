@@ -7,9 +7,11 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { AssetPalette } from "@/components/admin/templates/editor/asset-palette";
 import { EditorToolbar } from "@/components/admin/templates/editor/editor-toolbar";
 import { FieldPalette } from "@/components/admin/templates/editor/field-palette";
 import { FormatPanel } from "@/components/admin/templates/editor/format-panel";
+import { ObjectsPanel } from "@/components/admin/templates/editor/objects-panel";
 import { PlacementsLayer } from "@/components/admin/templates/editor/placements-layer";
 import { PreviewDialog } from "@/components/admin/templates/editor/preview-dialog";
 import { PublishButton } from "@/components/admin/templates/editor/publish-button";
@@ -129,7 +131,7 @@ export default function TemplateEditorPage() {
         <div
           role="group"
           aria-label={t("canvasLabel")}
-          className="flex-1 space-y-3 overflow-auto rounded-lg border bg-muted/20 p-4"
+          className="flex-1 space-y-3 overflow-auto rounded-lg border bg-slate-200 p-8 dark:bg-slate-900/60"
         >
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -184,17 +186,21 @@ export default function TemplateEditorPage() {
           ) : version.error ? (
             <ErrorState message={version.error} onRetry={version.refetch} />
           ) : (
-            <PdfCanvas templateVersionId={versionId}>
-              <PlacementsLayer
-                fieldLabels={fieldLabels}
-                readOnly={readOnly}
-              />
-            </PdfCanvas>
+            <div className="flex justify-center">
+              <PdfCanvas templateVersionId={versionId}>
+                <PlacementsLayer
+                  fieldLabels={fieldLabels}
+                  readOnly={readOnly}
+                />
+              </PdfCanvas>
+            </div>
           )}
         </div>
 
         <aside className="w-full space-y-4 lg:w-80">
           <FieldPalette fields={fields.data ?? []} readOnly={readOnly} />
+          <AssetPalette readOnly={readOnly} />
+          <ObjectsPanel fieldLabels={fieldLabels} readOnly={readOnly} />
           <FormatPanel readOnly={readOnly} />
         </aside>
       </div>

@@ -13,6 +13,7 @@ vi.mock("react-konva", () => ({
   Group: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Rect: () => <div />,
   Text: () => <span />,
+  Image: () => <div />,
   Transformer: () => <div />,
 }));
 
@@ -21,6 +22,10 @@ vi.mock("@/lib/api/resources", () => ({
   getTemplate: vi.fn(),
   listFieldDefinitions: vi.fn(),
   listPlacements: vi.fn(),
+  listAssets: vi.fn().mockResolvedValue([]),
+  uploadAsset: vi.fn(),
+  ensureQrAsset: vi.fn(),
+  assetContentUrl: (id: string) => `/api/v1/assets/${id}/content`,
 }));
 
 import TemplateEditorPage from "@/app/admin/templates/[id]/versions/[versionId]/page";
@@ -67,5 +72,15 @@ describe("TemplateEditorPage", () => {
         name: "Editor de plantilla",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("usa un fondo contrastado para el área de trabajo (estilo Canva)", async () => {
+    renderWithIntl(<TemplateEditorPage />);
+
+    const canvas = await screen.findByRole("group", {
+      name: "Área de edición del PDF",
+    });
+
+    expect(canvas.className).toContain("bg-slate-200");
   });
 });

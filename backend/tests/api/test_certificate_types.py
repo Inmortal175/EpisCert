@@ -47,7 +47,7 @@ def test_list_certificate_types(auth_client):
     assert body["count"] == 2
     assert len(body["results"]) == 2
     assert body["page"] == 1
-    assert body["page_size"] == 20
+    assert body["page_size"] == 10
 
 
 def test_list_certificate_types_filter_active(auth_client):

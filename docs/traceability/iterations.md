@@ -612,6 +612,33 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Resultado:** frontend verde; test rojo→verde; `eslint` sin warnings; commit
   `chore(frontend): add breadcrumb to admin dashboard (T-187)`.
 
+## Iteración 29 — Tema visual configurable (branding) (cerrada)
+
+- **Objetivo:** implementar configuración dinámica de color primario + logo (de propósito general, editable desde admin, no hardcodeada). Completar el sistema de tema visual SSR sin FOUC (RF-24, INV-13, US-11).
+- **Entregado (backend):**
+  - Modelo `ThemeSettings` (singleton: `id=1`, `CheckConstraint(Q(id=1))`), fields: `primary_color` (hex validator), `logo_asset` (FK nullable a Asset).
+  - Serializers: `ThemeSettingsReadSerializer` (incluye `logo_url` derivado), `ThemeSettingsWriteSerializer`.
+  - Vistas: `ThemeSettingsView` (GET/PUT admin autenticado), `PublicThemeSettingsView` (GET público, color + logo_url), `PublicThemeLogoView` (GET público, streamer binario del logo singleton, cache immutable 1 año, endpoint acotado sin ID en URL).
+  - URLs: `path("theme-settings", ...)`, `path("public/theme-settings", ...)`, `path("public/theme-settings/logo", ...)`.
+  - Migración `0013_themesettings`.
+  - Tests: `test_theme_settings.py` (4 tests: default sin fila BD, reject hex inválido, upsert singleton, constraint BD).
+- **Entregado (frontend):**
+  - `lib/theme/contrast.ts`: WCAG luminancia relativa + `getForegroundColor()` para elegir blanco/negro legible.
+  - `lib/api/resources/theme.ts`: helpers puros `getThemeSettings`, `updateThemeSettings`, `getPublicThemeSettings` (con cache revalidate=60s en SSR).
+  - `app/layout.tsx`: fetchea `getPublicThemeSettings()` con timeout 300ms + fallback default, inyecta `<style>{--primary, --primary-foreground}</style>` inline → evita FOUC sin cliente provider.
+  - Hub `/admin/settings/page.tsx`: cards navegan a Email + Branding.
+  - Página `/admin/settings/branding/page.tsx` + componente `BrandingSettingsForm`: input hex + color picker nativo + preview en vivo con contraste dinámico.
+  - Actualización de `/admin/settings/email/page.tsx` con breadcrumbs.
+  - Sidebar admin: navega a `/admin/settings` (hub único, no `/admin/settings/email`).
+  - Logos dinámicos: `admin-shell.tsx` y `home-search.tsx` prefieren `themeSettings.logo_url` (fallback `NEXT_PUBLIC_LOGO_URL`/`/logo.svg`).
+  - Tokens de color: `globals.css` agrega `--success` y `--success-foreground` (verde fijo, independiente del theme configurable; convención de estado/accesibilidad).
+  - i18n: `admin.settings` y `admin.settings.branding` en `messages/es-PE.json`.
+  - Tests: `layout.test.tsx` (fetch exitoso + fallback timeout), `branding-settings-form.test.tsx` (renderizado + campos), `contrast.test.ts` (WCAG lógica).
+- **Resultado:** backend `pytest tests/api/test_theme_settings.py` = 4 passed. Frontend: tests rojo→verde; `eslint`, `tsc --noEmit` OK. `lint-imports` y `ruff` limpios.
+- **Arquitectura:** singleton sin cifrado (color no es secreto), logo via endpoint público acotado sin ID (mismo patrón que `PublicCertificateDownloadView`), SSR inline evita protocolo cliente para FOUC.
+- **Decisiones clave:** ADR-024 (SSR inline vs client provider, FK+endpoint acotado vs reabrir `AssetViewSet.content`, por qué `--success` queda fuera de configurable).
+- **Commit:** `feat(iteration-29): theme branding configurable (RF-24, INV-13, US-11)`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

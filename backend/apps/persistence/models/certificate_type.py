@@ -10,6 +10,13 @@ class CertificateType(UUIDModel, TimeStampedModel):
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True, default="")
     active = models.BooleanField(default=True)
+    active_version = models.ForeignKey(
+        "TemplateVersion",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="active_for_types",
+    )
 
     class Meta:
         db_table = "certificate_type"

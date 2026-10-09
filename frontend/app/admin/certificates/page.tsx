@@ -35,27 +35,34 @@ const STATUS_KEYS: Record<CertificateStatus, string> = {
 export default function CertificatesPage() {
   const t = useTranslations("Certificates");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-  const query = useApiQuery(`certificates:${page}:${statusFilter}`, () =>
+  const query = useApiQuery(`certificates:${page}:${pageSize}:${statusFilter}`, () =>
     listCertificates({
       page,
+      pageSize,
       status: statusFilter === "all" ? undefined : statusFilter,
     }),
   );
 
   const columns: Column<Certificate>[] = [
     {
-      key: "id",
-      header: t("columns.id"),
-      cell: (row) => <span className="font-mono text-xs">{shortId(row.id)}</span>,
+      key: "holder",
+      header: t("columns.holder"),
+      cell: (row) => row.full_name ?? "—",
     },
     {
       key: "type",
       header: t("columns.type"),
+      cell: (row) => row.certificate_type_name,
+    },
+    {
+      key: "code",
+      header: t("columns.code"),
       cell: (row) => (
         <span className="font-mono text-xs">
-          {shortId(row.certificate_type_id)}
+          {row.certificate_code ?? shortId(row.id)}
         </span>
       ),
     },
@@ -122,6 +129,11 @@ export default function CertificatesPage() {
           page={page}
           totalPages={query.data?.total_pages ?? 1}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

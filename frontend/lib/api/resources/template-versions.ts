@@ -66,6 +66,15 @@ export async function publishTemplateVersion(
   return data as TemplateVersion;
 }
 
+export async function activateTemplateVersion(
+  id: string,
+): Promise<TemplateVersion> {
+  const { data } = await apiClient.POST("/template-versions/{id}/activate", {
+    params: { path: { id } },
+  });
+  return data as TemplateVersion;
+}
+
 export async function previewTemplateVersion(
   id: string,
   sampleData: Record<string, unknown>,

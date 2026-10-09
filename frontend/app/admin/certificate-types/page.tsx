@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Pencil, Plus, Power } from "lucide-react";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { ErrorState } from "@/components/data/error-state";
 import { Pagination } from "@/components/data/pagination";
@@ -31,14 +31,20 @@ type ActiveFilter = "all" | "active" | "inactive";
 export default function CertificateTypesPage() {
   const t = useTranslations("CertificateTypes");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
 
   const active =
     activeFilter === "all" ? undefined : activeFilter === "active";
 
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title") },
+  ];
+
   const query = useApiQuery(
-    `certificate-types:${page}:${activeFilter}`,
-    () => listCertificateTypes({ page, active }),
+    `certificate-types:${page}:${pageSize}:${activeFilter}`,
+    () => listCertificateTypes({ page, pageSize, active }),
   );
 
   const deactivate = useApiMutation(deactivateCertificateType);
@@ -107,6 +113,7 @@ export default function CertificateTypesPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        breadcrumbs={breadcrumbs}
         actions={
           <Button asChild>
             <Link href="/admin/certificate-types/new">
@@ -150,6 +157,11 @@ export default function CertificateTypesPage() {
           page={page}
           totalPages={totalPages}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

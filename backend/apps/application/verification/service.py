@@ -10,7 +10,7 @@ from typing import Any
 from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
 
-from .dto import CertificateSummary, CertificateView
+from .dto import CertificateDocument, CertificateSummary, CertificateView
 
 
 class VerificationService:
@@ -55,6 +55,24 @@ class VerificationService:
 
     def by_token(self, token: str, ip: str = "") -> CertificateView:
         """Resolve a QR token, registering the scan; raises 404/410 codes."""
+        certificate = self._resolve_token(token, ip).certificate
+        return self._to_view(certificate)
+
+    def document_by_token(self, token: str, ip: str = "") -> CertificateDocument:
+        """Resolve a QR token to the data needed to serve its PDF (RF-15).
+
+        Shares token validation/audit/scan-count with `by_token`; the result is
+        internal and never serialized to the public JSON API.
+        """
+        certificate = self._resolve_token(token, ip).certificate
+        revocation = getattr(certificate, "revocation", None)
+        return CertificateDocument(
+            certificate_id=certificate.id,
+            pdf_uri=certificate.pdf_uri,
+            status="revoked" if revocation is not None else "issued",
+        )
+
+    def _resolve_token(self, token: str, ip: str = "") -> Any:
         verification_token = self._tokens.find_by_token(token)
         if verification_token is None:
             self._record(
@@ -73,11 +91,10 @@ class VerificationService:
             raise DomainError("token_expired")
 
         self._tokens.increment_scan_count(verification_token.id)
-        certificate = verification_token.certificate
         self._record(
             "verify_by_qr", "VerificationToken", verification_token.id, ip, "ok"
         )
-        return self._to_view(certificate)
+        return verification_token
 
     def _record(
         self,
@@ -104,8 +121,11 @@ class VerificationService:
 
     @staticmethod
     def _to_summary(certificate: Any) -> CertificateSummary:
+        snapshot = getattr(certificate, "data_snapshot", None) or {}
+        system_fields = snapshot.get("system_fields") or {}
         return CertificateSummary(
             certificate_type_name=VerificationService._type_name(certificate),
+            certificate_code=system_fields.get("certificate_code", ""),
             issued_at=certificate.issued_at,
             status="revoked" if certificate.is_revoked else "issued",
             token=certificate.verification_token.token,

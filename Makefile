@@ -1,12 +1,17 @@
 COMPOSE := docker compose -f docker-compose.dev.yml
 BACKEND := $(COMPOSE) run --rm backend
 FRONTEND := $(COMPOSE) run --rm frontend
+# oasdiff es sensible a cambios de formato: se fija la versión para evitar
+# diferencias espurias (T-094). El schema runtime antepone `/api/v1` a los
+# paths; el contrato oficial no, por eso se recorta con --strip-prefix-revision.
+OASDIFF_VERSION := v1.11.7
 
 .PHONY: help up down build restart logs ps test test-unit test-integration \
         migrate makemigrations shell dbshell lint fmt cov lint-imports verify clean \
         schema-validate api-export api-diff \
         fe-lock fe-install fe-dev fe-restart fe-shell fe-build fe-test fe-test-coverage \
-        fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean
+        fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean \
+        e2e-db-reset
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -68,8 +73,10 @@ schema-validate: ## Valida el schema OpenAPI con drf-spectacular
 api-export: ## Exporta el schema runtime a openapi.generated.yaml (no oficial)
 	$(BACKEND) python manage.py spectacular --file docs/api/openapi.generated.yaml --validate
 
-api-diff: ## Compara openapi.yaml (oficial) vs openapi.generated.yaml
-	docker run --rm -v "$(CURDIR):/work" -w /work tufin/oasdiff diff docs/api/openapi.yaml docs/api/openapi.generated.yaml --fail-on ERR
+api-diff: ## Detecta cambios peligrosos del contrato (oficial vs runtime)
+	# El subcomando `diff` no soporta --fail-on; `breaking` sí. El schema
+	# runtime antepone /api/v1 a los paths, por eso --strip-prefix-revision.
+	docker run --rm -v "$(CURDIR):/work" -w /work tufin/oasdiff:$(OASDIFF_VERSION) breaking docs/api/openapi.yaml docs/api/openapi.generated.yaml --strip-prefix-revision /api/v1 --fail-on ERR
 
 verify: ## Verifica trazabilidad RF/RNF/INV
 	$(BACKEND) python scripts/verify_traceability.py
@@ -103,9 +110,12 @@ fe-test: ## Tests unitarios del frontend (vitest)
 fe-test-coverage: ## Cobertura de tests del frontend
 	$(FRONTEND) npm run test:coverage
 
-fe-e2e: ## Tests E2E del frontend (Playwright)
-	$(BACKEND) python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); U.objects.filter(username='admin').exists() or U.objects.create_superuser('admin', 'admin@example.com', 'admin123')"
+fe-e2e: e2e-db-reset ## Tests E2E del frontend (Playwright)
 	$(FRONTEND) npm run test:e2e
+
+e2e-db-reset: ## Resetea los datos para E2E (flush) y re-siembra el admin
+	$(BACKEND) python manage.py flush --no-input
+	$(BACKEND) python manage.py shell -c "from django.contrib.auth import get_user_model; U = get_user_model(); U.objects.filter(username='admin').exists() or U.objects.create_superuser('admin', 'admin@example.com', 'admin123')"
 
 fe-e2e-install: ## Instala Chromium + deps del sistema para Playwright (una vez)
 	$(FRONTEND) npx playwright install --with-deps chromium

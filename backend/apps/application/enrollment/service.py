@@ -26,6 +26,28 @@ class EnrollmentService:
         self._audit = audit_log_repository or get_repository("audit_log")
         self._uow = unit_of_work or get_repository("unit_of_work")
 
+    def update(
+        self,
+        enrollment_id: Any,
+        *,
+        name: str | None = None,
+        issue_date: Any = None,
+    ) -> Any:
+        with self._uow.atomic():
+            enrollment = self._enrollments.get_for_update(enrollment_id)
+            if enrollment is None:
+                raise DomainError("not_found")
+            if issue_date is not None and enrollment.status not in ("draft", "ready"):
+                raise DomainError("enrollment_locked")
+            self._enrollments.update(enrollment, name=name, issue_date=issue_date)
+            self._audit.create(
+                action="enrollment_updated",
+                entity_type="Enrollment",
+                entity_id=enrollment.id,
+                metadata={},
+            )
+            return enrollment
+
     def mark_ready(self, enrollment_id: Any) -> Any:
         with self._uow.atomic():
             enrollment = self._enrollments.get_for_update(enrollment_id)

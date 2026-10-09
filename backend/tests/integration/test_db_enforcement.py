@@ -152,8 +152,8 @@ def test_raw_insert_placement_with_wrong_certificate_type_rejected():
         _raw(
             "INSERT INTO field_placement "
             "(id, template_version_id, field_definition_id, page, "
-            " x_ratio, y_ratio, w_ratio, h_ratio, z_index) "
-            "VALUES (%s, %s, %s, 1, 0.1, 0.2, 0.4, 0.05, 0)",
+            " x_ratio, y_ratio, w_ratio, h_ratio, z_index, rotation) "
+            "VALUES (%s, %s, %s, 1, 0.1, 0.2, 0.4, 0.05, 0, 0)",
             [str(uuid.uuid4()), str(version.id), str(java_field.id)],
         )
 
@@ -168,8 +168,8 @@ def test_raw_insert_placement_exceeding_canvas_rejected():
         _raw(
             "INSERT INTO field_placement "
             "(id, template_version_id, field_definition_id, page, "
-            " x_ratio, y_ratio, w_ratio, h_ratio, z_index) "
-            "VALUES (%s, %s, %s, 1, 0.8, 0.1, 0.3, 0.1, 0)",
+            " x_ratio, y_ratio, w_ratio, h_ratio, z_index, rotation) "
+            "VALUES (%s, %s, %s, 1, 0.8, 0.1, 0.3, 0.1, 0, 0)",
             [str(uuid.uuid4()), str(version.id), str(field.id)],
         )
 

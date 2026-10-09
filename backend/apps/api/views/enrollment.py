@@ -1,26 +1,36 @@
 """Enrollment views (RF-03, RF-04, RF-05, RF-09)."""
+import csv
+import io
 import json
+import uuid
 
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.api.serializers.enrollment import (
     EnrollmentReadSerializer,
+    EnrollmentUpdateSerializer,
     EnrollmentWriteSerializer,
+    ParticipantWriteSerializer,
     PersonEnrollmentReadSerializer,
+    PersonEnrollmentUpdateSerializer,
 )
 from apps.application.email_sending import EmailSendingService
 from apps.application.enrollment import EnrollmentService
+from apps.application.enrollment.participant_service import ParticipantService
 from apps.application.excel_ingestion import ExcelIngestionService
 from apps.application.issuance import IssuanceService
-from apps.persistence.models import Enrollment
+from apps.persistence.models import Enrollment, EnrollmentBatch
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
-    http_method_names = ["get", "post", "head", "options"]
+    http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
         queryset = Enrollment.objects.select_related("certificate_type").order_by(
@@ -38,7 +48,22 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action in ("list", "retrieve", "mark_ready"):
             return EnrollmentReadSerializer
+        if self.action == "partial_update":
+            return EnrollmentUpdateSerializer
         return EnrollmentWriteSerializer
+
+    @extend_schema(
+        request=EnrollmentUpdateSerializer, responses={200: EnrollmentReadSerializer}
+    )
+    def partial_update(self, request, *args, **kwargs):
+        serializer = EnrollmentUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        enrollment = EnrollmentService().update(
+            kwargs.get("pk"),
+            name=serializer.validated_data.get("name"),
+            issue_date=serializer.validated_data.get("issue_date"),
+        )
+        return Response(EnrollmentReadSerializer(enrollment).data)
 
     def create(self, request, *args, **kwargs):
         serializer = EnrollmentWriteSerializer(data=request.data)
@@ -68,6 +93,12 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         report = ExcelIngestionService().ingest(
             enrollment=enrollment, file_bytes=upload_file.read(), mapping=mapping
         )
+        errors_csv_url = None
+        if report.error_rows or report.skipped_rows:
+            errors_csv_url = (
+                f"/api/v1/enrollments/{enrollment.id}"
+                f"/batches/{report.batch_id}/errors.csv"
+            )
         return Response(
             {
                 "batch_id": str(report.batch_id),
@@ -75,8 +106,96 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 "ok_rows": report.ok_rows,
                 "error_rows": report.error_rows,
                 "skipped_rows": report.skipped_rows,
+                "errors_csv_url": errors_csv_url,
             },
             status=status.HTTP_202_ACCEPTED,
+        )
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("batch_id", OpenApiTypes.UUID, OpenApiParameter.PATH)
+        ],
+        responses={200: OpenApiTypes.STR},
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path=r"batches/(?P<batch_id>[^/.]+)/errors\.csv",
+    )
+    def errors_csv(self, request, pk=None, batch_id=None):
+        enrollment = self.get_object()
+        try:
+            uuid.UUID(str(batch_id))
+        except (ValueError, TypeError) as exc:
+            raise NotFound("batch_not_found") from exc
+        batch = get_object_or_404(EnrollmentBatch, id=batch_id)
+        rows = (
+            enrollment.person_enrollments.filter(batch=batch)
+            .exclude(status="pending")
+            .select_related("person")
+            .order_by("source_row")
+        )
+        if not enrollment.person_enrollments.filter(batch=batch).exists():
+            raise NotFound("batch_not_found")
+
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(
+            ["source_row", "status", "error_message", "dni", "full_name", "email"]
+        )
+        for row in rows:
+            person = row.person
+            row_data = row.row_data or {}
+            writer.writerow(
+                [
+                    row.source_row,
+                    row.status,
+                    row.error_message,
+                    person.dni if person else row_data.get("dni", ""),
+                    person.full_name if person else row_data.get("full_name", ""),
+                    person.email if person else row_data.get("email", ""),
+                ]
+            )
+        response = HttpResponse(
+            buffer.getvalue().encode("utf-8-sig"),
+            content_type="text/csv; charset=utf-8",
+        )
+        response["Content-Disposition"] = (
+            f'attachment; filename="errores-ingesta-{batch_id}.csv"'
+        )
+        return response
+
+    @extend_schema(responses={200: OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"], url_path=r"template\.xlsx")
+    def template(self, request, pk=None):
+        enrollment = self.get_object()
+        data = ExcelIngestionService().build_template(enrollment)
+        response = HttpResponse(
+            data,
+            content_type=(
+                "application/vnd.openxmlformats-officedocument"
+                ".spreadsheetml.sheet"
+            ),
+        )
+        response["Content-Disposition"] = (
+            f'attachment; filename="plantilla-participantes-{enrollment.id}.xlsx"'
+        )
+        return response
+
+    @extend_schema(
+        request=ParticipantWriteSerializer,
+        responses={201: PersonEnrollmentReadSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="participants")
+    def participants(self, request, pk=None):
+        serializer = ParticipantWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        person_enrollment = ParticipantService().add(
+            pk, serializer.validated_data["values"]
+        )
+        return Response(
+            PersonEnrollmentReadSerializer(person_enrollment).data,
+            status=status.HTTP_201_CREATED,
         )
 
     @action(detail=True, methods=["post"], url_path="mark-ready")
@@ -87,13 +206,68 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="person-enrollments")
     def person_enrollments(self, request, pk=None):
         enrollment = self.get_object()
-        queryset = enrollment.person_enrollments.all().order_by("source_row")
+        queryset = (
+            enrollment.person_enrollments.select_related("person").order_by(
+                "source_row"
+            )
+        )
         status_param = request.query_params.get("status")
         if status_param:
             queryset = queryset.filter(status=status_param)
         page = self.paginate_queryset(queryset)
         serializer = PersonEnrollmentReadSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "person_enrollment_id",
+                OpenApiTypes.UUID,
+                OpenApiParameter.PATH,
+                description="ID de la inscripción de persona.",
+            )
+        ],
+        request=PersonEnrollmentUpdateSerializer,
+        responses={200: PersonEnrollmentReadSerializer},
+    )
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path=r"person-enrollments/(?P<person_enrollment_id>[^/.]+)",
+    )
+    def person_enrollment_detail(
+        self, request, pk=None, person_enrollment_id=None
+    ):
+        serializer = PersonEnrollmentUpdateSerializer(
+            data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        person_enrollment = ParticipantService().update_row_data(
+            pk, person_enrollment_id, serializer.validated_data.get("row_data", {})
+        )
+        return Response(PersonEnrollmentReadSerializer(person_enrollment).data)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "person_enrollment_id",
+                OpenApiTypes.UUID,
+                OpenApiParameter.PATH,
+                description="ID de la inscripción de persona.",
+            )
+        ],
+        responses={200: PersonEnrollmentReadSerializer},
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"person-enrollments/(?P<person_enrollment_id>[^/.]+)/retry",
+    )
+    def retry_person_enrollment(
+        self, request, pk=None, person_enrollment_id=None
+    ):
+        person_enrollment = ParticipantService().retry(pk, person_enrollment_id)
+        return Response(PersonEnrollmentReadSerializer(person_enrollment).data)
 
     @action(detail=True, methods=["post"], url_path="issue")
     def issue(self, request, pk=None):

@@ -16,15 +16,17 @@ import { formatDateTime } from "@/lib/format";
 export default function AuditPage() {
   const t = useTranslations("Audit");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [action, setAction] = useState("");
   const [entityType, setEntityType] = useState("");
   const [applied, setApplied] = useState({ action: "", entityType: "" });
 
   const query = useApiQuery(
-    `audit:${page}:${applied.action}:${applied.entityType}`,
+    `audit:${page}:${pageSize}:${applied.action}:${applied.entityType}`,
     () =>
       listAuditLogs({
         page,
+        pageSize,
         action: applied.action || undefined,
         entityType: applied.entityType || undefined,
       }),
@@ -96,6 +98,11 @@ export default function AuditPage() {
           page={page}
           totalPages={query.data?.total_pages ?? 1}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

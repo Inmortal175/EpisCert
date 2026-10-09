@@ -74,9 +74,12 @@ make fe-test-coverage  # cobertura
 # Calidad
 make lint              # ruff (backend)
 make fmt               # ruff format
-make lint-imports      # reglas de arquitectura
-make schema-validate   # OpenAPI (drf-spectacular)
-make fe-lint           # eslint
+  make lint-imports      # reglas de arquitectura
+  make verify            # trazabilidad spec ↔ tests (matriz)
+  make schema-validate   # OpenAPI (drf-spectacular)
+  make api-export        # exporta el schema runtime (openapi.generated.yaml)
+  make api-diff          # diferencias peligrosas oficial vs runtime (oasdiff)
+  make fe-lint           # eslint
 make fe-typecheck      # tsc --noEmit
 make fe-types-check    # drift de types.d.ts
 ```
@@ -104,15 +107,26 @@ docs/
 - Contrato de API: [`docs/api/openapi.yaml`](docs/api/openapi.yaml)
 - Diagramas: [`docs/diagrams/`](docs/diagrams/)
 - Trazabilidad e iteraciones: [`docs/traceability/`](docs/traceability/)
+  (matriz requisito ↔ evidencia en `matrix.md`, validada por `make verify`).
 - Deuda técnica y tareas: [`docs/spec/05-backlog.md`](docs/spec/05-backlog.md)
 
 ## Estado del proyecto
 
-- **Tests:** backend 302 · frontend unit 140 · E2E 24.
-- **Cobertura:** backend `apps/` 92% (RNF-13) · frontend 79% (RNF-43, objetivo 75%).
+- **Tests:** backend 335 · frontend unit 222 · E2E 29.
+- **Cobertura:** backend `apps/` 92% (RNF-13) · frontend 87% (RNF-43, umbral 75%).
 - **21 ADRs**, RF/RNF/INV/US trazados en `docs/spec/` y `docs/traceability/`.
 - Clean Architecture forzada por `lint-imports`; ISO 27001 mapeado en
   `docs/compliance/`.
+
+## Contrato de API
+
+`docs/api/openapi.yaml` es el contrato **oficial** (fuente de `lib/types.d.ts`);
+`docs/api/openapi.generated.yaml` es la salida **runtime** de drf-spectacular.
+
+- Regenerar tipos: `make fe-types` (verificar drift: `make fe-types-check`).
+- Regenerar contrato runtime: `make api-export`.
+- Detectar cambios peligrosos: `make api-diff` (oasdiff `breaking`, prefijo
+  `/api/v1` recortado). Falla con código ≠ 0 si hay errores de nivel `ERR`.
 
 ## Convenciones
 

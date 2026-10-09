@@ -28,6 +28,7 @@ export function PdfCanvas({
   const zoom = useTemplateEditorStore((state) => state.zoom);
   const pdfSize = useTemplateEditorStore((state) => state.pdfSize);
   const setPdfSize = useTemplateEditorStore((state) => state.setPdfSize);
+  const selectNone = useTemplateEditorStore((state) => state.selectNone);
 
   const [image, setImage] = useState<HTMLCanvasElement | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,7 +105,14 @@ export function PdfCanvas({
     <Stage
       width={pdfSize.width * zoom}
       height={pdfSize.height * zoom}
-      className="bg-white shadow"
+      scaleX={zoom}
+      scaleY={zoom}
+      className="bg-white shadow-[0_22px_45px_-15px_rgba(2,6,23,0.45)] ring-1 ring-black/10"
+      onClick={(event) => {
+        if (event.target === event.target.getStage()) {
+          selectNone();
+        }
+      }}
     >
       <Layer>
         <KonvaImage
@@ -113,8 +121,6 @@ export function PdfCanvas({
           y={0}
           width={pdfSize.width}
           height={pdfSize.height}
-          scaleX={zoom}
-          scaleY={zoom}
         />
         {children}
       </Layer>

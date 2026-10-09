@@ -1,0 +1,96 @@
+# Matriz de trazabilidad
+
+Documento vivo que mapea cada requisito (`RF`/`RNF`) e invariante (`INV`)
+de `docs/spec/` con **evidencia verificable**. Lo consume
+`backend/scripts/verify_traceability.py` (`make verify`).
+
+Tipos de evidencia:
+
+- `test`: test backend (`pytest`).
+- `e2e`: test end-to-end (Playwright).
+- `unit-fe`: test unitario frontend (Vitest).
+- `ci`: verificado por CI/config.
+- `inspect`: verificado por inspección/diseño (no automatizable en unidad).
+- `gap`: pendiente/no implementado (deuda declarada).
+
+| ID | Evidencia | Tipo |
+|---|---|---|
+| RF-01 | `tests/api/test_certificate_types.py`, `tests/integration/test_code_sequence.py` | test |
+| RF-02 | `tests/api/test_certificate_types.py`, `tests/unit/components/admin/certificate-types/FieldsManager.test.tsx` | test |
+| RF-03 | `tests/api/test_enrollments.py`, `tests/unit/app/admin/enrollments/new/page.test.tsx`, `tests/unit/components/admin/enrollments/AddParticipantDialog.test.tsx`, `tests/e2e/admin-resources.spec.ts` | test |
+| RF-04 | `tests/integration/test_excel_ingestion.py`, `tests/api/test_participants.py`, `tests/api/test_ingestion_errors_csv.py`, `tests/unit/components/admin/enrollments/TemplateDownloadButton.test.tsx` | test |
+| RF-05 | `tests/api/test_enrollments.py`, `tests/integration/test_excel_ingestion.py` | test |
+| RF-06 | `tests/api/test_templates.py`, `tests/integration/test_template_version_service.py`, `tests/api/test_assets.py`, `tests/unit/components/admin/templates/editor/field-palette.test.tsx`, `tests/unit/components/admin/templates/editor/pdf-canvas.test.tsx` | test |
+| RF-07 | `tests/unit/test_paragraph_formatter.py`, `tests/unit/test_text_renderer.py`, `tests/unit/test_font_whitelist.py`, `tests/unit/components/admin/templates/editor/placements-layer.test.tsx` | test |
+| RF-08 | `tests/integration/test_template_version_service.py`, `tests/integration/test_issuance_active_version.py`, `tests/api/test_templates.py`, `tests/unit/app/admin/templates/[id]/page.test.tsx` | test |
+| RF-09 | `tests/integration/test_issuance_service_complete.py`, `tests/integration/test_rendering_service.py`, `tests/integration/test_issuance_batch_transaction.py` | test |
+| RF-10 | `tests/unit/test_qr_generator.py`, `tests/integration/test_issuance_service_complete.py`, `tests/api/test_assets.py`, `tests/unit/components/admin/templates/editor/AssetPalette.test.tsx` | test |
+| RF-11 | `tests/integration/test_public_verification.py`, `tests/unit/test_verification_service.py`, `tests/unit/components/public/HomeSearch.test.tsx`, `tests/unit/lib/csv.test.ts`, `tests/unit/lib/public/certificates.test.ts` | test |
+| RF-12 | `tests/integration/test_public_verification.py`, `tests/integration/test_public_download.py`, `tests/unit/components/public/TokenVerification.test.tsx` | test |
+| RF-13 | `tests/api/test_certificates.py`, `tests/integration/test_revocation_repository.py` | test |
+| RF-14 | `tests/api/test_audit.py`, `tests/integration/test_email_log.py` | test |
+| RF-15 | `tests/api/test_certificates.py`, `tests/integration/test_public_download.py`, `tests/unit/components/public/HomeSearch.test.tsx`, `tests/unit/components/public/TokenVerification.test.tsx` | test |
+| RF-16 | Implementado: `tests/api/test_participants.py` (retry + edición de persona) | test |
+| RF-17 | `tests/api/test_audit.py` | test |
+| RF-18 | `tests/api/test_templates.py`, `tests/integration/test_template_version_service.py`, `tests/integration/test_rendering_service.py` | test |
+| RF-19 | `tests/api/test_auth.py` | test |
+| RF-20 | `tests/integration/test_public_rate_limit.py` | test |
+| RF-21 | `tests/integration/test_public_privacy.py` | test |
+| RF-22 | `tests/integration/test_email_sending.py`, `tests/api/test_email_settings.py`, `tests/api/test_email_logs.py` | test |
+| RF-23 | `tests/e2e/home-public.spec.ts`, `tests/unit/components/public/TokenVerification.test.tsx` | e2e |
+| INV-01 | `tests/integration/test_db_enforcement.py`, `tests/integration/test_template_version_service.py` | test |
+| INV-02 | OBSOLETA (absorbida por INV-09) | inspect |
+| INV-03 | `tests/integration/test_db_enforcement.py`, `tests/unit/test_placement_validator.py` | test |
+| INV-04 | `tests/integration/test_excel_ingestion.py`, `tests/integration/test_invariants.py` | test |
+| INV-05 | `tests/integration/test_excel_ingestion.py` | test |
+| INV-06 | `tests/integration/test_issuance_service_complete.py` | test |
+| INV-07 | `tests/unit/test_token_generator.py` | test |
+| INV-08 | `tests/unit/test_snapshot_builder.py` | test |
+| INV-09 | `tests/integration/test_db_enforcement.py`, `tests/e2e/editor-tools.spec.ts` | test |
+| INV-10 | `tests/integration/test_email_log.py` | test |
+| INV-11 | `tests/integration/test_code_sequence.py` | test |
+| INV-12 | `tests/integration/test_email_settings.py` | test |
+| RNF-01 | `docs/spec/04-performance.md` (presupuesto de emisión) | inspect |
+| RNF-02 | `docs/spec/04-performance.md` (presupuesto de verificación) | inspect |
+| RNF-03 | `tests/integration/test_render_determinism.py` | test |
+| RNF-04 | Operación (healthchecks de Docker Compose) | inspect |
+| RNF-05 | `tests/unit/test_token_generator.py` | test |
+| RNF-06 | `tests/integration/test_public_privacy.py` | test |
+| RNF-07 | `tests/api/test_auth.py`, `tests/api/test_http_methods.py` | test |
+| RNF-08 | `tests/integration/test_public_rate_limit.py` | test |
+| RNF-09 | `tests/api/test_audit.py` | test |
+| RNF-10 | `tests/integration/test_db_enforcement.py` | test |
+| RNF-11 | `tests/e2e/template-editor.spec.ts`, `tests/e2e/editor-tools.spec.ts` | e2e |
+| RNF-12 | `tests/e2e/home-public.spec.ts` | e2e |
+| RNF-13 | `tests/architecture/test_layers.py`, `make lint`, cobertura ≥85% | ci |
+| RNF-14 | `tests/unit/test_local_filesystem_storage.py` | test |
+| RNF-15 | `docker-compose.dev.yml` (worker Celery, fase 2) | inspect |
+| RNF-16 | Compatibilidad de navegadores (manual) | inspect |
+| RNF-17 | `frontend/messages/es-PE.json`, `tests/unit/**` | unit-fe |
+| RNF-18 | `docker-compose.dev.yml` (healthchecks) | inspect |
+| RNF-19 | Procedimiento de respaldo (operación) | inspect |
+| RNF-20 | `docs/compliance/` (mapeo ISO 27001) | inspect |
+| RNF-21 | `tests/api/test_auth.py` | test |
+| RNF-22 | `tests/api/test_auth.py` | test |
+| RNF-23 | `frontend/lib/auth.tsx`, `tests/unit/lib/auth.test.tsx` | unit-fe |
+| RNF-24 | `tests/integration/test_public_privacy.py` | test |
+| RNF-25 | `tests/integration/test_public_rate_limit.py` | test |
+| RNF-26 | Alertas de anomalías (operación) | inspect |
+| RNF-27 | `backend/config/settings/prod.py` (TLS/HSTS) | inspect |
+| RNF-28 | Secretos por env/vault (`config/settings/base.py`) | inspect |
+| RNF-29 | `tests/api/test_auth.py` | test |
+| RNF-30 | `tests/unit/test_prod_settings.py`, `tests/api/test_auth.py` | test |
+| RNF-31 | `tests/api/test_templates.py` | test |
+| RNF-32 | `tests/api/test_assets.py` | test |
+| RNF-33 | `tests/integration/test_excel_ingestion.py` | test |
+| RNF-34 | `tests/unit/test_local_filesystem_storage.py` | test |
+| RNF-35 | `tests/unit/test_prod_settings.py` | test |
+| RNF-36 | Cifrado de PDFs sensibles (no implementado v1) | gap |
+| RNF-37 | Retención de datos (operación) | inspect |
+| RNF-38 | `tests/integration/test_uuid_v7.py` | test |
+| RNF-39 | `tests/integration/test_email_sending.py` | test |
+| RNF-40 | `tests/integration/test_email_settings.py`, `tests/api/test_email_settings.py` | test |
+| RNF-41 | `tests/integration/test_email_log.py`, `tests/api/test_email_logs.py` | test |
+| RNF-42 | `tests/unit/components/ui/PdfViewerDialog.test.tsx` | unit-fe |
+| RNF-43 | `frontend/vitest.config.ts` (umbral 75%), CI | ci |
+| RNF-44 | `tests/unit/components/data/pagination.test.tsx`, `tests/unit/components/public/HomeSearch.test.tsx` (desktop+móvil) | unit-fe |

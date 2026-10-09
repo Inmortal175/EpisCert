@@ -31,6 +31,8 @@ tags:
     description: Promociones y cargas de Excel
   - name: templates
     description: Plantillas y versiones
+  - name: assets
+    description: Recursos de imagen (firma, sello, logo)
   - name: issuance
     description: Emisión de certificados
   - name: certificates
@@ -240,6 +242,126 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /certificate-types/{id}/fields/{field_id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    patch:
+      tags: [field-definitions]
+      summary: Editar campo
+      parameters:
+        - name: field_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FieldDefinitionWrite" }
+      responses:
+        "200":
+          description: Actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldDefinitionRead" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [field-definitions]
+      summary: Eliminar campo (si no está usado en una plantilla)
+      parameters:
+        - name: field_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Eliminado
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ============================================================
+  # ASSETS (IMÁGENES)
+  # ============================================================
+  /assets:
+    get:
+      tags: [assets]
+      summary: Listar recursos de imagen
+      parameters:
+        - name: kind
+          in: query
+          schema: { type: string, enum: [signature, seal, logo] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AssetRead" }
+    post:
+      tags: [assets]
+      summary: Subir recurso de imagen
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/AssetWrite"
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRead"
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /assets/qr:
+    post:
+      tags: [assets]
+      summary: Obtener/crear el asset QR singleton (idempotente)
+      responses:
+        "200":
+          description: Ya existía
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRead"
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRead"
+
+  /assets/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [assets]
+      summary: Detalle de un recurso
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRead"
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /assets/{id}/content:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [assets]
+      summary: Descargar la imagen del recurso
+      responses:
+        "200":
+          description: Imagen
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ============================================================
   # ENROLLMENTS (PROMOCIONES)
   # ============================================================
@@ -294,6 +416,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/EnrollmentRead"
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [enrollments]
+      summary: Editar promoción (nombre; fecha solo antes de emitir)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnrollmentUpdate" }
+      responses:
+        "200":
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnrollmentRead" }
+        "409":
+          description: La promoción ya fue emitida (no se puede cambiar la fecha)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /enrollments/{id}/upload:
     parameters:
@@ -332,6 +473,57 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+
+  /enrollments/{id}/batches/{batch_id}/errors.csv:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+      - name: batch_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [enrollments]
+      summary: Descargar CSV de filas con error/skip de un lote
+      responses:
+        "200":
+          description: CSV de errores
+          content:
+            text/csv:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /enrollments/{id}/template.xlsx:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [enrollments]
+      summary: Descargar plantilla XLSX de participantes
+      responses:
+        "200":
+          description: Plantilla XLSX (una columna por campo)
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+  /enrollments/{id}/participants:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [enrollments]
+      summary: Agregar un participante de forma unitaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ParticipantWrite" }
+      responses:
+        "201":
+          description: Participante agregado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonEnrollmentRead" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /enrollments/{id}/mark-ready:
     parameters:
@@ -372,6 +564,89 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PersonEnrollmentList"
+
+  /enrollments/{id}/person-enrollments/{person_enrollment_id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    patch:
+      tags: [enrollments]
+      summary: Corregir los valores propios del participante (row_data)
+      parameters:
+        - name: person_enrollment_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonEnrollmentUpdate" }
+      responses:
+        "200":
+          description: Actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonEnrollmentRead" }
+        "409":
+          description: El participante ya fue emitido u omitido
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /enrollments/{id}/person-enrollments/{person_enrollment_id}/retry:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [enrollments]
+      summary: Reintentar emisión fallida del participante (RF-16)
+      parameters:
+        - name: person_enrollment_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Participante devuelto a pendiente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonEnrollmentRead" }
+        "409":
+          description: El participante no está en error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /persons/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [enrollments]
+      summary: Obtener persona
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonRead" }
+    patch:
+      tags: [enrollments]
+      summary: Corregir datos de la persona (nombre/DNI/email)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonWrite" }
+      responses:
+        "200":
+          description: Persona actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PersonRead" }
+        "409":
+          description: El DNI ya pertenece a otra persona
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   # ============================================================
   # TEMPLATES
@@ -424,6 +699,20 @@ paths:
               schema:
                 $ref: "#/components/schemas/TemplateRead"
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [templates]
+      summary: Editar plantilla (nombre/activo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateUpdate" }
+      responses:
+        "200":
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateRead" }
 
   /templates/{id}/versions:
     parameters:
@@ -466,6 +755,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/TemplateVersionRead"
         "400": { $ref: "#/components/responses/BadRequest" }
+
+  /template-versions:
+    get:
+      tags: [templates]
+      summary: Listar versiones de plantilla
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateVersionList"
 
   /template-versions/{id}:
     parameters:
@@ -607,6 +911,25 @@ paths:
                 $ref: "#/components/schemas/TemplateVersionRead"
         "409":
           description: Ya publicada o sin placements
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /template-versions/{id}/activate:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    post:
+      tags: [templates]
+      summary: Marcar la versión como vigente (rollback, RN-08.5)
+      responses:
+        "200":
+          description: Versión activada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateVersionRead"
+        "409":
+          description: La versión no está publicada
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -800,6 +1123,41 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /public/certificates/{token}/download:
+    get:
+      tags: [verification]
+      summary: Descargar el PDF del certificado por token QR
+      description: |
+        Permite al interesado descargar su certificado con el token opaco del
+        QR, sin sesión de administrador (RF-15, RN-15.3). Los certificados
+        revocados también se pueden descargar (RN-15.5).
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 40
+            maxLength: 64
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404":
+          description: Token no encontrado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "410":
+          description: Token expirado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   # ============================================================
   # AUDIT
   # ============================================================
@@ -829,6 +1187,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditLogList"
+
+  /audit-logs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [audit]
+      summary: Detalle de un registro de auditoría
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogRead"
+        "404": { $ref: "#/components/responses/NotFound" }
 
   # ============================================================
   # EMAIL
@@ -930,6 +1303,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/EmailLogList" }
+
+  /email-logs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PathId"
+    get:
+      tags: [email]
+      summary: Detalle de un registro de envío
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailLogRead" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
 # ============================================================
 # COMPONENTS
@@ -1133,6 +1520,12 @@ components:
         name: { type: string, maxLength: 255 }
         issue_date: { type: string, format: date, nullable: true }
 
+    EnrollmentUpdate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        issue_date: { type: string, format: date, nullable: true }
+
     EnrollmentRead:
       allOf:
         - $ref: "#/components/schemas/EnrollmentWrite"
@@ -1142,6 +1535,7 @@ components:
             id: { type: string, format: uuid }
             status: { $ref: "#/components/schemas/EnrollmentStatus" }
             created_at: { type: string, format: date-time }
+            certificate_type_name: { type: string }
             counts:
               type: object
               properties:
@@ -1161,6 +1555,22 @@ components:
               items: { $ref: "#/components/schemas/EnrollmentRead" }
 
     # ---------------- PersonEnrollment ----------------
+    PersonRead:
+      type: object
+      required: [id, dni, full_name]
+      properties:
+        id: { type: string, format: uuid }
+        dni: { type: string }
+        full_name: { type: string }
+        email: { type: string, nullable: true }
+
+    PersonWrite:
+      type: object
+      properties:
+        full_name: { type: string, maxLength: 255 }
+        dni: { type: string, maxLength: 20 }
+        email: { type: string, format: email, nullable: true }
+
     PersonEnrollmentStatus:
       type: string
       enum: [pending, issued, error, skipped]
@@ -1174,9 +1584,17 @@ components:
         source_row: { type: integer }
         status: { $ref: "#/components/schemas/PersonEnrollmentStatus" }
         error_message: { type: string, nullable: true }
+        full_name: { type: string, nullable: true }
+        dni: { type: string, nullable: true }
         email: { type: string, format: email, nullable: true }
-        # NOTA: `email` es PII; solo se expone en endpoints admin.
-        # NO se expone el DNI ni row_data completo por privacidad.
+        row_data: { type: object, additionalProperties: true }
+        # NOTA: `dni`, `full_name`, `email` y `row_data` son datos admin
+        # (endpoints autenticados); no se exponen en `/public/*`.
+
+    PersonEnrollmentUpdate:
+      type: object
+      properties:
+        row_data: { type: object, additionalProperties: true }
 
     PersonEnrollmentList:
       allOf:
@@ -1196,7 +1614,44 @@ components:
         total_rows: { type: integer }
         ok_rows: { type: integer }
         error_rows: { type: integer }
-        errors_csv_url: { type: string, format: uri, nullable: true }
+        skipped_rows: { type: integer, default: 0 }
+        errors_csv_url: { type: string, nullable: true }
+
+    ParticipantWrite:
+      type: object
+      required: [values]
+      properties:
+        values:
+          type: object
+          additionalProperties: true
+          description: Mapa `field_key` → valor del participante.
+
+    # ---------------- Asset ----------------
+    AssetKind:
+      type: string
+      enum: [signature, seal, logo]
+
+    AssetReadKind:
+      type: string
+      enum: [signature, seal, logo, qr]
+
+    AssetRead:
+      type: object
+      required: [id, kind, mime, sha256, url]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/AssetReadKind" }
+        mime: { type: string }
+        sha256: { type: string }
+        url: { type: string }
+        created_at: { type: string, format: date-time }
+
+    AssetWrite:
+      type: object
+      required: [kind, file]
+      properties:
+        kind: { $ref: "#/components/schemas/AssetKind" }
+        file: { type: string, format: binary }
 
     # ---------------- Template ----------------
     TemplateWrite:
@@ -1214,6 +1669,12 @@ components:
           required: [id]
           properties:
             id: { type: string, format: uuid }
+
+    TemplateUpdate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        active: { type: boolean }
 
     TemplateList:
       allOf:
@@ -1238,6 +1699,16 @@ components:
         height_pt: { type: number }
         pdf_presigned: { type: boolean }
         published_at: { type: string, format: date-time, nullable: true }
+        is_active: { type: boolean, description: "Vigente para emitir (RF-08 RN-08.4)." }
+
+    TemplateVersionList:
+      allOf:
+        - $ref: "#/components/schemas/PaginationMeta"
+        - type: object
+          properties:
+            results:
+              type: array
+              items: { $ref: "#/components/schemas/TemplateVersionRead" }
 
     # ---------------- Placements ----------------
     PlacementBase:
@@ -1250,6 +1721,7 @@ components:
         w_ratio: { type: number, minimum: 0, maximum: 1 }
         h_ratio: { type: number, minimum: 0, maximum: 1 }
         z_index: { type: integer, default: 0 }
+        rotation: { type: number, default: 0 }
 
     ParagraphFormat:
       type: object
@@ -1262,6 +1734,9 @@ components:
         line_height: { type: number, default: 1.2 }
         overflow: { type: string, enum: [clip, shrink, wrap], default: shrink }
         uppercase: { type: boolean, default: false }
+        bold: { type: boolean, default: false }
+        italic: { type: boolean, default: false }
+        underline: { type: boolean, default: false }
         prefix: { type: string, maxLength: 50 }
         suffix: { type: string, maxLength: 50 }
         date_format: { type: string, default: "dd/MM/yyyy" }
@@ -1335,6 +1810,9 @@ components:
       properties:
         id: { type: string, format: uuid }
         certificate_type_id: { type: string, format: uuid }
+        certificate_type_name: { type: string }
+        certificate_code: { type: string, nullable: true }
+        full_name: { type: string, nullable: true }
         template_version_id: { type: string, format: uuid }
         issued_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time, nullable: true }
@@ -1371,9 +1849,10 @@ components:
           type: array
           items:
             type: object
-            required: [certificate_type_name, issued_at, status, token]
+            required: [certificate_type_name, certificate_code, issued_at, status, token]
             properties:
               certificate_type_name: { type: string }
+              certificate_code: { type: string }
               issued_at: { type: string, format: date-time }
               status: { type: string, enum: [issued, revoked] }
               token: { type: string }

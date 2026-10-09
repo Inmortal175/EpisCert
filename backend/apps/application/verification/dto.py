@@ -13,6 +13,7 @@ class CertificateSummary:
     """Item returned by verification by DNI."""
 
     certificate_type_name: str
+    certificate_code: str
     issued_at: datetime
     status: str
     token: str
@@ -27,3 +28,12 @@ class CertificateView:
     status: str
     revoked_at: datetime | None
     revocation_reason: str | None
+
+
+@dataclass(frozen=True)
+class CertificateDocument:
+    """Internal reference used to serve the PDF (never serialized publicly)."""
+
+    certificate_id: object
+    pdf_uri: str
+    status: str

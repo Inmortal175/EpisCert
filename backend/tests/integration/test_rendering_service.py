@@ -168,6 +168,31 @@ def test_render_non_presigned_uses_reportlab(setup):
     assert "Juan" in reader.pages[0].extract_text()
 
 
+def test_render_with_background_overlays_base_pdf(setup):
+    from reportlab.pdfgen import canvas as canvas_module
+
+    buffer = io.BytesIO()
+    base = canvas_module.Canvas(buffer, pagesize=(595.0, 842.0))
+    base.drawString(40, 400, "FONDO-UNICO-E2E")
+    base.showPage()
+    base.save()
+    base_pdf = buffer.getvalue()
+
+    def loader(uri):
+        return base_pdf if uri == "s3://x.pdf" else None
+
+    pdf = RenderingService(asset_loader=loader).render(
+        setup["version"],
+        make_snapshot(nombre="Juan Pérez", nota="18"),
+        [],
+        with_background=True,
+    )
+
+    text = _text(pdf)
+    assert "FONDO-UNICO-E2E" in text
+    assert "Juan" in text
+
+
 def test_render_with_asset_loader(setup):
     image = _add_image(setup["version"])
     calls = []

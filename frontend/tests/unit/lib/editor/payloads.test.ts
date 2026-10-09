@@ -20,6 +20,7 @@ describe("editor payloads", () => {
       w_ratio: 0.4,
       h_ratio: 0.05,
       z_index: 0,
+      rotation: 0,
       paragraph_format: {
         align: "left",
         valign: "top",
@@ -29,6 +30,9 @@ describe("editor payloads", () => {
         line_height: 1.2,
         overflow: "shrink",
         uppercase: false,
+        bold: false,
+        italic: false,
+        underline: false,
         prefix: "",
         suffix: "",
         date_format: "dd/MM/yyyy",
@@ -52,6 +56,7 @@ describe("editor payloads", () => {
       w_ratio: 0.2,
       h_ratio: 0.2,
       z_index: 0,
+      rotation: 0,
       only_if_presigned_false: false,
     });
 

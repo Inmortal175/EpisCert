@@ -22,3 +22,7 @@ class EnrollmentRepository(Protocol):
     def list(self) -> list[Any]:
         """Return all Enrollments (with certificate_type loaded)."""
         ...
+
+    def update(self, enrollment: Any, *, name: str | None = None, issue_date: Any = None) -> Any:
+        """Update the given Enrollment's editable fields and return it."""
+        ...

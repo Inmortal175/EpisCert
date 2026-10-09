@@ -1,4 +1,5 @@
 from apps.persistence.models import (
+    CertificateType,
     FieldPlacement,
     ImagePlacement,
     ParagraphFormat,
@@ -12,6 +13,7 @@ class DjangoTemplateVersionRepository:
     def get_for_update(self, template_version_id):
         return (
             TemplateVersion.objects.select_for_update()
+            .select_related("template")
             .filter(id=template_version_id)
             .first()
         )
@@ -50,6 +52,19 @@ class DjangoTemplateVersionRepository:
         )
 
     def get_published_for_certificate_type(self, certificate_type_id):
+        # La versión vigente explícita tiene prioridad (RF-08 RN-08.4/5);
+        # si no hay, se mantiene el comportamiento previo (mayor número).
+        active_id = (
+            CertificateType.objects.filter(id=certificate_type_id)
+            .values_list("active_version_id", flat=True)
+            .first()
+        )
+        if active_id:
+            active = TemplateVersion.objects.filter(
+                id=active_id, published_at__isnull=False
+            ).first()
+            if active is not None:
+                return active
         return (
             TemplateVersion.objects.filter(
                 template__certificate_type_id=certificate_type_id,
@@ -57,6 +72,11 @@ class DjangoTemplateVersionRepository:
             )
             .order_by("-version")
             .first()
+        )
+
+    def set_active_version(self, certificate_type_id, template_version_id) -> None:
+        CertificateType.objects.filter(id=certificate_type_id).update(
+            active_version_id=template_version_id
         )
 
     def exists_published_for_certificate_type(self, certificate_type_id) -> bool:
@@ -120,6 +140,7 @@ class DjangoTemplateVersionRepository:
                 w_ratio=placement.w_ratio,
                 h_ratio=placement.h_ratio,
                 z_index=placement.z_index,
+                rotation=placement.rotation,
             )
             paragraph_format = getattr(placement, "paragraph_format", None)
             if paragraph_format is not None:
@@ -133,6 +154,9 @@ class DjangoTemplateVersionRepository:
                     line_height=paragraph_format.line_height,
                     overflow=paragraph_format.overflow,
                     uppercase=paragraph_format.uppercase,
+                    bold=paragraph_format.bold,
+                    italic=paragraph_format.italic,
+                    underline=paragraph_format.underline,
                     prefix=paragraph_format.prefix,
                     suffix=paragraph_format.suffix,
                     date_format=paragraph_format.date_format,
@@ -148,5 +172,6 @@ class DjangoTemplateVersionRepository:
                 w_ratio=image.w_ratio,
                 h_ratio=image.h_ratio,
                 z_index=image.z_index,
+                rotation=image.rotation,
                 only_if_presigned_false=image.only_if_presigned_false,
             )

@@ -252,3 +252,18 @@ def test_ingest_rejects_invalid_file_format(setup):
             file_bytes=b"not an xlsx",
             mapping=MAPPING,
         )
+
+
+@pytest.mark.rf("RF-04")
+def test_ingest_blocked_while_issuing(setup):
+    from apps.domain.exceptions import DomainError
+
+    setup["enrollment"].status = "issuing"
+    setup["enrollment"].save(update_fields=["status"])
+
+    with pytest.raises(DomainError, match="enrollment_not_editable"):
+        ExcelIngestionService().ingest(
+            enrollment=setup["enrollment"],
+            file_bytes=b"not an xlsx",
+            mapping=MAPPING,
+        )

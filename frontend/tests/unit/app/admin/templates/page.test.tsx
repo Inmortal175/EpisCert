@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 vi.mock("@/lib/api/resources", () => ({
   listTemplates: vi.fn(),
   listCertificateTypes: vi.fn(),
+  updateTemplate: vi.fn(),
 }));
 
 import TemplatesPage from "@/app/admin/templates/page";

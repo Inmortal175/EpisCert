@@ -54,7 +54,15 @@ def add_certificate(
     certificate = Certificate.objects.create(
         person_enrollment=person_enrollment,
         template_version=version,
-        data_snapshot={"values": {"dni": person.dni}},
+        data_snapshot={
+            "template_version_id": str(version.id),
+            "field_keys": ["nota"],
+            "system_fields": {
+                "issue_date": "2026-01-01",
+                "certificate_code": f"CERT-{token}",
+            },
+            "values": {"dni": person.dni},
+        },
         pdf_uri="s3://cert.pdf",
         pdf_sha256="1" * 64,
         issued_at=issued_at or DEFAULT_ISSUED_AT,

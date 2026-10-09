@@ -6,7 +6,7 @@ import { CertificateTypeForm } from "@/components/admin/certificate-types/certif
 import { renderWithIntl } from "@/tests/unit/test-utils";
 
 const baseProps = {
-  initialValues: { code: "", name: "", description: "", active: true },
+  initialValues: { name: "", description: "", active: true },
   isSubmitting: false,
   serverError: null,
   submitLabel: "Crear",
@@ -29,13 +29,11 @@ describe("CertificateTypeForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     renderWithIntl(<CertificateTypeForm {...baseProps} onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText("Código"), "PY");
     await userEvent.type(screen.getByLabelText("Nombre"), "Python");
     await userEvent.click(screen.getByRole("button", { name: "Crear" }));
 
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({
-        code: "PY",
         name: "Python",
         description: undefined,
         active: true,

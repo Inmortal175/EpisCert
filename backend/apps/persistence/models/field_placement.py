@@ -20,6 +20,7 @@ class PlacementBoundsMixin(models.Model):
     w_ratio = RatioField(max_digits=6, decimal_places=5)
     h_ratio = RatioField(max_digits=6, decimal_places=5)
     z_index = models.IntegerField(default=0)
+    rotation = models.DecimalField(max_digits=6, decimal_places=2, default=0)
 
     class Meta:
         abstract = True

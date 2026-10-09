@@ -41,11 +41,11 @@
 | 26 | 2 | 2 | 0 | 0 |
 | 27 | 4 | 4 | 0 | 0 |
 | 28 | 1 | 1 | 0 | 0 |
-| 29 | 1 | 0 | 1 | 0 |
+| 29 | 18 | 18 | 0 | 0 |
 | 30 | 1 | 0 | 1 | 0 |
 | 31 | 1 | 0 | 1 | 0 |
 | Post-MVP | 13 | 13 | 0 | 0 |
-| Total | 168 | 168 | 3 | 0 |
+| Total | 184 | 183 | 2 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -345,6 +345,29 @@
 | ID | Tarea | Origen | Estado | Deps |
 |---|---|---|---|---|
 | T-187 | Dashboard admin: reemplazar `<h1>`/`<p>` manual por `PageHeader` (con breadcrumb = "Administración") + test | RNF-12 | done | — |
+
+## Iteración 29 — Tema visual configurable (branding) (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-188 | Backend: `ThemeSettings` singleton (model + serializers + vistas) | RF-24, INV-13 | done | — |
+| T-189 | Backend: tests del modelo y endpoints (`test_theme_settings.py`) | RF-24, INV-13 | done | T-188 |
+| T-190 | Backend: migración de BD para `ThemeSettings` | RF-24, INV-13 | done | T-188 |
+| T-191 | Backend: registrar URLs (`theme-settings`, `public/theme-settings`, `public/theme-settings/logo`) | RF-24, INV-13 | done | T-188 |
+| T-192 | Frontend: `lib/theme/contrast.ts` (WCAG luminancia + foreground color) + tests | INV-13 | done | — |
+| T-193 | Frontend: `lib/api/resources/theme.ts` (API resource helpers: getThemeSettings, updateThemeSettings, getPublicThemeSettings) | RF-24 | done | — |
+| T-194 | Frontend: `app/layout.tsx` (SSR theme injection con timeout + fallback) | RF-24, INV-13 | done | T-192, T-193 |
+| T-195 | Frontend: componente `BrandingSettingsForm` (color picker + preview en vivo) | RF-24, US-11 | done | T-192, T-193 |
+| T-196 | Frontend: hub `/admin/settings/page.tsx` (cards a Email + Branding) | RF-24, US-11 | done | — |
+| T-197 | Frontend: página `/admin/settings/branding/page.tsx` + formulario de branding | RF-24, US-11 | done | T-195, T-196 |
+| T-198 | Frontend: actualizar `/admin/settings/email/page.tsx` con breadcrumbs consistentes | RF-24 | done | T-196 |
+| T-199 | Frontend: cambiar sidebar de `/admin/settings/email` → `/admin/settings` (hub único) | RF-24, US-11 | done | T-196 |
+| T-200 | Frontend: actualizar `admin-shell.tsx` para usar logo dinámico del tema (fallback a `NEXT_PUBLIC_LOGO_URL`) | RF-24 | done | T-193 |
+| T-201 | Frontend: actualizar `home-search.tsx` para usar logo dinámico del tema | RF-24 | done | T-193 |
+| T-202 | Frontend: agregar tokens `--success` y `--success-foreground` a `globals.css` (refactor de hardcodeados) | RF-24, INV-13 | done | — |
+| T-203 | Frontend: mensajes i18n para admin.settings y admin.settings.branding | RF-24 | done | — |
+| T-204 | Frontend: tests para `layout.tsx` (fetch exitoso + fallback) | RF-24 | done | T-194 |
+| T-205 | Frontend: tests para `BrandingSettingsForm` (renderizado + flujo básico) | RF-24, US-11 | done | T-195 |
 
 ## Backlog post-MVP
 

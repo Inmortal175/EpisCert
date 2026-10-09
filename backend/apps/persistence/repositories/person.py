@@ -15,3 +15,22 @@ class DjangoPersonRepository:
 
     def find_by_dni(self, dni: str) -> Person | None:
         return Person.objects.filter(dni=dni).first()
+
+    def get(self, person_id):
+        return Person.objects.filter(id=person_id).first()
+
+    def exists_with_dni(self, dni: str, exclude_id=None) -> bool:
+        queryset = Person.objects.filter(dni=dni)
+        if exclude_id is not None:
+            queryset = queryset.exclude(id=exclude_id)
+        return queryset.exists()
+
+    def update(self, person, *, full_name=None, dni=None, email=None) -> Person:
+        if full_name is not None:
+            person.full_name = full_name
+        if dni is not None:
+            person.dni = dni
+        if email is not None:
+            person.email = email
+        person.save()
+        return person

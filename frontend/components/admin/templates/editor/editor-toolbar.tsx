@@ -52,30 +52,41 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
   const t = useTranslations("Editor");
 
   const selectedId = useTemplateEditorStore((state) => state.selectedId);
+  const selectedKeys = useTemplateEditorStore((state) => state.selectedKeys);
   const placements = useTemplateEditorStore((state) => state.placements);
   const historyIndex = useTemplateEditorStore((state) => state.historyIndex);
   const historyLength = useTemplateEditorStore((state) => state.history.length);
   const snapStep = useTemplateEditorStore((state) => state.snapStep);
   const setSnapStep = useTemplateEditorStore((state) => state.setSnapStep);
   const updatePlacement = useTemplateEditorStore((state) => state.updatePlacement);
-  const removePlacement = useTemplateEditorStore((state) => state.removePlacement);
   const duplicatePlacement = useTemplateEditorStore(
     (state) => state.duplicatePlacement,
   );
-  const bringToFront = useTemplateEditorStore((state) => state.bringToFront);
-  const sendToBack = useTemplateEditorStore((state) => state.sendToBack);
+  const bringSelectedToFront = useTemplateEditorStore(
+    (state) => state.bringSelectedToFront,
+  );
+  const sendSelectedToBack = useTemplateEditorStore(
+    (state) => state.sendSelectedToBack,
+  );
+  const removeSelected = useTemplateEditorStore((state) => state.removeSelected);
   const undo = useTemplateEditorStore((state) => state.undo);
   const redo = useTemplateEditorStore((state) => state.redo);
 
-  const hasSelection = selectedId !== null;
+  const hasSelection = selectedKeys.length > 0;
   const needsSelection = readOnly || !hasSelection;
   const canUndo = !readOnly && historyIndex > 0;
   const canRedo = !readOnly && historyIndex < historyLength - 1;
-  // INV-09 / T-123: solo se puede duplicar un ImagePlacement.
-  const selectedKind = selectedId
-    ? placements.find((placement) => placement.key === selectedId)?.kind ?? null
-    : null;
-  const canDuplicate = !readOnly && selectedKind === "image";
+  // INV-09 / T-123: solo se puede duplicar ImagePlacements.
+  const selectedPlacements = placements.filter((placement) =>
+    selectedKeys.includes(placement.key),
+  );
+  const canDuplicate =
+    selectedPlacements.length > 0 &&
+    selectedPlacements.every((placement) => placement.kind === "image");
+
+  function duplicateSelected() {
+    selectedKeys.forEach((key) => duplicatePlacement(key));
+  }
 
   function alignSelected(apply: (box: Box) => Box) {
     if (!selectedId) {
@@ -130,8 +141,8 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
         variant="ghost"
         size="icon"
         aria-label={t("duplicate")}
-        disabled={!canDuplicate}
-        onClick={() => selectedId && duplicatePlacement(selectedId)}
+        disabled={!canDuplicate || readOnly}
+        onClick={duplicateSelected}
       >
         <Copy className="h-4 w-4" />
       </Button>
@@ -141,7 +152,7 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
         size="icon"
         aria-label={t("bringToFront")}
         disabled={needsSelection}
-        onClick={() => selectedId && bringToFront(selectedId)}
+        onClick={bringSelectedToFront}
       >
         <ArrowUpToLine className="h-4 w-4" />
       </Button>
@@ -151,7 +162,7 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
         size="icon"
         aria-label={t("sendToBack")}
         disabled={needsSelection}
-        onClick={() => selectedId && sendToBack(selectedId)}
+        onClick={sendSelectedToBack}
       >
         <ArrowDownToLine className="h-4 w-4" />
       </Button>
@@ -161,7 +172,7 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
         size="icon"
         aria-label={t("deletePlacement")}
         disabled={needsSelection}
-        onClick={() => selectedId && removePlacement(selectedId)}
+        onClick={removeSelected}
       >
         <Trash2 className="h-4 w-4" />
       </Button>

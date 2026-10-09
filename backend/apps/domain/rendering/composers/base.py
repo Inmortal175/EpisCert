@@ -21,6 +21,10 @@ class DrawCommand:
     line_height: Any = 1.2
     data: bytes | None = None
     mime: str = ""
+    rotation: Any = 0
+    bold: bool = False
+    italic: bool = False
+    underline: bool = False
 
 
 @runtime_checkable

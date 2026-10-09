@@ -12,7 +12,7 @@ from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen import canvas as canvas_module
 
-from apps.domain.rendering.font_whitelist import resolve
+from apps.domain.rendering.font_whitelist import resolve_style
 
 from .base import DrawCommand
 from .metadata import (
@@ -53,17 +53,31 @@ class ReportLabComposer:
         w = self._to_pt(command.w_ratio, width)
         h = self._to_pt(command.h_ratio, height)
         y = height - y_top - h  # ratios are top-left based; PDF origin is bottom-left
+        rotation = float(command.rotation or 0)
+        pdf.saveState()
+        if rotation:
+            # Pivote en el vértice superior-izquierdo del box, igual que el
+            # editor (Konva rota alrededor de su origen). Konva usa ángulos
+            # horarios (positivo), ReportLab antihorarios: se niega el signo.
+            pivot_x = x
+            pivot_y = y + h
+            pdf.translate(pivot_x, pivot_y)
+            pdf.rotate(-rotation)
+            pdf.translate(-pivot_x, -pivot_y)
         if command.kind == "image":
             self._draw_image(pdf, command, x, y, w, h)
         else:
             self._draw_text(pdf, command, x, y, w, h)
+        pdf.restoreState()
 
     @staticmethod
     def _to_pt(ratio, dimension) -> float:
         return float(Decimal(str(ratio)) * Decimal(str(dimension)))
 
     def _draw_text(self, pdf, command: DrawCommand, x, y, w, h) -> None:
-        font = resolve(command.font_family)
+        font = resolve_style(
+            command.font_family, bool(command.bold), bool(command.italic)
+        )
         size = float(command.font_size_pt)
         line_height = float(command.line_height) if command.line_height else 1.2
         if command.overflow == "shrink":
@@ -76,6 +90,7 @@ class ReportLabComposer:
 
         pdf.saveState()
         pdf.setFillColor(HexColor(command.color_hex))
+        pdf.setStrokeColor(HexColor(command.color_hex))
         pdf.setFont(font, size)
         if command.overflow == "clip":
             path = pdf.beginPath()
@@ -98,7 +113,15 @@ class ReportLabComposer:
                 line_x = x + w - line_width
             else:
                 line_x = x
-            pdf.drawString(line_x, baseline - index * size * line_height, line)
+            line_baseline = baseline - index * size * line_height
+            pdf.drawString(line_x, line_baseline, line)
+            if command.underline and line:
+                pdf.line(
+                    line_x,
+                    line_baseline - 1.5,
+                    line_x + line_width,
+                    line_baseline - 1.5,
+                )
         pdf.restoreState()
 
     @staticmethod

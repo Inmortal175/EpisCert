@@ -1,3 +1,5 @@
+from django.db.models import Max
+
 from apps.persistence.models import PersonEnrollment
 from apps.persistence.models.enums import PersonEnrollmentStatus
 
@@ -59,6 +61,12 @@ class DjangoPersonEnrollmentRepository:
             status=status,
         ).count()
 
+    def next_source_row(self, enrollment_id) -> int:
+        current = PersonEnrollment.objects.filter(
+            enrollment_id=enrollment_id
+        ).aggregate(max_row=Max("source_row"))["max_row"]
+        return (current or 0) + 1
+
     def list_pending(self, enrollment_id) -> list[PersonEnrollment]:
         return list(
             PersonEnrollment.objects.filter(
@@ -68,3 +76,21 @@ class DjangoPersonEnrollmentRepository:
             .select_related("person", "enrollment__certificate_type")
             .order_by("source_row")
         )
+
+    def get(self, enrollment_id, person_enrollment_id) -> PersonEnrollment | None:
+        return (
+            PersonEnrollment.objects.filter(
+                id=person_enrollment_id, enrollment_id=enrollment_id
+            )
+            .select_related("person", "enrollment__certificate_type")
+            .first()
+        )
+
+    def mark_pending(self, person_enrollment: PersonEnrollment) -> None:
+        person_enrollment.status = PersonEnrollmentStatus.PENDING
+        person_enrollment.error_message = ""
+        person_enrollment.save(update_fields=["status", "error_message"])
+
+    def set_row_data(self, person_enrollment: PersonEnrollment, row_data: dict) -> None:
+        person_enrollment.row_data = row_data
+        person_enrollment.save(update_fields=["row_data"])

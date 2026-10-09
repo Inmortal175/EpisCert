@@ -27,6 +27,7 @@ const fieldPayload = {
   w_ratio: 0.4,
   h_ratio: 0.05,
   z_index: 0,
+  rotation: 0,
 };
 
 beforeEach(() => {
@@ -67,6 +68,7 @@ describe("placements resource", () => {
       w_ratio: 0.2,
       h_ratio: 0.2,
       z_index: 0,
+      rotation: 0,
       only_if_presigned_false: false,
     };
 

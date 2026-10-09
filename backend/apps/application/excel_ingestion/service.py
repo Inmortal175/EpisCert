@@ -18,6 +18,7 @@ from apps.domain.exceptions import DomainError
 from .parser import is_valid_xlsx, read_rows
 from .report import IngestionReport
 from .resolver import PersonResolver
+from .template import build_template
 
 logger = logging.getLogger(__name__)
 
@@ -45,9 +46,20 @@ class ExcelIngestionService:
         self._audit = audit_log_repository or get_repository("audit_log")
         self._uow = unit_of_work or get_repository("unit_of_work")
 
+    def build_template(self, enrollment: Any) -> bytes:
+        """Return an XLSX template with one column per field definition."""
+        definitions = self._fields.list_for_certificate_type(
+            enrollment.certificate_type_id
+        )
+        if not definitions:
+            raise DomainError("certificate_type_has_no_fields")
+        return build_template(definitions)
+
     def ingest(
         self, *, enrollment: Any, file_bytes: bytes, mapping: dict[str, str]
     ) -> IngestionReport:
+        if enrollment.status in ("issuing", "archived"):
+            raise DomainError("enrollment_not_editable")
         if not is_valid_xlsx(file_bytes):
             raise DomainError("invalid_file_format")
 

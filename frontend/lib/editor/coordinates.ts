@@ -24,6 +24,11 @@ export function roundRatio(value: number): number {
   return Number(value.toFixed(RATIO_DECIMALS));
 }
 
+/** Restringe un valor al rango [min, max]. */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 export function pixelToRatio(pixel: number, total: number): number {
   if (total <= 0) {
     return 0;

@@ -33,7 +33,12 @@ class RenderingService:
             self._overlay = composers["overlay"]
 
     def render(
-        self, template_version: Any, data_snapshot: dict, image_placements: list
+        self,
+        template_version: Any,
+        data_snapshot: dict,
+        image_placements: list,
+        *,
+        with_background: bool = False,
     ) -> bytes:
         values = data_snapshot.get("values", {})
         commands: list[DrawCommand] = []
@@ -46,7 +51,11 @@ class RenderingService:
             if command is not None:
                 commands.append(command)
 
-        composer = self._overlay if template_version.pdf_presigned else self._reportlab
+        # `with_background` forces the overlay composer so the uploaded PDF is
+        # kept as the background (used by the editor preview even for
+        # non-presigned templates). Issuance keeps the ADR-005 rule.
+        use_overlay = with_background or template_version.pdf_presigned
+        composer = self._overlay if use_overlay else self._reportlab
         return composer.compose(template_version, commands)
 
     @staticmethod
@@ -79,6 +88,10 @@ class RenderingService:
             valign=paragraph_format.valign,
             overflow=paragraph_format.overflow,
             line_height=paragraph_format.line_height,
+            rotation=getattr(placement, "rotation", 0),
+            bold=getattr(paragraph_format, "bold", False),
+            italic=getattr(paragraph_format, "italic", False),
+            underline=getattr(paragraph_format, "underline", False),
         )
 
     def _image_command(self, template_version: Any, image: Any) -> DrawCommand | None:
@@ -99,4 +112,5 @@ class RenderingService:
             kind="image",
             data=data,
             mime=image.asset.mime,
+            rotation=getattr(image, "rotation", 0),
         )

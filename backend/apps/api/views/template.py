@@ -15,6 +15,7 @@ from apps.api.serializers.template import (
     ImagePlacementWriteSerializer,
     ParagraphFormatSerializer,
     TemplateReadSerializer,
+    TemplateUpdateSerializer,
     TemplateVersionReadSerializer,
     TemplateWriteSerializer,
 )
@@ -30,7 +31,7 @@ from apps.persistence.models import (
 
 
 class TemplateViewSet(viewsets.ModelViewSet):
-    http_method_names = ["get", "post", "head", "options"]
+    http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
         queryset = Template.objects.select_related("certificate_type").order_by("name")
@@ -43,7 +44,18 @@ class TemplateViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         if self.action in ("list", "retrieve"):
             return TemplateReadSerializer
+        if self.action == "partial_update":
+            return TemplateUpdateSerializer
         return TemplateWriteSerializer
+
+    def partial_update(self, request, *args, **kwargs):
+        template = self.get_object()
+        serializer = TemplateUpdateSerializer(
+            template, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(TemplateReadSerializer(template).data)
 
     def create(self, request, *args, **kwargs):
         serializer = TemplateWriteSerializer(data=request.data)
@@ -63,7 +75,10 @@ class TemplateViewSet(viewsets.ModelViewSet):
         template = self.get_object()
         if request.method == "GET":
             serializer = TemplateVersionReadSerializer(
-                template.versions.all().order_by("-version"), many=True
+                template.versions.select_related(
+                    "template__certificate_type"
+                ).order_by("-version"),
+                many=True,
             )
             return Response(serializer.data)
 
@@ -226,6 +241,11 @@ class TemplateVersionViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="publish")
     def publish(self, request, pk=None):
         template_version = TemplateVersionService().publish(pk)
+        return Response(TemplateVersionReadSerializer(template_version).data)
+
+    @action(detail=True, methods=["post"], url_path="activate")
+    def activate(self, request, pk=None):
+        template_version = TemplateVersionService().activate(pk)
         return Response(TemplateVersionReadSerializer(template_version).data)
 
     @action(detail=True, methods=["post"], url_path="preview")

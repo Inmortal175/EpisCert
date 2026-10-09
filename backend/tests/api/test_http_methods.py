@@ -40,11 +40,12 @@ def test_delete_enrollment_returns_405(auth_client):
     assert response.status_code == 405
 
 
-def test_patch_enrollment_returns_405(auth_client):
+def test_patch_enrollment_is_allowed(auth_client):
+    # PATCH está permitido para editar la promoción (RF-03); 404 si no existe.
     response = auth_client.patch(
         f"/api/v1/enrollments/{_random_id()}", {}, format="json"
     )
-    assert response.status_code == 405
+    assert response.status_code == 404
 
 
 def test_put_template_returns_405(auth_client):

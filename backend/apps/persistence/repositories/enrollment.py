@@ -32,3 +32,11 @@ class DjangoEnrollmentRepository:
         return list(
             Enrollment.objects.select_related("certificate_type").order_by("-created_at")
         )
+
+    def update(self, enrollment, *, name=None, issue_date=None) -> Enrollment:
+        if name is not None:
+            enrollment.name = name
+        if issue_date is not None:
+            enrollment.issue_date = issue_date
+        enrollment.save()
+        return enrollment

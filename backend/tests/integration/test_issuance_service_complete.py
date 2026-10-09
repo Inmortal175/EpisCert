@@ -211,3 +211,64 @@ def test_issue_qr_injection_failure_marks_person_enrollment_error(setup):
     assert "qr boom" in setup["pe"].error_message
     assert Certificate.objects.filter(person_enrollment=setup["pe"]).count() == 0
     assert AuditLog.objects.filter(action="issuance_failed").exists()
+
+
+def test_issue_keeps_template_background(db, storage_tmp):
+    import io
+
+    from pypdf import PdfReader
+    from reportlab.pdfgen import canvas as canvas_module
+
+    from apps.persistence.models import TemplateVersion
+
+    data = _build_setup(with_qr=True)
+    buffer = io.BytesIO()
+    base = canvas_module.Canvas(buffer, pagesize=(595.0, 842.0))
+    base.drawString(40, 400, "FONDO-CERTIFICADO")
+    base.showPage()
+    base.save()
+    uri = _storage().save(buffer.getvalue(), "templates/base-cert.pdf")
+    TemplateVersion.objects.filter(id=data["version"].id).update(pdf_uri=uri)
+    data["version"].refresh_from_db()
+
+    certificate = IssuanceService().issue(data["pe"], data["version"])
+
+    stored = _storage().get(certificate.pdf_uri)
+    text = PdfReader(io.BytesIO(stored)).pages[0].extract_text()
+    assert "FONDO-CERTIFICADO" in text
+
+
+def test_rerender_rebuilds_pdf_with_background(db, storage_tmp):
+    import io
+
+    from pypdf import PdfReader
+    from reportlab.pdfgen import canvas as canvas_module
+
+    from apps.application.registry import get_repository
+    from apps.persistence.models import TemplateVersion
+
+    data = _build_setup(with_qr=True)
+    buffer = io.BytesIO()
+    base = canvas_module.Canvas(buffer, pagesize=(595.0, 842.0))
+    base.drawString(40, 400, "FONDO-CERTIFICADO")
+    base.showPage()
+    base.save()
+    storage = get_repository("storage")
+    uri = storage.save(buffer.getvalue(), "templates/base-rr.pdf")
+    TemplateVersion.objects.filter(id=data["version"].id).update(pdf_uri=uri)
+    data["version"].refresh_from_db()
+
+    certificate = IssuanceService().issue(data["pe"], data["version"])
+    # Simular un certificado antiguo emitido sin fondo.
+    blank_uri = storage.save(b"%PDF-1.4 blank", "certificates/blank.pdf")
+    certificate.pdf_uri = blank_uri
+    certificate.pdf_sha256 = "0" * 64
+    certificate.save(update_fields=["pdf_uri", "pdf_sha256"])
+    token_before = certificate.verification_token.token
+
+    updated = IssuanceService().rerender(certificate)
+
+    text = PdfReader(io.BytesIO(storage.get(updated.pdf_uri))).pages[0].extract_text()
+    assert "FONDO-CERTIFICADO" in text
+    assert updated.pdf_sha256 != "0" * 64
+    assert updated.verification_token.token == token_before

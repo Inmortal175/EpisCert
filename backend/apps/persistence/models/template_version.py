@@ -50,7 +50,8 @@ class TemplateVersion(UUIDModel):
     def publish(self) -> None:
         if self.published_at is not None:
             raise DomainError("version_already_published")
-        # TODO(iter-4): TemplateVersionService debe validar >=1 FieldPlacement
-        # antes de llamar a este método (RN-08.1, US-03).
+        # La validación de >=1 FieldPlacement (RN-08.1, US-03) vive en
+        # `TemplateVersionService.publish()`, el punto de entrada de la
+        # aplicación. Este método es de bajo nivel y no la repite.
         self.published_at = timezone.now()
         self.save(update_fields=["published_at"])

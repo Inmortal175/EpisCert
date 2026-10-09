@@ -152,9 +152,20 @@ def test_list_certificates(auth_client, storage_tmp):
     body = response.json()
     assert body["count"] == 1
     assert body["page"] == 1
-    assert body["page_size"] == 20
+    assert body["page_size"] == 10
     assert body["results"][0]["id"] == str(certificate.id)
     assert body["results"][0]["status"] == "issued"
+
+
+def test_list_certificates_includes_holder_and_type(auth_client, storage_tmp):
+    _issue_certificate()
+    response = auth_client.get("/api/v1/certificates")
+
+    row = response.json()["results"][0]
+
+    assert row["full_name"] == "Juan Pérez"
+    assert row["certificate_type_name"]
+    assert row["certificate_code"]
 
 
 def test_list_certificates_filter_status(auth_client, storage_tmp):

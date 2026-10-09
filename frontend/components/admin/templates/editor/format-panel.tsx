@@ -244,6 +244,42 @@ export function FormatPanel({ readOnly = false }: { readOnly?: boolean }) {
           <Label htmlFor="uppercase">{t("format.uppercase")}</Label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <input
+              id="bold"
+              type="checkbox"
+              className="h-4 w-4 rounded border-input"
+              checked={format.bold}
+              disabled={readOnly}
+              onChange={(event) => patch({ bold: event.target.checked })}
+            />
+            <Label htmlFor="bold">{t("format.bold")}</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              id="italic"
+              type="checkbox"
+              className="h-4 w-4 rounded border-input"
+              checked={format.italic}
+              disabled={readOnly}
+              onChange={(event) => patch({ italic: event.target.checked })}
+            />
+            <Label htmlFor="italic">{t("format.italic")}</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              id="underline"
+              type="checkbox"
+              className="h-4 w-4 rounded border-input"
+              checked={format.underline}
+              disabled={readOnly}
+              onChange={(event) => patch({ underline: event.target.checked })}
+            />
+            <Label htmlFor="underline">{t("format.underline")}</Label>
+          </div>
+        </div>
+
         <FieldRow id="prefix" label={t("format.prefix")}>
           <Input
             id="prefix"

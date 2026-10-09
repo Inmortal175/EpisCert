@@ -12,15 +12,36 @@
     "loginCta": "Acceso administrativo"
   },
   "Home": {
-    "searchTitle": "Verifica un certificado",
+    "appName": "Certificados",
+    "heroTitle": "Verificación de certificados",
+    "heroSubtitle": "Consulta el estado de los certificados emitidos. Ingresa el DNI del titular para ver y descargar sus certificados.",
     "searchLabel": "DNI",
     "searchPlaceholder": "Ingrese el DNI del titular",
+    "searchHint": "8 dígitos, sin puntos ni guiones.",
     "searchSubmit": "Buscar",
+    "searching": "Buscando…",
     "resultsTitle": "Certificados encontrados",
+    "initialHint": "Ingresa un DNI y presiona Buscar para comenzar.",
     "noResults": "No se encontraron certificados para ese DNI.",
     "invalidDni": "Ingrese un DNI válido.",
     "tooManyRequests": "Demasiadas solicitudes. Intente más tarde.",
     "error": "Ocurrió un error al buscar. Intente de nuevo.",
+    "view": "Ver",
+    "download": "Descargar",
+    "exportCsv": "Exportar CSV",
+    "noMatches": "Ningún certificado coincide con los filtros.",
+    "filters": {
+      "status": "Estado",
+      "type": "Tipo",
+      "all": "Todos"
+    },
+    "columns": {
+      "certificate": "Certificado",
+      "code": "Código",
+      "issuedAt": "Emitido",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
     "status": {
       "issued": "Vigente",
       "revoked": "Revocado"
@@ -94,6 +115,7 @@
     "error": "No se pudieron cargar los datos.",
     "retry": "Reintentar",
     "page": "Página {page} de {total}",
+    "pageSize": "Filas por página",
     "previous": "Anterior",
     "next": "Siguiente"
   },
@@ -148,7 +170,31 @@
       "code": "Código",
       "name": "Nombre",
       "description": "Descripción",
-      "active": "Activo"
+      "active": "Activo",
+      "fields": "Campos"
+    },
+    "configureFieldsTitle": "Configurar campos",
+    "configureFieldsDescription": "Agrega los campos que tendrá el certificado",
+    "created": "Tipo de certificado creado",
+    "fields": {
+      "title": "Campos del certificado",
+      "description": "Define los campos que se cargan por Excel y se muestran en el certificado.",
+      "empty": "Aún no hay campos definidos.",
+      "addBase": "Agregar campos base",
+      "key": "Clave",
+      "label": "Etiqueta",
+      "source": "Origen",
+      "sourcePath": "Ruta de origen",
+      "dataType": "Tipo de dato",
+      "required": "Obligatorio",
+      "requiredField": "Campo obligatorio",
+      "addField": "Agregar campo",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteTitle": "Eliminar campo",
+      "deleteDescription": "¿Eliminar el campo \"{name}\"? Solo si no está usado en una plantilla.",
+      "save": "Guardar",
+      "cancel": "Cancelar"
     }
   },
   "Templates": {
@@ -186,10 +232,19 @@
     "delete": "Eliminar",
     "states": {
       "draft": "Borrador",
-      "published": "Publicada"
+      "published": "Publicada",
+      "current": "Vigente"
     },
     "deleteTitle": "Eliminar versión",
     "deleteDescription": "¿Eliminar la versión {version}? Solo se pueden eliminar versiones en borrador.",
+    "activate": "Usar esta versión",
+    "activateTitle": "Marcar como versión vigente",
+    "activateDescription": "La versión {version} pasará a ser la vigente para emitir certificados. No se duplica ninguna versión.",
+    "edit": "Editar",
+    "editTitle": "Editar plantilla",
+    "editDescription": "Actualiza el nombre o el estado de la plantilla.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
     "upload": {
       "label": "Archivo PDF",
       "dropHint": "Arrastre el PDF aquí o haga clic para seleccionar.",
@@ -239,6 +294,10 @@
     "paletteTitle": "Campos",
     "paletteEmpty": "Todos los campos ya están colocados.",
     "addField": "Agregar",
+    "objectsTitle": "Objetos",
+    "objectsEmpty": "Aún no hay objetos en el lienzo.",
+    "objectField": "Campo",
+    "objectImage": "Imagen",
     "deletePlacement": "Eliminar placement",
     "selectPlacement": "Seleccione un placement para editarlo.",
     "unsaved": "Cambios sin guardar",
@@ -256,6 +315,9 @@
       "lineHeight": "Interlineado",
       "overflow": "Desborde",
       "uppercase": "Mayúsculas",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "underline": "Subrayado",
       "prefix": "Prefijo",
       "suffix": "Sufijo",
       "dateFormat": "Formato de fecha",
@@ -281,14 +343,38 @@
     "publishDescription": "Una vez publicada, la versión es inmutable. ¿Desea continuar?",
     "publishConfirm": "Publicar",
     "publishErrorNoPlacements": "La plantilla no tiene placements.",
-    "publishErrorAlready": "La versión ya está publicada."
+    "publishErrorAlready": "La versión ya está publicada.",
+    "assetsTitle": "Recursos",
+    "assetsEmpty": "No hay recursos cargados.",
+    "addAsset": "Agregar",
+    "uploadAsset": "Subir imagen",
+    "assetKind": "Tipo",
+    "kindSignature": "Firma",
+    "kindSeal": "Sello",
+    "kindLogo": "Logo",
+    "kindQr": "QR",
+    "addQr": "Agregar QR",
+    "assetUploadError": "No se pudo subir la imagen.",
+    "selectMultipleHint": "Shift+clic para seleccionar varios objetos.",
+    "moveHint": "Usa las flechas para mover la selección."
   },
   "Enrollments": {
     "title": "Promociones",
     "description": "Promociones y sus inscripciones.",
     "view": "Ver detalle",
+    "newTitle": "Nueva promoción",
+    "newDescription": "Crea una promoción para cargar participantes y emitir certificados.",
+    "create": "Crear promoción",
+    "createShort": "Nueva promoción",
+    "selectType": "Selecciona un tipo de certificado",
+    "form": {
+      "name": "Nombre",
+      "type": "Tipo de certificado",
+      "issueDate": "Fecha de emisión (opcional)"
+    },
     "columns": {
       "name": "Nombre",
+      "type": "Tipo",
       "status": "Estado",
       "createdAt": "Creada",
       "actions": "Acciones"
@@ -314,13 +400,85 @@
       "person": "Persona",
       "sourceRow": "Fila",
       "status": "Estado",
-      "error": "Error"
+      "error": "Error",
+      "unresolved": "Sin identificar",
+      "actions": "Acciones"
     },
     "personStatuses": {
       "pending": "Pendiente",
       "issued": "Emitido",
       "error": "Error",
       "skipped": "Omitido"
+    },
+    "actions": {
+      "upload": "Cargar Excel",
+      "issue": "Emitir",
+      "addParticipant": "Agregar asistente",
+      "editParticipant": "Editar datos",
+      "retry": "Reintentar"
+    },
+    "editParticipantTitle": "Editar datos del participante",
+    "editParticipantDescription": "Corrige el nombre, DNI o correo. Afecta a emisiones futuras; los certificados ya emitidos no cambian.",
+    "editEnrollment": "Editar",
+    "editEnrollmentTitle": "Editar promoción",
+    "editEnrollmentDescription": "Corrige el nombre o la fecha de emisión. La fecha solo se puede cambiar antes de emitir.",
+    "issueDateLocked": "La fecha de emisión no se puede cambiar porque la promoción ya fue emitida.",
+    "editForm": {
+      "fullName": "Nombre completo",
+      "dni": "DNI",
+      "email": "Correo",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    },
+    "upload": {
+      "title": "Cargar participantes",
+      "description": "Mapea las columnas del Excel a los campos del tipo de certificado.",
+      "enrollment": "Promoción",
+      "file": "Archivo Excel (.xlsx)",
+      "mapping": "Mapeo de columnas",
+      "column": "Columna",
+      "field": "Campo",
+      "addMapping": "Agregar columna",
+      "removeMapping": "Quitar",
+      "selectField": "Selecciona un campo",
+      "submit": "Procesar archivo",
+      "processing": "Procesando…",
+      "selectFile": "Selecciona un archivo .xlsx.",
+      "resultTitle": "Resultado de la carga",
+      "total": "Filas totales",
+      "ok": "Correctas",
+      "errors": "Con error",
+      "skipped": "Omitidas",
+      "downloadErrors": "Descargar errores (CSV)",
+      "downloadTemplate": "Descargar plantilla",
+      "downloadTemplateNoFields": "Primero define campos en el tipo de certificado",
+      "noFields": "Este tipo de certificado no tiene campos definidos. Defínelos en",
+      "defineFields": "Tipos de certificado"
+    },
+    "participant": {
+      "title": "Agregar participante",
+      "description": "Registra un participante de forma unitaria con los datos del tipo de certificado.",
+      "submit": "Agregar participante",
+      "submitting": "Agregando…",
+      "success": "Participante agregado correctamente.",
+      "noFields": "Este tipo de certificado aún no tiene campos definidos. Defínelos en",
+      "defineFields": "Tipos de certificado"
+    },
+    "issue": {
+      "title": "Emitir certificados",
+      "description": "Marca la promoción como lista y emite los certificados pendientes.",
+      "markReady": "Marcar como lista",
+      "issue": "Emitir certificados",
+      "confirmMarkReadyTitle": "Marcar promoción como lista",
+      "confirmMarkReadyDescription": "La promoción pasará a estado lista para emitir. ¿Desea continuar?",
+      "confirmIssueTitle": "Emitir certificados",
+      "confirmIssueDescription": "Se generarán los certificados de los participantes pendientes con la versión vigente. Esta acción no se puede deshacer. ¿Desea continuar?",
+      "issued": "Emitidos",
+      "errors": "Errores",
+      "skipped": "Omitidos",
+      "resultTitle": "Resultado de la emisión",
+      "ready": "La promoción está lista para emitir.",
+      "success": "Emisión completada."
     }
   },
   "Certificates": {
@@ -329,7 +487,9 @@
     "view": "Ver detalle",
     "columns": {
       "id": "ID",
+      "holder": "Titular",
       "type": "Tipo",
+      "code": "Código",
       "status": "Estado",
       "issuedAt": "Emitido",
       "actions": "Acciones"
@@ -376,5 +536,48 @@
       "apply": "Filtrar",
       "clear": "Limpiar"
     }
+  },
+  "VerifyToken": {
+    "title": "Verificación de certificado",
+    "loading": "Verificando…",
+    "notFound": "No se encontró un certificado con este código.",
+    "expired": "El enlace de verificación expiró.",
+    "tooManyRequests": "Demasiadas solicitudes. Intente de nuevo más tarde.",
+    "error": "No se pudo verificar el certificado.",
+    "type": "Tipo de certificado",
+    "issuedAt": "Emitido",
+    "status": "Estado",
+    "statuses": {
+      "issued": "Emitido",
+      "revoked": "Revocado"
+    },
+    "revokedAt": "Revocado el",
+    "revocationReason": "Motivo",
+    "viewCertificate": "Ver certificado",
+    "downloadCertificate": "Descargar certificado",
+    "downloadError": "No se pudo obtener el certificado para descargar.",
+    "backHome": "Volver al inicio"
+  },
+  "admin.settings": {
+    "title": "Configuración",
+    "email_title": "SMTP",
+    "email_description": "Credenciales de correo electrónico",
+    "email_details": "Configure el servidor SMTP para enviar certificados por email.",
+    "branding_title": "Identidad Visual",
+    "branding_description": "Color primario y logo",
+    "branding_details": "Personalice los colores y el logo del sistema."
+  },
+  "admin.settings.branding": {
+    "page_title": "Identidad Visual",
+    "page_description": "Configure el color primario y el logo del sistema.",
+    "primary_color_label": "Color primario",
+    "color_description": "Código hex en formato #RRGGBB (ej: #2563eb)",
+    "color_preview": "Vista previa",
+    "preview_text": "Este es el color primario del sistema",
+    "logo_coming_soon": "📸 La carga de logo estará disponible próximamente.",
+    "save_button": "Guardar",
+    "saving": "Guardando…",
+    "saved_successfully": "Configuración guardada exitosamente.",
+    "save_error": "No se pudo guardar la configuración. Intente de nuevo."
   }
 }

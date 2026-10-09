@@ -22,6 +22,12 @@ export default defineConfig({
       reporter: ["text", "lcov"],
       include: ["app/**", "components/**", "lib/**"],
       exclude: ["**/*.d.ts", "lib/types.d.ts"],
+      thresholds: {
+        lines: 75,
+        statements: 75,
+        functions: 75,
+        branches: 60,
+      },
     },
   },
 });

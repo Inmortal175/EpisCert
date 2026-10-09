@@ -87,6 +87,12 @@ recalcula `pdf_sha256` (RF-09, RN-09.5). Si la inyección falla, el
 El render es **puro**: recibe `(template_version, data_snapshot,
 image_placements)` y devuelve `bytes`. No consulta la BD.
 
+> **Enmienda (Iteración 21, RF-09 RN-09.9):** la **emisión** ahora conserva el
+> PDF de la plantilla como fondo (usa `OverlayComposer`) aunque
+> `pdf_presigned=false`; si el fondo no es recuperable, degrada a
+> `ReportLabComposer`. El flag `pdf_presigned` sigue controlando si se dibujan
+> las imágenes `only_if_presigned_false`. El determinismo no cambia.
+
 ## Consecuencias
 
 ### Positivas

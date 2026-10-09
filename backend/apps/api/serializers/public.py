@@ -9,6 +9,7 @@ from rest_framework import serializers
 
 class CertificateSummarySerializer(serializers.Serializer):
     certificate_type_name = serializers.CharField()
+    certificate_code = serializers.CharField()
     issued_at = serializers.DateTimeField()
     status = serializers.CharField()
     token = serializers.CharField()

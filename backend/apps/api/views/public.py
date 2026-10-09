@@ -5,6 +5,8 @@ uniform responses, field whitelisting and auditing (ADR-011).
 """
 import re
 
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
@@ -21,6 +23,7 @@ from apps.api.throttling import (
     PublicIPThrottle,
     RateLimitHeadersMixin,
 )
+from apps.application.registry import get_repository
 from apps.application.verification import VerificationService
 
 DNI_PATTERN = re.compile(r"^\d{8}$")
@@ -68,3 +71,28 @@ class PublicVerifyByTokenView(RateLimitHeadersMixin, APIView):
     def get(self, request, token):
         certificate = VerificationService().by_token(token, ip=client_ip(request))
         return Response(CertificateViewSerializer(certificate).data)
+
+
+class PublicCertificateDownloadView(RateLimitHeadersMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PublicIPThrottle]
+
+    @extend_schema(
+        operation_id="public_certificate_download",
+        description=(
+            "Descarga el PDF del certificado a partir del token QR, sin sesión "
+            "de administrador (RF-15, RN-15.3)."
+        ),
+        responses={200: OpenApiTypes.BINARY},
+    )
+    def get(self, request, token):
+        document = VerificationService().document_by_token(
+            token, ip=client_ip(request)
+        )
+        data = get_repository("storage").get(document.pdf_uri)
+        response = HttpResponse(data, content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'attachment; filename="certificate-{document.certificate_id}.pdf"'
+        )
+        return response

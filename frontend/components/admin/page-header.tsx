@@ -1,23 +1,76 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronRight, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+
+export interface Breadcrumb {
+  label: string;
+  href?: string;
+}
 
 export function PageHeader({
   title,
   description,
   actions,
+  breadcrumbs,
+  onBack,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  breadcrumbs?: Breadcrumb[];
+  onBack?: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? (
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-        ) : null}
+    <div className="space-y-4">
+      {/* Breadcrumbs y botón atrás */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          {breadcrumbs && breadcrumbs.length > 0 ? (
+            <>
+              {breadcrumbs.map((crumb, index) => (
+                <div key={index} className="flex items-center gap-1">
+                  {crumb.href ? (
+                    <Link href={crumb.href} className="hover:text-foreground transition-colors">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span>{crumb.label}</span>
+                  )}
+                  {index < breadcrumbs.length - 1 && (
+                    <ChevronRight className="h-4 w-4" />
+                  )}
+                </div>
+              ))}
+            </>
+          ) : null}
+        </div>
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="gap-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Atrás
+          </Button>
+        )}
       </div>
-      {actions ? <div className="flex gap-2">{actions}</div> : null}
+
+      {/* Título y descripción */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {description ? (
+            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          ) : null}
+        </div>
+        {actions ? <div className="flex gap-2">{actions}</div> : null}
+      </div>
     </div>
   );
 }

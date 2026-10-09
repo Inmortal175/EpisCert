@@ -24,6 +24,9 @@ export const paragraphFormatSchema = z.object({
   line_height: z.number().min(0.8).max(3).default(1.2),
   overflow: z.enum(OVERFLOWS).default("shrink"),
   uppercase: z.boolean().default(false),
+  bold: z.boolean().default(false),
+  italic: z.boolean().default(false),
+  underline: z.boolean().default(false),
   prefix: z.string().max(50).default(""),
   suffix: z.string().max(50).default(""),
   date_format: z.string().max(30).default("dd/MM/yyyy"),
@@ -42,6 +45,7 @@ export const placementBaseSchema = z
     w_ratio: z.number().gt(0).max(1),
     h_ratio: z.number().gt(0).max(1),
     z_index: z.number().int(),
+    rotation: z.number().default(0),
   })
   .refine((values) => values.x_ratio + values.w_ratio <= 1, {
     path: ["w_ratio"],

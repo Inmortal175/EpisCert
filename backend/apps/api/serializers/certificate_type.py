@@ -34,9 +34,12 @@ class FieldDefinitionWriteSerializer(serializers.ModelSerializer):
 
     def validate_key(self, value):
         certificate_type = self.context["certificate_type"]
-        if FieldDefinition.objects.filter(
+        queryset = FieldDefinition.objects.filter(
             certificate_type=certificate_type, key=value
-        ).exists():
+        )
+        if self.instance is not None:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
             raise DomainError("duplicate_field_key")
         return value
 
@@ -44,6 +47,12 @@ class FieldDefinitionWriteSerializer(serializers.ModelSerializer):
         return FieldDefinition.objects.create(
             certificate_type=self.context["certificate_type"], **validated_data
         )
+
+    def update(self, instance, validated_data):
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        return instance
 
 
 class FieldDefinitionReadSerializer(serializers.ModelSerializer):

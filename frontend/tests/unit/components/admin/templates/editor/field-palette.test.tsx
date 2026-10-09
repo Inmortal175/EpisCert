@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -58,5 +58,18 @@ describe("FieldPalette", () => {
 
     expect(screen.queryByText("Nombre")).not.toBeInTheDocument();
     expect(screen.getByText("Nota")).toBeInTheDocument();
+  });
+
+  it("vuelve a listar un campo tras eliminarlo (re-alta)", async () => {
+    renderWithIntl(<FieldPalette fields={fields} />);
+    await userEvent.click(screen.getAllByRole("button", { name: /Agregar/ })[0]);
+    expect(screen.queryByText("Nombre")).not.toBeInTheDocument();
+
+    act(() => {
+      useTemplateEditorStore.getState().removeSelected();
+    });
+
+    expect(screen.getByText("Nombre")).toBeInTheDocument();
+    expect(useTemplateEditorStore.getState().placements).toHaveLength(0);
   });
 });

@@ -1,15 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Send, Upload } from "lucide-react";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/admin/page-header";
+import { AddParticipantDialog } from "@/components/admin/enrollments/add-participant-dialog";
+import { EditEnrollmentDialog } from "@/components/admin/enrollments/edit-enrollment-dialog";
+import { ParticipantActions } from "@/components/admin/enrollments/participant-actions";
+import { TemplateDownloadButton } from "@/components/admin/enrollments/template-download-button";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { ErrorState } from "@/components/data/error-state";
 import { LoadingState } from "@/components/data/loading-state";
 import { Pagination } from "@/components/data/pagination";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { useApiQuery } from "@/lib/api/hooks";
 import {
@@ -18,7 +25,7 @@ import {
   type PersonEnrollment,
   type PersonEnrollmentStatus,
 } from "@/lib/api/resources";
-import { formatDateTime, shortId } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 
 const COUNT_KEYS = [
   "total",
@@ -40,12 +47,13 @@ export default function EnrollmentDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const enrollment = useApiQuery(`enrollment:${id}`, () =>
     retrieveEnrollment(id),
   );
-  const people = useApiQuery(`enrollment:${id}:people:${page}`, () =>
-    listPersonEnrollments(id, { page }),
+  const people = useApiQuery(`enrollment:${id}:people:${page}:${pageSize}`, () =>
+    listPersonEnrollments(id, { page, pageSize }),
   );
 
   if (enrollment.isLoading) {
@@ -68,7 +76,14 @@ export default function EnrollmentDetailPage() {
       key: "person",
       header: t("peopleColumns.person"),
       cell: (row) => (
-        <span className="font-mono text-xs">{shortId(row.person_id)}</span>
+        <div className="space-y-0.5">
+          <p className="text-sm font-medium">
+            {row.full_name ?? t("peopleColumns.unresolved")}
+          </p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {row.dni ?? "—"}
+          </p>
+        </div>
       ),
     },
     {
@@ -90,11 +105,55 @@ export default function EnrollmentDetailPage() {
       header: t("peopleColumns.error"),
       cell: (row) => row.error_message ?? "—",
     },
+    {
+      key: "actions",
+      header: t("peopleColumns.actions"),
+      cell: (row) => (
+        <ParticipantActions
+          enrollmentId={id}
+          certificateTypeId={data.certificate_type_id}
+          personEnrollment={row}
+          onChanged={people.refetch}
+        />
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("detailTitle")} description={data.name} />
+      <PageHeader
+        title={t("detailTitle")}
+        description={data.name}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <EditEnrollmentDialog
+              enrollment={data}
+              onUpdated={enrollment.refetch}
+            />
+            <TemplateDownloadButton
+              enrollmentId={id}
+              certificateTypeId={data.certificate_type_id}
+            />
+            <AddParticipantDialog
+              enrollmentId={id}
+              certificateTypeId={data.certificate_type_id}
+              onAdded={people.refetch}
+            />
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/enrollments/${id}/upload`}>
+                <Upload className="mr-2 h-4 w-4" />
+                {t("actions.upload")}
+              </Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link href={`/admin/enrollments/${id}/issue`}>
+                <Send className="mr-2 h-4 w-4" />
+                {t("actions.issue")}
+              </Link>
+            </Button>
+          </div>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {COUNT_KEYS.map((key) => (
@@ -129,6 +188,11 @@ export default function EnrollmentDetailPage() {
           page={page}
           totalPages={people.data?.total_pages ?? 1}
           onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
         />
       ) : null}
     </div>

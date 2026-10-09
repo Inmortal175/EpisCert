@@ -79,4 +79,19 @@ describe("FormatPanel", () => {
 
     expect(screen.getByDisplayValue("12")).toBeDisabled();
   });
+
+  it("activa negrita, cursiva y subrayado", () => {
+    seedSelected();
+    renderWithIntl(<FormatPanel />);
+
+    fireEvent.click(screen.getByLabelText("Negrita"));
+    fireEvent.click(screen.getByLabelText("Cursiva"));
+    fireEvent.click(screen.getByLabelText("Subrayado"));
+
+    const format =
+      useTemplateEditorStore.getState().placements[0].paragraph_format;
+    expect(format?.bold).toBe(true);
+    expect(format?.italic).toBe(true);
+    expect(format?.underline).toBe(true);
+  });
 });

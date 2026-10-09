@@ -391,6 +391,264 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/certificate-types/{id}/fields/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar campo (si no está usado en una plantilla) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    field_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Eliminado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Editar campo */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    field_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FieldDefinitionWrite"];
+                };
+            };
+            responses: {
+                /** @description Actualizado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldDefinitionRead"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        trace?: never;
+    };
+    "/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar recursos de imagen */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "signature" | "seal" | "logo";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRead"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Subir recurso de imagen */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["AssetWrite"];
+                };
+            };
+            responses: {
+                /** @description Creado */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRead"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Obtener/crear el asset QR singleton (idempotente) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ya existía */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRead"];
+                    };
+                };
+                /** @description Creado */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRead"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Detalle de un recurso */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRead"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Descargar la imagen del recurso */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imagen */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/enrollments": {
         parameters: {
             query?: never;
@@ -494,7 +752,42 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Editar promoción (nombre; fecha solo antes de emitir) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EnrollmentUpdate"];
+                };
+            };
+            responses: {
+                /** @description Actualizada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnrollmentRead"];
+                    };
+                };
+                /** @description La promoción ya fue emitida (no se puede cambiar la fecha) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/enrollments/{id}/upload": {
@@ -555,6 +848,135 @@ export interface paths {
                         "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enrollments/{id}/batches/{batch_id}/errors.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        /** Descargar CSV de filas con error/skip de un lote */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    batch_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description CSV de errores */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enrollments/{id}/template.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Descargar plantilla XLSX de participantes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plantilla XLSX (una columna por campo) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enrollments/{id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agregar un participante de forma unitaria */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ParticipantWrite"];
+                };
+            };
+            responses: {
+                /** @description Participante agregado */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonEnrollmentRead"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -654,6 +1076,185 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/enrollments/{id}/person-enrollments/{person_enrollment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corregir los valores propios del participante (row_data) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    person_enrollment_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonEnrollmentUpdate"];
+                };
+            };
+            responses: {
+                /** @description Actualizado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonEnrollmentRead"];
+                    };
+                };
+                /** @description El participante ya fue emitido u omitido */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/enrollments/{id}/person-enrollments/{person_enrollment_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reintentar emisión fallida del participante (RF-16) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    person_enrollment_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Participante devuelto a pendiente */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonEnrollmentRead"];
+                    };
+                };
+                /** @description El participante no está en error */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/persons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Obtener persona */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonRead"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corregir datos de la persona (nombre/DNI/email) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PersonWrite"];
+                };
+            };
+            responses: {
+                /** @description Persona actualizada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonRead"];
+                    };
+                };
+                /** @description El DNI ya pertenece a otra persona */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/templates": {
@@ -758,7 +1359,33 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Editar plantilla (nombre/activo) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TemplateUpdate"];
+                };
+            };
+            responses: {
+                /** @description Actualizada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateRead"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/templates/{id}/versions": {
@@ -830,6 +1457,45 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/template-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar versiones de plantilla */
+        get: {
+            parameters: {
+                query?: {
+                    page?: components["parameters"]["Page"];
+                    page_size?: components["parameters"]["PageSize"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateVersionList"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,6 +1810,55 @@ export interface paths {
                     };
                 };
                 /** @description Ya publicada o sin placements */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/template-versions/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar la versión como vigente (rollback, RN-08.5) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Versión activada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TemplateVersionRead"];
+                    };
+                };
+                /** @description La versión no está publicada */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1537,6 +2252,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/certificates/{token}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar el PDF del certificado por token QR
+         * @description Permite al interesado descargar su certificado con el token opaco del
+         *     QR, sin sesión de administrador (RF-15, RN-15.3). Los certificados
+         *     revocados también se pueden descargar (RN-15.5).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Token no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Token expirado */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -1570,6 +2347,47 @@ export interface paths {
                         "application/json": components["schemas"]["AuditLogList"];
                     };
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Detalle de un registro de auditoría */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditLogRead"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
             };
         };
         put?: never;
@@ -1796,6 +2614,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/email-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["PathId"];
+            };
+            cookie?: never;
+        };
+        /** Detalle de un registro de envío */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailLogRead"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1895,12 +2754,18 @@ export interface components {
             /** Format: date */
             issue_date?: string | null;
         };
+        EnrollmentUpdate: {
+            name?: string;
+            /** Format: date */
+            issue_date?: string | null;
+        };
         EnrollmentRead: components["schemas"]["EnrollmentWrite"] & {
             /** Format: uuid */
             id: string;
             status: components["schemas"]["EnrollmentStatus"];
             /** Format: date-time */
             created_at: string;
+            certificate_type_name?: string;
             counts?: {
                 total?: number;
                 pending?: number;
@@ -1912,6 +2777,19 @@ export interface components {
         EnrollmentList: components["schemas"]["PaginationMeta"] & {
             results?: components["schemas"]["EnrollmentRead"][];
         };
+        PersonRead: {
+            /** Format: uuid */
+            id: string;
+            dni: string;
+            full_name: string;
+            email?: string | null;
+        };
+        PersonWrite: {
+            full_name?: string;
+            dni?: string;
+            /** Format: email */
+            email?: string | null;
+        };
         /** @enum {string} */
         PersonEnrollmentStatus: "pending" | "issued" | "error" | "skipped";
         PersonEnrollmentRead: {
@@ -1922,8 +2800,18 @@ export interface components {
             source_row?: number;
             status: components["schemas"]["PersonEnrollmentStatus"];
             error_message?: string | null;
+            full_name?: string | null;
+            dni?: string | null;
             /** Format: email */
             email?: string | null;
+            row_data?: {
+                [key: string]: unknown;
+            };
+        };
+        PersonEnrollmentUpdate: {
+            row_data?: {
+                [key: string]: unknown;
+            };
         };
         PersonEnrollmentList: components["schemas"]["PaginationMeta"] & {
             results?: components["schemas"]["PersonEnrollmentRead"][];
@@ -1934,8 +2822,34 @@ export interface components {
             total_rows: number;
             ok_rows: number;
             error_rows: number;
-            /** Format: uri */
+            /** @default 0 */
+            skipped_rows: number;
             errors_csv_url?: string | null;
+        };
+        ParticipantWrite: {
+            /** @description Mapa `field_key` → valor del participante. */
+            values: {
+                [key: string]: unknown;
+            };
+        };
+        /** @enum {string} */
+        AssetKind: "signature" | "seal" | "logo";
+        /** @enum {string} */
+        AssetReadKind: "signature" | "seal" | "logo" | "qr";
+        AssetRead: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AssetReadKind"];
+            mime: string;
+            sha256: string;
+            url: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        AssetWrite: {
+            kind: components["schemas"]["AssetKind"];
+            /** Format: binary */
+            file: string;
         };
         TemplateWrite: {
             /** Format: uuid */
@@ -1947,6 +2861,10 @@ export interface components {
         TemplateRead: components["schemas"]["TemplateWrite"] & {
             /** Format: uuid */
             id: string;
+        };
+        TemplateUpdate: {
+            name?: string;
+            active?: boolean;
         };
         TemplateList: components["schemas"]["PaginationMeta"] & {
             results?: components["schemas"]["TemplateRead"][];
@@ -1965,6 +2883,11 @@ export interface components {
             pdf_presigned?: boolean;
             /** Format: date-time */
             published_at?: string | null;
+            /** @description Vigente para emitir (RF-08 RN-08.4). */
+            is_active?: boolean;
+        };
+        TemplateVersionList: components["schemas"]["PaginationMeta"] & {
+            results?: components["schemas"]["TemplateVersionRead"][];
         };
         PlacementBase: {
             page: number;
@@ -1974,6 +2897,8 @@ export interface components {
             h_ratio: number;
             /** @default 0 */
             z_index: number;
+            /** @default 0 */
+            rotation: number;
         };
         ParagraphFormat: {
             /**
@@ -2001,6 +2926,12 @@ export interface components {
             overflow: "clip" | "shrink" | "wrap";
             /** @default false */
             uppercase: boolean;
+            /** @default false */
+            bold: boolean;
+            /** @default false */
+            italic: boolean;
+            /** @default false */
+            underline: boolean;
             prefix?: string;
             suffix?: string;
             /** @default dd/MM/yyyy */
@@ -2051,6 +2982,9 @@ export interface components {
             id: string;
             /** Format: uuid */
             certificate_type_id: string;
+            certificate_type_name?: string;
+            certificate_code?: string | null;
+            full_name?: string | null;
             /** Format: uuid */
             template_version_id?: string;
             /** Format: date-time */
@@ -2078,6 +3012,7 @@ export interface components {
         VerificationByDniResult: {
             certificates: {
                 certificate_type_name: string;
+                certificate_code: string;
                 /** Format: date-time */
                 issued_at: string;
                 /** @enum {string} */

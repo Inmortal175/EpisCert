@@ -31,6 +31,9 @@ class ParagraphFormat(UUIDModel):
         max_length=10, choices=Overflow.choices, default=Overflow.SHRINK
     )
     uppercase = models.BooleanField(default=False)
+    bold = models.BooleanField(default=False)
+    italic = models.BooleanField(default=False)
+    underline = models.BooleanField(default=False)
     prefix = models.CharField(max_length=50, blank=True, default="")
     suffix = models.CharField(max_length=50, blank=True, default="")
     date_format = models.CharField(max_length=30, default="dd/MM/yyyy")

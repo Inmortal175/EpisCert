@@ -8,10 +8,14 @@
 ## Metodología
 - **SDD + TDD obligatorio**. Ningún código de producción sin:
   1. Spec en `docs/spec/`.
-  2. Test rojo en `backend/tests/`.
+  2. Test rojo en `backend/tests/` (o `frontend/tests/` si es UI).
   3. Implementación mínima para pasar el test.
   4. Refactor.
 - Ciclo Red → Green → Refactor. Nunca al revés.
+- **Recordatorio permanente del agente:** toda funcionalidad (backend o
+  frontend) se documenta y prueba en ese orden, y cada iteración se registra
+  en `docs/spec/05-backlog.md`, `docs/traceability/matrix.md` y
+  `docs/traceability/iterations.md`. No hay "vibecoding".
 
 ## Arquitectura
 
@@ -94,6 +98,17 @@ Este proyecto corre 100% en contenedores. El host solo tiene Docker + Git.
 - Levantar stack:     `make up`
 - Bajar stack:        `make down`
 - Limpiar volúmenes:  `make clean`
+- Frontend (dev):     `make fe-dev`  ·  reiniciar: `make fe-restart`
+- Tests frontend:     `make fe-test`  ·  cobertura: `make fe-test-coverage`
+- Lint frontend:      `make fe-lint`
+- Typecheck frontend: `make fe-typecheck`
+
+> **Recordatorio permanente (frontend):** tras CUALQUIER cambio en el frontend,
+> ejecutar `make fe-restart` (o `docker compose restart frontend`) y recargar
+> con **Ctrl+F5**. Next dev sirve el bundle/manifiesto anterior y los cambios no
+> se ven hasta reiniciar (gotcha documentado en el commit `80abb76`). No olvidar
+> esto al terminar cambios de UI.
+
 
 ### Regla para el agente
 Si un comando no está en el Makefile, primero pregunta al usuario

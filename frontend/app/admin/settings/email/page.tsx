@@ -13,6 +13,11 @@ export default function EmailSettingsPage() {
       <PageHeader
         title={t("settingsTitle")}
         description={t("settingsDescription")}
+        breadcrumbs={[
+          { label: "Administración", href: "/admin" },
+          { label: "Configuración", href: "/admin/settings" },
+          { label: t("settingsTitle") },
+        ]}
       />
       <EmailSettingsForm />
     </div>

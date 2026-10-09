@@ -113,6 +113,39 @@ def test_publish_records_audit_log(draft):
 
 
 @pytest.mark.rf("RF-08")
+def test_publish_sets_active_version(draft):
+    TemplateVersionService().publish(draft["version"].id)
+
+    draft["ctype"].refresh_from_db()
+    assert draft["ctype"].active_version_id == draft["version"].id
+
+
+@pytest.mark.rf("RF-08")
+def test_activate_switches_active_version_without_new_version(draft):
+    from apps.persistence.models import TemplateVersion
+
+    service = TemplateVersionService()
+    service.publish(draft["version"].id)
+    v2 = service.clone_version(draft["template"].id)
+    service.publish(v2.id)
+    draft["ctype"].refresh_from_db()
+    assert draft["ctype"].active_version_id == v2.id
+    count_before = TemplateVersion.objects.count()
+
+    service.activate(draft["version"].id)
+
+    draft["ctype"].refresh_from_db()
+    assert draft["ctype"].active_version_id == draft["version"].id
+    assert TemplateVersion.objects.count() == count_before
+
+
+@pytest.mark.rf("RF-08")
+def test_activate_requires_published_version(draft):
+    with pytest.raises(DomainError, match="version_not_published"):
+        TemplateVersionService().activate(draft["version"].id)
+
+
+@pytest.mark.rf("RF-08")
 @pytest.mark.inv("INV-01")
 def test_get_for_update_returns_row(draft):
     from django.db import transaction
@@ -235,6 +268,30 @@ def test_clone_version_records_audit_log(draft):
     assert log.entity_id == target.id
     assert log.metadata["source_version_id"] == str(draft["version"].id)
     assert log.metadata["version"] == 2
+
+
+@pytest.mark.rf("RF-06")
+def test_clone_version_with_new_pdf_replaces_pdf(draft, storage_tmp):
+    from io import BytesIO
+
+    from pypdf import PdfWriter
+
+    service = TemplateVersionService()
+    service.publish(draft["version"].id)
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=100)
+    buffer = BytesIO()
+    writer.write(buffer)
+
+    target = service.clone_version(
+        draft["template"].id, pdf_bytes=buffer.getvalue()
+    )
+
+    assert target.pdf_uri != draft["version"].pdf_uri
+    assert target.pdf_sha256 != draft["version"].pdf_sha256
+    assert float(target.width_pt) == 200.0
+    assert float(target.height_pt) == 100.0
 
 
 @pytest.mark.slow

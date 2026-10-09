@@ -125,7 +125,7 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "apps.api.pagination.StandardPagination",
-    "PAGE_SIZE": 20,
+    "PAGE_SIZE": 10,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.api.exception_handler.problem_json_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
@@ -135,7 +135,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
@@ -175,7 +175,9 @@ AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"
 
 STORAGE_BACKEND = env("STORAGE_BACKEND", "filesystem")
 STORAGE_ROOT = env("STORAGE_ROOT", str(BASE_DIR / "media"))
-PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:8000")
+# Origen público del FRONTEND donde vive `/verify/{token}`. El QR del
+# certificado y los enlaces de email apuntan a `{PUBLIC_BASE_URL}/verify/{token}`.
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", "http://localhost:3000")
 
 # Cifrado de credenciales SMTP (ADR-021). En prod: lista `DJANGO_FERNET_KEYS`
 # (claves separadas por coma); la primera cifra, todas descifran.

@@ -83,59 +83,108 @@ class IssuanceService:
             raise
 
     def issue_batch(self, enrollment_id: Any) -> BatchResult:
-        enrollment = self._enrollments.get_for_update(enrollment_id)
-        if enrollment is None:
-            raise DomainError("not_found")
-        if enrollment.status != "ready":
-            raise DomainError("enrollment_not_ready")
+        # RN-09.7: todo el lote (incluido el SELECT ... FOR UPDATE) corre en una
+        # única transacción; si no, tomar el lock falla en producción
+        # (autocommit) y las transiciones de estado no son atómicas.
+        with self._uow.atomic():
+            enrollment = self._enrollments.get_for_update(enrollment_id)
+            if enrollment is None:
+                raise DomainError("not_found")
+            if enrollment.status != "ready":
+                raise DomainError("enrollment_not_ready")
 
-        template_version = self._template_versions.get_published_for_certificate_type(
-            enrollment.certificate_type_id
-        )
-        if template_version is None:
-            raise DomainError("no_published_template")
-
-        self._enrollments.set_status(enrollment, "issuing")
-        pending = self._person_enrollments.list_pending(enrollment_id)
-
-        issued = errors = skipped = 0
-        error_details: list[dict] = []
-        for person_enrollment in pending:
-            if self._certificates.get_by_person_enrollment(person_enrollment.id):
-                skipped += 1
-                continue
-            try:
-                self.issue(person_enrollment, template_version)
-                issued += 1
-            except Exception as exc:  # noqa: BLE001 - isolate per-row failures
-                errors += 1
-                error_details.append(
-                    {
-                        "person_enrollment_id": str(person_enrollment.id),
-                        "error_code": getattr(exc, "code", "error"),
-                        "error_message": str(exc),
-                    }
+            template_version = (
+                self._template_versions.get_published_for_certificate_type(
+                    enrollment.certificate_type_id
                 )
+            )
+            if template_version is None:
+                raise DomainError("no_published_template")
 
-        self._enrollments.set_status(enrollment, "issued")
-        self._audit.create(
-            action="enrollment_issued",
-            entity_type="Enrollment",
-            entity_id=enrollment.id,
-            metadata={"issued": issued, "errors": errors, "skipped": skipped},
-        )
-        return BatchResult(
-            enrollment_id=enrollment.id,
-            issued=issued,
-            errors=errors,
-            skipped=skipped,
-            error_details=error_details,
-        )
+            self._enrollments.set_status(enrollment, "issuing")
+            pending = self._person_enrollments.list_pending(enrollment_id)
+
+            issued = errors = skipped = 0
+            error_details: list[dict] = []
+            for person_enrollment in pending:
+                if self._certificates.get_by_person_enrollment(person_enrollment.id):
+                    skipped += 1
+                    continue
+                try:
+                    self.issue(person_enrollment, template_version)
+                    issued += 1
+                except Exception as exc:  # noqa: BLE001 - isolate per-row failures
+                    errors += 1
+                    error_details.append(
+                        {
+                            "person_enrollment_id": str(person_enrollment.id),
+                            "error_code": getattr(exc, "code", "error"),
+                            "error_message": str(exc),
+                        }
+                    )
+
+            self._enrollments.set_status(enrollment, "issued")
+            self._audit.create(
+                action="enrollment_issued",
+                entity_type="Enrollment",
+                entity_id=enrollment.id,
+                metadata={"issued": issued, "errors": errors, "skipped": skipped},
+            )
+            return BatchResult(
+                enrollment_id=enrollment.id,
+                issued=issued,
+                errors=errors,
+                skipped=skipped,
+                error_details=error_details,
+            )
+
+    def rerender(self, certificate: Any) -> Any:
+        """Regenerate the PDF of an existing certificate (maintenance, RF-09).
+
+        Rebuilds the PDF from the stored `data_snapshot` and the certificate's
+        `template_version` (now including the template background), reusing the
+        same `VerificationToken`, and updates `pdf_uri`/`pdf_sha256`. Keeps the
+        pipeline consistent for certificates issued before RN-09.9.
+        """
+        with self._uow.atomic():
+            template_version = certificate.template_version
+            snapshot = certificate.data_snapshot
+            image_placements = self._render_image_placements(template_version)
+            pdf_bytes = self._render_pdf(
+                template_version, snapshot, image_placements
+            )
+            token = certificate.verification_token.token
+            qr_png = self._qr.generate(f"{self._public_base_url}/verify/{token}")
+            qr_placement = self._qr_placement(template_version)
+            final_bytes = inject_qr(
+                pdf_bytes,
+                qr_png,
+                qr_placement,
+                template_version.width_pt,
+                template_version.height_pt,
+            )
+            pdf_sha256 = hashlib.sha256(final_bytes).hexdigest()
+            pdf_uri = self._storage.save(
+                final_bytes,
+                f"certificates/{certificate.person_enrollment_id}.pdf",
+            )
+            certificate.pdf_uri = pdf_uri
+            certificate.pdf_sha256 = pdf_sha256
+            certificate.save(update_fields=["pdf_uri", "pdf_sha256"])
+            self._audit.create(
+                action="certificate_rerendered",
+                entity_type="Certificate",
+                entity_id=certificate.id,
+                metadata={},
+            )
+            return certificate
 
     def _render_and_persist(self, person_enrollment: Any, template_version: Any) -> Any:
         snapshot = self._build_snapshot(person_enrollment, template_version)
         image_placements = self._render_image_placements(template_version)
-        pdf_bytes = self._rendering.render(template_version, snapshot, image_placements)
+        pdf_bytes = self._render_pdf(
+            template_version, snapshot, image_placements
+        )
 
         token = self._token_generator()
         qr_url = f"{self._public_base_url}/verify/{token}"
@@ -189,7 +238,7 @@ class IssuanceService:
             "issue_date": self._issue_date(person_enrollment).isoformat(),
             "certificate_code": self._certificate_code(person_enrollment),
         }
-        return self._snapshot_builder.build(
+        snapshot = self._snapshot_builder.build(
             person_data={
                 "dni": person.dni,
                 "full_name": person.full_name,
@@ -200,6 +249,26 @@ class IssuanceService:
             template_version_id=template_version.id,
             field_keys=field_keys,
         )
+        self._snapshot_builder.validate(snapshot)
+        return snapshot
+
+    def _render_pdf(
+        self, template_version: Any, snapshot: dict, image_placements: list
+    ) -> bytes:
+        # RN-09.9: el certificado conserva el PDF de plantilla como fondo
+        # cuando está disponible; si no, se compone sin fondo.
+        return self._rendering.render(
+            template_version,
+            snapshot,
+            image_placements,
+            with_background=self._background_available(template_version.pdf_uri),
+        )
+
+    def _background_available(self, pdf_uri: str) -> bool:
+        try:
+            return self._storage.exists(pdf_uri)
+        except DomainError:
+            return False
 
     @staticmethod
     def _render_image_placements(template_version: Any) -> list:

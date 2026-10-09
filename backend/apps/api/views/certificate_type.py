@@ -1,6 +1,8 @@
 """CertificateType views (RF-01, RF-02)."""
+from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
 from apps.api.serializers.certificate_type import (
@@ -10,6 +12,7 @@ from apps.api.serializers.certificate_type import (
     FieldDefinitionWriteSerializer,
 )
 from apps.application.certificate_type import CertificateTypeService
+from apps.domain.exceptions import DomainError
 from apps.persistence.models import CertificateType
 
 
@@ -65,3 +68,42 @@ class CertificateTypeViewSet(viewsets.ModelViewSet):
             FieldDefinitionReadSerializer(field_definition).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "field_id",
+                OpenApiTypes.UUID,
+                OpenApiParameter.PATH,
+                description="ID del campo.",
+            )
+        ]
+    )
+    @action(
+        detail=True,
+        methods=["patch", "delete"],
+        url_path=r"fields/(?P<field_id>[^/.]+)",
+    )
+    def field_detail(self, request, pk=None, field_id=None):
+        certificate_type = self.get_object()
+        field_definition = certificate_type.field_definitions.filter(
+            id=field_id
+        ).first()
+        if field_definition is None:
+            raise NotFound("field_not_found")
+
+        if request.method.lower() == "delete":
+            if field_definition.placements.exists():
+                raise DomainError("field_has_placements")
+            field_definition.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        serializer = FieldDefinitionWriteSerializer(
+            field_definition,
+            data=request.data,
+            partial=True,
+            context={"certificate_type": certificate_type},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(FieldDefinitionReadSerializer(field_definition).data)

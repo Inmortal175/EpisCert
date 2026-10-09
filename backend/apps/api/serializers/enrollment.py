@@ -15,20 +15,33 @@ class EnrollmentWriteSerializer(serializers.ModelSerializer):
         fields = ["certificate_type_id", "name", "issue_date"]
 
 
+class EnrollmentUpdateSerializer(serializers.Serializer):
+    """Editable fields of an Enrollment (name always; issue_date pre-issuance)."""
+
+    name = serializers.CharField(max_length=255, required=False)
+    issue_date = serializers.DateField(required=False, allow_null=True)
+
+
 class EnrollmentReadSerializer(serializers.ModelSerializer):
     counts = serializers.SerializerMethodField()
+    certificate_type_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Enrollment
         fields = [
             "id",
             "certificate_type_id",
+            "certificate_type_name",
             "name",
             "issue_date",
             "status",
             "created_at",
             "counts",
         ]
+
+    @extend_schema_field(serializers.CharField)
+    def get_certificate_type_name(self, obj):
+        return obj.certificate_type.name
 
     @extend_schema_field(serializers.DictField)
     def get_counts(self, obj):
@@ -43,8 +56,46 @@ class EnrollmentReadSerializer(serializers.ModelSerializer):
 
 
 class PersonEnrollmentReadSerializer(serializers.ModelSerializer):
-    """Public-safe view: never exposes dni, full_name, email or row_data."""
+    """Admin view: includes the holder's name/DNI/email for readability."""
+
+    full_name = serializers.SerializerMethodField()
+    dni = serializers.SerializerMethodField()
+    email = serializers.SerializerMethodField()
 
     class Meta:
         model = PersonEnrollment
-        fields = ["id", "person_id", "source_row", "status", "error_message"]
+        fields = [
+            "id",
+            "person_id",
+            "source_row",
+            "status",
+            "error_message",
+            "full_name",
+            "dni",
+            "email",
+            "row_data",
+        ]
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_full_name(self, obj):
+        return obj.person.full_name if obj.person else None
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_dni(self, obj):
+        return obj.person.dni if obj.person else None
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_email(self, obj):
+        return obj.person.email if obj.person else None
+
+
+class ParticipantWriteSerializer(serializers.Serializer):
+    """Individual participant: field key → value (RF-03, US-01)."""
+
+    values = serializers.DictField()
+
+
+class PersonEnrollmentUpdateSerializer(serializers.Serializer):
+    """Editable enrollment-specific values of a participant."""
+
+    row_data = serializers.DictField(required=False)

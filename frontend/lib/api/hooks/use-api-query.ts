@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { ApiError } from "@/lib/api-client";
+import { messageForError } from "@/lib/api/hooks/use-api-error";
 
 export interface ApiQueryResult<T> {
   data: T | null;
@@ -39,7 +39,7 @@ export function useApiQuery<T>(
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(toMessage(err, t));
+          setError(messageForError(err, t));
         }
       })
       .finally(() => {
@@ -58,18 +58,4 @@ export function useApiQuery<T>(
   const refetch = useCallback(() => setReloadToken((value) => value + 1), []);
 
   return { data, error, isLoading, refetch };
-}
-
-type ErrorsTranslator = (key: "unauthorized" | "forbidden" | "notFound" | "conflict" | "tooManyRequests" | "network" | "unknown") => string;
-
-function toMessage(error: unknown, t: ErrorsTranslator): string {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return t("unauthorized");
-    if (error.status === 403) return t("forbidden");
-    if (error.status === 404) return t("notFound");
-    if (error.status === 409) return t("conflict");
-    if (error.status === 429) return t("tooManyRequests");
-    return error.problem?.detail ?? t("unknown");
-  }
-  return t("network");
 }

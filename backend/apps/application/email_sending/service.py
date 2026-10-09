@@ -1,10 +1,13 @@
 """Envío de certificados por email (RF-22, US-10)."""
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
 from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -28,6 +31,7 @@ class EmailSendingService:
         email_log_repository: Any | None = None,
         audit_log_repository: Any | None = None,
         config: Any | None = None,
+        storage: Any | None = None,
     ) -> None:
         self._email_sender = email_sender or get_repository("email_sender")
         self._certificates = certificate_repository or get_repository("certificate")
@@ -37,6 +41,7 @@ class EmailSendingService:
         self._email_logs = email_log_repository or get_repository("email_log")
         self._audit = audit_log_repository or get_repository("audit_log")
         self._config = config or get_repository("email_config")
+        self._storage = storage or get_repository("storage")
 
     def send_batch(self, enrollment, *, force: bool = False) -> EmailBatchResult:
         settings_obj = self._email_settings.get()
@@ -91,14 +96,19 @@ class EmailSendingService:
                 continue
 
             try:
-                self._email_sender.send(
-                    to=email,
-                    subject="Tu certificado está disponible",
-                    body=(
+                attachment = self._read_pdf(certificate)
+                send_kwargs: dict[str, Any] = {
+                    "to": email,
+                    "subject": "Tu certificado está disponible",
+                    "body": (
                         "Tu certificado está disponible para su verificación en: "
                         f"{base_url}/verify/{token}"
                     ),
-                )
+                }
+                if attachment is not None:
+                    send_kwargs["attachment"] = attachment
+                    send_kwargs["attachment_name"] = f"certificado-{certificate.id}.pdf"
+                self._email_sender.send(**send_kwargs)
                 sent += 1
                 emitted += 1
                 self._log(
@@ -130,6 +140,19 @@ class EmailSendingService:
             skipped_reasons=sorted(skipped_reasons),
             error_details=error_details,
         )
+
+    def _read_pdf(self, certificate) -> bytes | None:
+        """Return the certificate PDF bytes, or None when unavailable."""
+        pdf_uri = getattr(certificate, "pdf_uri", None)
+        if not pdf_uri:
+            return None
+        try:
+            return self._storage.get(pdf_uri)
+        except Exception:  # archivo ausente/URI no soportada: se envía sin adjunto
+            logger.warning(
+                "no se pudo leer el PDF del certificado %s", certificate.id
+            )
+            return None
 
     def _log(
         self,
