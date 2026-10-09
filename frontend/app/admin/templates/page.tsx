@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { EditTemplateDialog } from "@/components/admin/templates/edit-template-dialog";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { Pagination } from "@/components/data/pagination";
@@ -22,6 +22,11 @@ export default function TemplatesPage() {
   const t = useTranslations("Templates");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title") },
+  ];
 
   const templates = useApiQuery(`templates:${page}:${pageSize}`, () =>
     listTemplates({ page, pageSize }),
@@ -75,6 +80,7 @@ export default function TemplatesPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        breadcrumbs={breadcrumbs}
         actions={
           <Button asChild>
             <Link href="/admin/templates/new">

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Eye, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { Pagination } from "@/components/data/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,12 @@ export default function EnrollmentsPage() {
   const t = useTranslations("Enrollments");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title") },
+  ];
+
   const query = useApiQuery(`enrollments:${page}:${pageSize}`, () =>
     listEnrollments({ page, pageSize }),
   );
@@ -87,6 +93,7 @@ export default function EnrollmentsPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        breadcrumbs={breadcrumbs}
         actions={
           <Button asChild>
             <Link href="/admin/enrollments/new">

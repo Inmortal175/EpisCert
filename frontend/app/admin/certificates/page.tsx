@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Eye } from "lucide-react";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { Pagination } from "@/components/data/pagination";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,11 @@ export default function CertificatesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title") },
+  ];
 
   const query = useApiQuery(`certificates:${page}:${pageSize}:${statusFilter}`, () =>
     listCertificates({
@@ -96,7 +101,7 @@ export default function CertificatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} breadcrumbs={breadcrumbs} />
 
       <Select
         value={statusFilter}

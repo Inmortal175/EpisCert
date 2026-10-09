@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { Pagination } from "@/components/data/pagination";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,11 @@ export default function AuditPage() {
   const [action, setAction] = useState("");
   const [entityType, setEntityType] = useState("");
   const [applied, setApplied] = useState({ action: "", entityType: "" });
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title") },
+  ];
 
   const query = useApiQuery(
     `audit:${page}:${pageSize}:${applied.action}:${applied.entityType}`,
@@ -59,7 +64,7 @@ export default function AuditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} breadcrumbs={breadcrumbs} />
 
       <form
         className="flex flex-wrap items-end gap-3"
