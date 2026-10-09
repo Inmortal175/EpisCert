@@ -43,9 +43,9 @@
 | 28 | 1 | 1 | 0 | 0 |
 | 29 | 18 | 18 | 0 | 0 |
 | 30 | 4 | 4 | 0 | 0 |
-| 31 | 1 | 0 | 1 | 0 |
+| 31 | 4 | 4 | 0 | 0 |
 | Post-MVP | 13 | 13 | 0 | 0 |
-| Total | 187 | 186 | 1 | 0 |
+| Total | 190 | 190 | 0 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -377,6 +377,15 @@
 | T-207 | Frontend: crear `components/ui/sheet.tsx` (drawer posicionado a la izquierda) | RNF-44 | done | — |
 | T-208 | Frontend: actualizar `admin-shell.tsx` con botón hamburguesa (Menu icon) + drawer móvil (md:hidden) | RNF-44 | done | T-206, T-207 |
 | T-209 | Frontend: tests para `AdminShell` (hamburguesa abre drawer, 7 items navegación, closes on navigate) | RNF-44 | done | T-206, T-208 |
+
+## Iteración 31 — Rediseño visual de verificación pública (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-210 | Frontend: actualizar `components/ui/badge.tsx` para usar tokens `--success` / `--success-foreground` | RF-24, INV-13 | done | T-202 (iter 29) |
+| T-211 | Frontend: agregar enlace "Volver al inicio" en `token-verification.tsx` + pulir jerarquía visual | US-11 | done | T-210 |
+| T-212 | Frontend: cambiar icono `ShieldCheck` en verificación de `text-green-600` → `text-success` | RF-24, INV-13 | done | T-210 |
+| T-213 | Frontend: tests para `TokenVerification` (enlace "Volver al inicio", badge success, color del icono) | US-11 | done | T-211 |
 
 ## Backlog post-MVP
 

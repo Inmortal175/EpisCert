@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ShieldCheck, ShieldX } from "lucide-react";
@@ -7,6 +8,7 @@ import { ShieldCheck, ShieldX } from "lucide-react";
 import { CertificateActions } from "@/components/public/certificate-actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/data/loading-state";
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -69,7 +71,7 @@ export function TokenVerification({ token }: TokenVerificationProps) {
           {result?.status === "revoked" ? (
             <ShieldX className="h-5 w-5 text-destructive" />
           ) : (
-            <ShieldCheck className="h-5 w-5 text-green-600" />
+            <ShieldCheck className="h-5 w-5 text-success" />
           )}
           {t("title")}
         </CardTitle>
@@ -130,6 +132,13 @@ export function TokenVerification({ token }: TokenVerificationProps) {
               downloadLabel={t("downloadCertificate")}
               size="default"
             />
+
+            {/* Back to home link */}
+            <div className="flex justify-center pt-2">
+              <Button variant="ghost" asChild>
+                <Link href="/">{t("backHome")}</Link>
+              </Button>
+            </div>
           </div>
         ) : null}
       </CardContent>

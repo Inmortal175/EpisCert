@@ -661,6 +661,25 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Deuda:** el drawer cierra automáticamente en navegación (por diseño del Link de Next.js que hace full page nav); en fase 2 si hubiera SPA-like routing, se usaría `useRouter.push()` + callback explícito.
 - **Commit:** `feat(iteration-30): responsive admin sidebar with mobile drawer (RNF-44)`.
 
+## Iteración 31 — Rediseño visual de verificación pública (cerrada)
+
+- **Objetivo:** pulir la página de verificación pública de certificados, utilizando tokens de color dinámicos (del tema configurable) y agregar navegación de retorno clara (US-11, RF-24, INV-13).
+- **Entregado (frontend):**
+  - `components/ui/badge.tsx`: refactorizado variante "success" de `bg-emerald-600 text-white` → `bg-success text-success-foreground` (usa tokens estáticos de `globals.css`).
+  - `token-verification.tsx`:
+    - Icono `ShieldCheck`: cambió de `text-green-600` (hardcodeado) → `text-success` (token).
+    - Agregado enlace "Volver al inicio" (`<Button variant="ghost"><Link href="/">`) en la sección de resultado (solo visible cuando el certificado se carga exitosamente).
+    - Badge de estado "issued" ya usa `variant="success"` (ahora con tokens).
+  - `tests/unit/components/public/token-verification.test.tsx`: 4 tests rojo→verde:
+    - Enlace "Volver al inicio" presente en resultado exitoso.
+    - Icono ShieldCheck renderizado para estado válido.
+    - Badge "success" para estado "issued".
+    - Enlace NO presente cuando hay error.
+- **Resultado:** frontend tests rojo→verde; colores dinámicos (verde se adapta al tema en dark mode, hardcodeado en light mode por ahora); `eslint`, `tsc --noEmit` OK.
+- **Arquitectura:** tokens estáticos (`--success`) desacoplados de marca configurable (`--primary`); mejora UX con navegación clara de retorno.
+- **Decisión:** el enlace "Volver al inicio" es un botón simple (no breadcrumb trail) porque `/` es la raíz pública y no hay jerarquía de navegación que mostrar (decisión confirmada con usuario en plan).
+- **Commit:** `feat(iteration-31): public verification page polish with token colors (US-11, RF-24)`.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.
