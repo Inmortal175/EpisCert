@@ -680,6 +680,19 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Decisión:** el enlace "Volver al inicio" es un botón simple (no breadcrumb trail) porque `/` es la raíz pública y no hay jerarquía de navegación que mostrar (decisión confirmada con usuario en plan).
 - **Commit:** `feat(iteration-31): public verification page polish with token colors (US-11, RF-24)`.
 
+## Iteración 32 — Footer profesional de la búsqueda pública (cerrada)
+
+- **Objetivo:** dar al footer de la página de búsqueda (`/`) una presentación profesional: identidad del sistema, navegación secundaria accesible, año dinámico y layout responsivo (RF-23, RN-23.7–23.9).
+- **Spec:** `docs/spec/03-requirements.md` (RF-23, RN-23.7 a RN-23.9); tarea T-210 en `docs/spec/05-backlog.md`.
+- **Red → Green:**
+  - `tests/unit/components/public/Footer.test.tsx`: 3 tests nuevos escritos primero (landmark `contentinfo` con descripción, navegación etiquetada "Enlaces del pie de página" con "Buscar certificados" y "Acceso administrativo", año actual en el aviso de derechos). Fallaron como se esperaba; tras la implementación pasan (4/4).
+- **Entregado (frontend):**
+  - `components/public/footer.tsx`: `<footer>` con bloque de identidad, `<nav>` con enlaces, aviso de derechos con año dinámico; enlaces con área táctil ≥ 44px y foco visible.
+  - `messages/es-PE.json`: namespace `Footer` ampliado (`brandName`, `description`, `navLabel`, `searchLink`, `copyright` con ICU `{year}`); se retira `rights`, que no tenía otros usos.
+- **Resultado:** `vitest` 262/266 OK; los 4 fallos están en `tests/unit/app/admin/templates/[id]/page.test.tsx` (mock de `getTemplate` ausente), archivo con cambios previos sin commitear, no relacionado con el footer. `tsc --noEmit` y `eslint` OK.
+- **Decisión:** el footer es compartido con `/verify/[token]`, así que ambas páginas públicas reciben la mejora (un solo componente, consistencia visual).
+- **Commit:** pendiente de revisión por el usuario.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.

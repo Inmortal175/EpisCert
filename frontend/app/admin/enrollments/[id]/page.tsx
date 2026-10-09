@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Send, Upload } from "lucide-react";
 import { useState } from "react";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { AddParticipantDialog } from "@/components/admin/enrollments/add-participant-dialog";
 import { EditEnrollmentDialog } from "@/components/admin/enrollments/edit-enrollment-dialog";
 import { ParticipantActions } from "@/components/admin/enrollments/participant-actions";
@@ -52,6 +52,12 @@ export default function EnrollmentDetailPage() {
   const enrollment = useApiQuery(`enrollment:${id}`, () =>
     retrieveEnrollment(id),
   );
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: t("title"), href: "/admin/enrollments" },
+    { label: enrollment.data?.name ?? "Cargando..." },
+  ];
   const people = useApiQuery(`enrollment:${id}:people:${page}:${pageSize}`, () =>
     listPersonEnrollments(id, { page, pageSize }),
   );
@@ -124,6 +130,7 @@ export default function EnrollmentDetailPage() {
       <PageHeader
         title={t("detailTitle")}
         description={data.name}
+        breadcrumbs={breadcrumbs}
         actions={
           <div className="flex flex-wrap gap-2">
             <EditEnrollmentDialog

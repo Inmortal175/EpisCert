@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/admin/page-header";
+import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { IssuePanel } from "@/components/admin/enrollments/issue-panel";
 import { ErrorState } from "@/components/data/error-state";
 import { LoadingState } from "@/components/data/loading-state";
@@ -12,11 +12,19 @@ import { retrieveEnrollment } from "@/lib/api/resources";
 
 export default function EnrollmentIssuePage() {
   const t = useTranslations("Enrollments.issue");
+  const tEnrollments = useTranslations("Enrollments");
   const params = useParams<{ id: string }>();
   const id = params.id;
   const enrollment = useApiQuery(`enrollment:${id}`, () =>
     retrieveEnrollment(id),
   );
+
+  const breadcrumbs: Breadcrumb[] = [
+    { label: "Administración", href: "/admin" },
+    { label: tEnrollments("title"), href: "/admin/enrollments" },
+    { label: enrollment.data?.name ?? "Cargando...", href: `/admin/enrollments/${id}` },
+    { label: t("title") },
+  ];
 
   if (enrollment.isLoading) return <LoadingState />;
   if (enrollment.error || !enrollment.data) {
@@ -30,7 +38,7 @@ export default function EnrollmentIssuePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={t("description")} breadcrumbs={breadcrumbs} />
       <p className="text-sm text-muted-foreground">
         {enrollment.data.name} · {enrollment.data.status}
       </p>

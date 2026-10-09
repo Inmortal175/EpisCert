@@ -169,7 +169,7 @@ export function HomeSearch({ themeSettings: initialThemeSettings }: HomeSearchPr
         </div>
       </section>
 
-      <div className="mx-auto -mt-8 w-full max-w-3xl px-4 sm:px-6">
+      <div className="relative z-10 mx-auto -mt-8 w-full max-w-3xl px-4 sm:px-6">
         <Card className="shadow-lg">
           <CardContent className="p-6">
             <form
