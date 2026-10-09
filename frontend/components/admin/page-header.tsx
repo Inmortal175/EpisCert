@@ -28,26 +28,29 @@ export function PageHeader({
     <div className="space-y-4">
       {/* Breadcrumbs y botón atrás */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+        <nav className="flex items-center gap-2" aria-label="breadcrumb">
           {breadcrumbs && breadcrumbs.length > 0 ? (
-            <>
+            <ol className="flex items-center gap-2 text-sm">
               {breadcrumbs.map((crumb, index) => (
-                <div key={index} className="flex items-center gap-1">
+                <li key={index} className="flex items-center gap-2">
                   {crumb.href ? (
-                    <Link href={crumb.href} className="hover:text-foreground transition-colors">
+                    <Link
+                      href={crumb.href}
+                      className="text-primary hover:text-primary/80 hover:underline transition-colors font-medium"
+                    >
                       {crumb.label}
                     </Link>
                   ) : (
-                    <span>{crumb.label}</span>
+                    <span className="text-foreground font-medium">{crumb.label}</span>
                   )}
                   {index < breadcrumbs.length - 1 && (
-                    <ChevronRight className="h-4 w-4" />
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   )}
-                </div>
+                </li>
               ))}
-            </>
+            </ol>
           ) : null}
-        </div>
+        </nav>
         {onBack && (
           <Button
             variant="ghost"
