@@ -188,7 +188,7 @@ describe("email resource", () => {
     await sendEnrollmentEmails("e1", true);
     expect(postMock).toHaveBeenCalledWith("/enrollments/{id}/send-emails", {
       params: { path: { id: "e1" } },
-      body: { only_pending: true, force: true },
+      body: { force: true },
     });
   });
 

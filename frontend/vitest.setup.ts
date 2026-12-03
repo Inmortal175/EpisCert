@@ -61,12 +61,15 @@ vi.mock("@tanstack/react-query", () => ({
 
 // Mock de hookform/resolvers
 vi.mock("@hookform/resolvers/zod", () => ({
-  zodResolver: vi.fn((schema) => (data: any) => {
+  zodResolver: vi.fn((schema) => (data: unknown) => {
     try {
       schema.parse(data);
       return { values: data, errors: {} };
-    } catch (error: any) {
-      return { values: {}, errors: error.flatten?.()?.fieldErrors || {} };
+    } catch (error: unknown) {
+      const zodLike = error as {
+        flatten?: () => { fieldErrors?: Record<string, unknown> };
+      };
+      return { values: {}, errors: zodLike.flatten?.().fieldErrors || {} };
     }
   }),
 }));

@@ -29,7 +29,8 @@ describe("RootLayout", () => {
     // Arrancar: mock que devuelve un color
     const mockThemeSettings = {
       primary_color: "#ff0000",
-      logo_url: null,
+      logo_url: "/api/v1/public/theme-settings/logo",
+      logo_is_default: true,
       updated_at: "2026-10-09T00:00:00Z",
     };
 

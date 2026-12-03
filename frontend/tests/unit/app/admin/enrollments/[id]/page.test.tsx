@@ -65,7 +65,8 @@ describe("EnrollmentDetailPage", () => {
 
     renderWithIntl(<EnrollmentDetailPage />);
 
-    expect(await screen.findByText("Promoción 2026")).toBeInTheDocument();
+    // El nombre aparece en el breadcrumb y en la descripción del encabezado.
+    expect(await screen.findAllByText("Promoción 2026")).toHaveLength(2);
     expect(await screen.findByText("Pendiente")).toBeInTheDocument();
     expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
     expect(screen.getByText("12345678")).toBeInTheDocument();

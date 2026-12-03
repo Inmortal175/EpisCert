@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/api/resources", () => ({
+  getTemplate: vi.fn(),
   listTemplateVersions: vi.fn(),
   deleteTemplateVersion: vi.fn(),
   fetchTemplateVersionPdf: vi.fn(),
@@ -17,15 +18,18 @@ vi.mock("@/lib/api/resources", () => ({
 import TemplateVersionsPage from "@/app/admin/templates/[id]/page";
 import {
   activateTemplateVersion,
+  getTemplate,
   listTemplateVersions,
 } from "@/lib/api/resources";
 import { renderWithIntl } from "@/tests/unit/test-utils";
 
+const getTemplateMock = getTemplate as unknown as Mock;
 const listMock = listTemplateVersions as unknown as Mock;
 const activateMock = activateTemplateVersion as unknown as Mock;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getTemplateMock.mockResolvedValue({ id: "t1", name: "Plantilla de prueba" });
 });
 
 describe("TemplateVersionsPage", () => {
