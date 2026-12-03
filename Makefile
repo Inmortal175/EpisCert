@@ -1,6 +1,11 @@
 COMPOSE := docker compose -f docker-compose.dev.yml
 BACKEND := $(COMPOSE) run --rm backend
 FRONTEND := $(COMPOSE) run --rm frontend
+
+# --- Producción (todo en contenedores; ver docs/deploy/produccion.md) ---
+ENV_PROD ?= .env.prod
+PROD_COMPOSE := docker compose --env-file $(ENV_PROD) -f docker-compose.prod.yml
+EDGE_NETWORK = $(shell grep -E '^EDGE_NETWORK=' $(ENV_PROD) 2>/dev/null | cut -d= -f2-)
 # oasdiff es sensible a cambios de formato: se fija la versión para evitar
 # diferencias espurias (T-094). El schema runtime antepone `/api/v1` a los
 # paths; el contrato oficial no, por eso se recorta con --strip-prefix-revision.
@@ -134,3 +139,32 @@ fe-types-check: ## Verifica que no haya drift en types.d.ts
 
 fe-clean: ## Borra node_modules y .next del frontend
 	$(FRONTEND) sh -c "rm -rf node_modules .next"
+
+# --- Producción ---
+
+.PHONY: prod-network prod-build prod-migrate prod-deploy prod-up prod-down prod-logs prod-ps
+
+prod-network: ## Crea la red EDGE_NETWORK (compartida con el nginx público) si no existe
+	@test -n "$(EDGE_NETWORK)" || (echo "EDGE_NETWORK no está definido en $(ENV_PROD)" && exit 1)
+	docker network inspect "$(EDGE_NETWORK)" >/dev/null 2>&1 || docker network create "$(EDGE_NETWORK)"
+
+prod-build: ## Construye las imágenes de producción
+	$(PROD_COMPOSE) build
+
+prod-migrate: ## Aplica migraciones de producción (contenedor efímero)
+	$(PROD_COMPOSE) run --rm migrate
+
+prod-deploy: prod-network prod-build prod-migrate ## Despliegue completo: red, build, migraciones y arranque
+	$(PROD_COMPOSE) up -d postgres redis backend frontend nginx
+
+prod-up: prod-network ## Arranca el stack sin reconstruir ni migrar
+	$(PROD_COMPOSE) up -d postgres redis backend frontend nginx
+
+prod-down: ## Baja el stack de producción (conserva volúmenes)
+	$(PROD_COMPOSE) down
+
+prod-logs: ## Sigue los logs de producción
+	$(PROD_COMPOSE) logs -f
+
+prod-ps: ## Estado de los contenedores de producción
+	$(PROD_COMPOSE) ps

@@ -1,6 +1,19 @@
 """Settings de producción (endurecidos)."""
+import os
+
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F401,F403
 from .base import env_list
+
+# Sin valores por defecto: base.py cae a claves de desarrollo si faltan, y eso
+# no debe llegar a producción. El proceso no arranca si falta cualquiera.
+_REQUIRED_SECRETS = ("SECRET_KEY", "JWT_SIGNING_KEY", "DJANGO_FERNET_KEY")
+_missing_secrets = [name for name in _REQUIRED_SECRETS if not os.environ.get(name)]
+if _missing_secrets:
+    raise ImproperlyConfigured(
+        "Variables obligatorias en producción no definidas: " + ", ".join(_missing_secrets)
+    )
 
 DEBUG = False
 

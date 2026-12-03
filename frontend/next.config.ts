@@ -3,18 +3,37 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-// Same-origin reverse proxy (ADR-017): el navegador siempre llama a
-// `/api/v1/*` en su propio origen y Next reenvía al backend. Así las
-// cookies httpOnly SameSite=Strict funcionan en dev, E2E y prod sin CORS.
-const backendUrl = process.env.BACKEND_URL ?? "http://backend:8000";
+// Base path público de la app (p. ej. `/cert`). Vacío = raíz del dominio.
+// Se lee en build time: cambiarlo exige reconstruir la imagen.
+const rawBasePath = process.env.APP_BASE_PATH ?? "";
+if (rawBasePath !== "" && !/^\/[A-Za-z0-9._~-]+(\/[A-Za-z0-9._~-]+)*$/.test(rawBasePath)) {
+  throw new Error(
+    `APP_BASE_PATH inválido: "${rawBasePath}". Debe ser vacío o empezar por "/" sin barra final.`,
+  );
+}
+const basePath = rawBasePath;
+
+// Same-origin reverse proxy (ADR-017): el navegador llama a `${basePath}/api/v1/*`
+// en su propio origen y Next reenvía al backend. Así las cookies httpOnly
+// SameSite=Strict funcionan sin CORS.
+const backendUrl = process.env.BACKEND_URL;
+if (!backendUrl) {
+  throw new Error("BACKEND_URL no está configurada (se necesita en build time para el rewrite).");
+}
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  basePath,
+  output: "standalone",
+  poweredByHeader: false,
+  env: {
+    NEXT_PUBLIC_API_URL: `${basePath}/api/v1`,
+  },
   async rewrites() {
     return [
       {
         source: "/api/v1/:path*",
-        destination: `${backendUrl}/api/v1/:path*`,
+        destination: `${backendUrl.replace(/\/$/, "")}/api/v1/:path*`,
       },
     ];
   },

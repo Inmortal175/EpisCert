@@ -3,6 +3,7 @@ import createClient, {
   type Middleware,
 } from "openapi-fetch";
 
+import { apiBaseUrl } from "@/lib/config";
 import type { components, paths } from "@/lib/types";
 
 export type ProblemDetails = components["schemas"]["Problem"];
@@ -111,8 +112,7 @@ export interface ApiClientOptions {
 
 export function createApiClient(options: ApiClientOptions = {}) {
   const client = createClient<paths>({
-    baseUrl:
-      options.baseUrl ?? process.env.NEXT_PUBLIC_API_URL ?? "/api/v1",
+    baseUrl: options.baseUrl ?? apiBaseUrl(),
     credentials: "include",
     headers: { Accept: "application/json" },
     fetch: options.fetch,

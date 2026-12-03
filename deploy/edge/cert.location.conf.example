@@ -1,0 +1,24 @@
+# Bloque que debe añadirse al nginx que hoy atiende el puerto 80/443 (el "edge"),
+# dentro del bloque `server` del dominio público. El edge debe estar conectado a la
+# red Docker EDGE_NETWORK (ver `make prod-network`) para resolver `cert_nginx`.
+#
+# `resolver 127.0.0.11` es el DNS embebido de Docker: permite que el edge arranque
+# aunque el stack de la app esté detenido (proxy_pass con variable se resuelve en cada petición).
+
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+# Prefijo sin barra final: cubre "/cert" y "/cert/...". Sin redirecciones: la raíz
+# canónica de la app es "/cert" y redirigir aquí generaría bucles.
+location /cert {
+    set $cert_upstream http://cert_nginx:8080;
+    proxy_pass $cert_upstream;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Añade la IP real del cliente a la cadena; la app confía en NUM_PROXIES saltos.
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+}

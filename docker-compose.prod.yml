@@ -1,0 +1,142 @@
+# Stack de producción. Ejecutar siempre vía `make prod-*` (usa --env-file .env.prod).
+# Ningún puerto del stack se publica al host: el único punto de entrada es la red
+# EDGE_NETWORK, donde el edge (nginx que atiende 80/443) reenvía APP_BASE_PATH.
+
+name: cert_ceis_prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cert_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: cert_redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    image: cert_backend:prod
+    container_name: cert_backend
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      MEDIA_ROOT: /app/media
+      STORAGE_ROOT: /app/media
+    volumes:
+      - media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    restart: unless-stopped
+
+  # Migraciones: se ejecuta bajo demanda con `make prod-migrate`.
+  migrate:
+    image: cert_backend:prod
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      MEDIA_ROOT: /app/media
+      STORAGE_ROOT: /app/media
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    profiles: ["tools"]
+
+  worker:
+    image: cert_backend:prod
+    container_name: cert_worker
+    env_file: .env.prod
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      MEDIA_ROOT: /app/media
+      STORAGE_ROOT: /app/media
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    volumes:
+      - media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    profiles: ["celery"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        APP_BASE_PATH: ${APP_BASE_PATH:?}
+        BACKEND_URL: ${BACKEND_URL:?}
+    image: cert_frontend:prod
+    container_name: cert_frontend
+    env_file: .env.prod
+    depends_on:
+      - backend
+    networks: [internal]
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: cert_nginx
+    environment:
+      APP_BASE_PATH: ${APP_BASE_PATH:?}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?}
+      NGINX_ENVSUBST_FILTER: "^(APP_BASE_PATH|MAX_UPLOAD_SIZE)$$"
+    volumes:
+      - ./deploy/nginx/templates:/etc/nginx/templates:ro
+    depends_on:
+      - frontend
+    networks:
+      - internal
+      - edge
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+
+networks:
+  internal:
+    driver: bridge
+  edge:
+    name: ${EDGE_NETWORK:?}
+    external: true

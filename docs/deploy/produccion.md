@@ -1,0 +1,80 @@
+# Despliegue en producción
+
+Todo el sistema corre en contenedores Docker en el servidor Ubuntu. Nada se
+ejecuta en el host salvo Docker y Git. El dominio público es
+`simalab.unsch.edu.pe` y la app vive en el path `/cert`.
+
+## Arquitectura
+
+```
+Internet → edge (nginx existente, puertos 80/443)
+              │  location /cert/  (red Docker EDGE_NETWORK)
+              ▼
+           cert_nginx (nginx, puerto interno 8080)      ← deploy/nginx/templates
+              │  red interna "internal"
+              ▼
+           cert_frontend (Next.js standalone, basePath=/cert)
+              │  rewrite /cert/api/v1/* → backend
+              ▼
+           cert_backend (Django + gunicorn) → cert_postgres, cert_redis
+```
+
+- Solo `cert_nginx` está en la red `EDGE_NETWORK`. Postgres, Redis, backend y
+  frontend no publican puertos al host.
+- Cabeceras: el edge añade `X-Forwarded-For` y `X-Forwarded-Proto`; `cert_nginx`
+  añade su propia entrada a `X-Forwarded-For`. Django cuenta `NUM_PROXIES`
+  saltos de confianza (2) para obtener la IP real del cliente. Con `NUM_PROXIES=0`
+  Django ignora `X-Forwarded-For`, así que no se puede falsificar la IP.
+
+## Primera vez
+
+1. Clonar el repo en el servidor y crear el archivo de variables:
+   ```
+   cp .env.prod.example .env.prod
+   ```
+   Reemplazar cada `CAMBIAR` (secretos, credenciales de Postgres, SMTP,
+   `WEB_CONCURRENCY`). Los secretos se generan con los comandos del propio archivo.
+2. Desplegar (crea la red, construye imágenes, migra y arranca):
+   ```
+   make prod-deploy
+   ```
+3. Conectar el edge a la red de la app. Con el nombre del contenedor del nginx
+   actual (ej. `nginx_edge`):
+   ```
+   docker network connect cert_edge nginx_edge
+   ```
+   Para que sobreviva a reinicios, declarar la red `cert_edge` como `external`
+   en el compose del edge y añadirla a su servicio.
+4. Añadir a la configuración del edge el bloque de
+   `deploy/edge/cert.location.conf.example` dentro del `server` del dominio, y
+   recargar el nginx del edge:
+   ```
+   docker exec nginx_edge nginx -t && docker exec nginx_edge nginx -s reload
+   ```
+
+## Operación
+
+| Acción | Comando |
+|---|---|
+| Ver estado | `make prod-ps` |
+| Logs | `make prod-logs` |
+| Actualizar a una nueva versión | `git pull && make prod-deploy` |
+| Solo migrar | `make prod-migrate` |
+| Bajar el stack (conserva datos) | `make prod-down` |
+
+Cambiar `APP_BASE_PATH` exige reconstruir las imágenes (`make prod-build`):
+el base path se incrusta en el build del frontend.
+
+## Verificación
+
+- `https://simalab.unsch.edu.pe/cert/` responde la página de verificación.
+- `https://simalab.unsch.edu.pe/cert/api/v1/public/theme-settings` responde JSON.
+- En `make prod-logs` la IP registrada por el backend es la del cliente, no la
+  del edge ni la de `cert_nginx`.
+
+## Pendiente de confirmar
+
+- **TLS**: `AUTH_COOKIE_SECURE`, HSTS y la redirección a HTTPS asumen HTTPS en
+  el edge. Si el edge solo sirve HTTP, el login no funcionará (las cookies
+  `Secure` no se envían por HTTP). Hay que habilitar TLS en el edge antes de
+  exponer la app.

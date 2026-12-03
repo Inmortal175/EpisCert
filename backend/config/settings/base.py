@@ -22,6 +22,9 @@ def env_list(name: str, default: str = "") -> list[str]:
 SECRET_KEY = env("SECRET_KEY", "insecure-dev-key")
 DEBUG = env_bool("DEBUG", False)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
+# Número de proxies de confianza que añaden IP a X-Forwarded-For (ver apps/api/net.py).
+# 0 = no confiar en XFF (por defecto, seguro). Producción lo define explícitamente.
+NUM_PROXIES = int(env("NUM_PROXIES", "0"))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -190,6 +193,7 @@ FERNET_KEYS = env_list(
 # Rate limiting de envíos por email (RNF-39).
 EMAIL_RATE_LIMIT_PER_MIN = int(env("EMAIL_RATE_LIMIT_PER_MIN", "30"))
 EMAIL_RATE_LIMIT_PER_DAY = int(env("EMAIL_RATE_LIMIT_PER_DAY", "500"))
+EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "30"))
 
 # Email (MailHog en desarrollo)
 EMAIL_HOST = env("EMAIL_HOST", "mailhog")

@@ -1,0 +1,43 @@
+# Imagen de producción del frontend (Next.js standalone, usuario no-root).
+# APP_BASE_PATH y BACKEND_URL se fijan en build time (next.config.ts los usa).
+
+FROM node:23-bookworm-slim AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+# El proxy de red de Docker Desktop deja colgadas las descargas paralelas de npm
+# (EIDLETIMEOUT). Menos sockets concurrentes y reintentos explícitos lo evitan.
+RUN npm ci --maxsockets=4 --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
+
+
+FROM node:23-bookworm-slim AS build
+WORKDIR /app
+
+ARG APP_BASE_PATH
+ARG BACKEND_URL
+ENV APP_BASE_PATH=$APP_BASE_PATH \
+    BACKEND_URL=$BACKEND_URL \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npm run build
+
+
+FROM node:23-bookworm-slim AS run
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000
+
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --home /app app
+
+COPY --from=build --chown=app:app /app/.next/standalone ./
+COPY --from=build --chown=app:app /app/.next/static ./.next/static
+COPY --from=build --chown=app:app /app/public ./public
+
+USER app
+EXPOSE 3000
+CMD ["node", "server.js"]
