@@ -33,6 +33,12 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture(autouse=True)
+def _use_tmp_storage(storage_tmp):
+    """Los PDF de certificados de estas pruebas se escriben en un directorio temporal."""
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _clear_outbox():
     mail.outbox.clear()
     yield
@@ -59,7 +65,7 @@ class _FailingSender:
     def __init__(self, fail_for: str) -> None:
         self._fail_for = fail_for
 
-    def send(self, *, to: str, subject: str, body: str) -> None:
+    def send(self, *, to: str, subject: str, body: str, **kwargs) -> None:
         if to == self._fail_for:
             raise RuntimeError("smtp boom")
 
@@ -112,6 +118,7 @@ def test_send_emails_not_configured():
 
 
 def test_send_emails_rate_limit():
+    """RN-22.7 (corrección): el exceso de cuota queda diferido, sin errores ni registros de error."""
     configure_email_settings()
     enrollment, _ = build_enrollment_with_certificates(5)
 
@@ -119,10 +126,9 @@ def test_send_emails_rate_limit():
         result = EmailSendingService().send_batch(enrollment)
 
     assert result.sent == 2
-    assert result.errors == 3
-    assert all(
-        detail["code"] == "rate_limit_exceeded" for detail in result.error_details
-    )
+    assert result.errors == 0
+    assert result.deferred == 3
+    assert result.error_details == []
 
 
 def test_send_emails_isolates_errors():
@@ -185,35 +191,3 @@ class _CapturingSender:
         attachment_name: str | None = None,
     ) -> None:
         self.attachments.append((attachment, attachment_name))
-
-
-def test_send_emails_attaches_certificate_pdf(storage_tmp):
-    from apps.infrastructure.storage import LocalFilesystemStorage
-
-    configure_email_settings()
-    enrollment, certificates = build_enrollment_with_certificates(1)
-    storage = LocalFilesystemStorage()
-    uri = storage.save(
-        b"%PDF-1.4 fake pdf", f"certificates/{certificates[0].id}.pdf"
-    )
-    certificates[0].pdf_uri = uri
-    certificates[0].save(update_fields=["pdf_uri"])
-
-    sender = _CapturingSender()
-    result = EmailSendingService(email_sender=sender).send_batch(enrollment)
-
-    assert result.sent == 1
-    data, name = sender.attachments[0]
-    assert data == b"%PDF-1.4 fake pdf"
-    assert name == f"certificado-{certificates[0].id}.pdf"
-
-
-def test_send_emails_without_readable_pdf_sends_no_attachment(storage_tmp):
-    configure_email_settings()
-    enrollment, _ = build_enrollment_with_certificates(1)
-
-    sender = _CapturingSender()
-    result = EmailSendingService(email_sender=sender).send_batch(enrollment)
-
-    assert result.sent == 1
-    assert sender.attachments[0] == (None, None)

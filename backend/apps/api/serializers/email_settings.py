@@ -6,11 +6,17 @@ from apps.persistence.models import EmailSettings
 
 class EmailSettingsReadSerializer(serializers.ModelSerializer):
     configured = serializers.BooleanField(read_only=True)
+    # Indica si hay contraseña guardada cifrada; nunca devuelve la contraseña.
+    password_set = serializers.SerializerMethodField()
+
+    def get_password_set(self, obj) -> bool:
+        return bool(obj.password_encrypted)
 
     class Meta:
         model = EmailSettings
         fields = [
             "configured",
+            "password_set",
             "host",
             "port",
             "username",

@@ -1,4 +1,16 @@
+from django.db.models import Q
+from django.db.models.functions import Coalesce
+
 from apps.persistence.models import EmailLog
+
+
+def _smtp_attempts_since(since):
+    """Intentos que llegaron a SMTP (envío correcto o fallo SMTP) desde `since`."""
+    return (
+        EmailLog.objects.filter(Q(status="sent") | Q(status="error", reason="send_error"))
+        .annotate(attempt_at=Coalesce("sent_at", "created_at"))
+        .filter(attempt_at__gte=since)
+    )
 
 
 class DjangoEmailLogRepository:
@@ -29,3 +41,15 @@ class DjangoEmailLogRepository:
             email=email,
             status="sent",
         ).exists()
+
+    def count_smtp_attempts_since(self, since) -> int:
+        return _smtp_attempts_since(since).count()
+
+    def oldest_smtp_attempt_since(self, since):
+        """Instante del intento SMTP más antiguo desde `since`, o None."""
+        return (
+            _smtp_attempts_since(since)
+            .order_by("attempt_at")
+            .values_list("attempt_at", flat=True)
+            .first()
+        )

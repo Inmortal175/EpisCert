@@ -1,6 +1,8 @@
 """Factories para tests de email (RF-22)."""
 from datetime import UTC, datetime
+from uuid import uuid4
 
+from apps.infrastructure.storage.filesystem import LocalFilesystemStorage
 from apps.persistence.models import (
     Certificate,
     CertificateType,
@@ -68,11 +70,14 @@ def build_enrollment_with_certificates(n: int, emails=None):
             source_row=index + 1,
             status="issued",
         )
+        pdf_uri = LocalFilesystemStorage().save(
+            b"%PDF-1.4 test", f"certificates/{uuid4()}.pdf"
+        )
         certificate = Certificate.objects.create(
             person_enrollment=person_enrollment,
             template_version=version,
             data_snapshot={"values": {}},
-            pdf_uri="s3://c.pdf",
+            pdf_uri=pdf_uri,
             pdf_sha256="1" * 64,
             issued_at=ISSUED_AT,
         )

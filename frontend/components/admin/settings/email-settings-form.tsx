@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 
@@ -46,6 +47,7 @@ export function EmailSettingsForm() {
   const [values, setValues] = useState<EmailSettingsValues>(EMPTY);
   const [saved, setSaved] = useState(false);
   const [tested, setTested] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const initialized = useRef(false);
   const touched = useRef(false);
@@ -89,7 +91,10 @@ export function EmailSettingsForm() {
     }
     try {
       await update.mutate(body);
+      // El campo queda vacío tras guardar: la contraseña ya está en el servidor (cifrada).
+      setValues((previous) => ({ ...previous, password: "" }));
       setSaved(true);
+      void query.refetch?.();
     } catch {
       // el error se muestra vía update.error
     }
@@ -131,13 +136,31 @@ export function EmailSettingsForm() {
           />
         </FormField>
         <FormField id="password" label={t("password")}>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={values.password ?? ""}
-            onChange={(event) => update2("password", event.target.value)}
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder={query.data?.password_set ? "••••••••" : ""}
+              className="pr-10"
+              value={values.password ?? ""}
+              onChange={(event) => update2("password", event.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((current) => !current)}
+              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-r-md"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground" data-testid="password-status">
+            {query.data?.password_set
+              ? "Hay una contraseña guardada. Déjela vacía para conservarla."
+              : "No hay contraseña guardada todavía."}
+          </p>
         </FormField>
         <FormField id="from-name" label={t("fromName")}>
           <Input

@@ -1,5 +1,5 @@
 """Email settings views (RF-22)."""
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,6 +11,7 @@ from apps.api.serializers.email_settings import (
     EmailTestResultSerializer,
 )
 from apps.domain.exceptions import DomainError
+from apps.infrastructure.email.smtp import build_smtp_connection
 from apps.persistence.models import EmailSettings
 
 
@@ -53,11 +54,11 @@ class EmailSettingsTestView(APIView):
         settings_obj = EmailSettings.objects.first()
         if settings_obj is None or not settings_obj.configured:
             raise DomainError("email_not_configured")
-        send_mail(
+        EmailMessage(
             subject="Prueba de configuración SMTP",
-            message="Este es un correo de prueba del sistema de certificados.",
+            body="Este es un correo de prueba del sistema de certificados.",
             from_email=settings_obj.from_email,
-            recipient_list=[to],
-            fail_silently=False,
-        )
+            to=[to],
+            connection=build_smtp_connection(settings_obj),
+        ).send(fail_silently=False)
         return Response({"sent": True, "detail": "Correo de prueba enviado."})

@@ -35,7 +35,7 @@ export async function sendEnrollmentEmails(
 ): Promise<EmailBatchResult> {
   const { data } = await apiClient.POST("/enrollments/{id}/send-emails", {
     params: { path: { id: enrollmentId } },
-    body: { only_pending: true, force },
+    body: { force },
   });
   return data as EmailBatchResult;
 }
