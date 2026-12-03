@@ -1,0 +1,38 @@
+# Log de operaciones
+
+<!-- Formato: ## [YYYY-MM-DD] operacion | Detalle -->
+<!-- Parseable: grep "^## \[" log.md | tail -10 -->
+
+## [2026-10-09] init | Wiki de la aplicación creada (RNF-45)
+- Esquema en `CLAUDE.md`; índice, registro y estructura `wiki/{fuentes,conceptos,entidades,sintesis}`.
+- Spec previa: RNF-45 añadido a `docs/spec/03-requirements.md`; fila en `docs/traceability/matrix.md`; tarea T-214/T-215 en `docs/spec/05-backlog.md`.
+- Pruebas que fijan la cobertura: `backend/tests/unit/test_llm_wiki.py` (backend) y `frontend/tests/unit/wiki/routes.test.ts` (frontend). Primero en rojo, luego en verde.
+
+## [2026-10-09] ingest | Fuentes de la especificación (docs/spec)
+- Glosario, invariantes (INV-01..INV-12), casos de uso (US-01..US-10), RF-01..RF-23, RNF-01..RNF-45, rendimiento y backlog.
+- Páginas: `fuentes/glosario-canonico`, `fuentes/invariantes`, `fuentes/casos-de-uso`, `fuentes/requisitos-funcionales`, `fuentes/requisitos-no-funcionales`, `fuentes/rendimiento`, `fuentes/backlog`.
+
+## [2026-10-09] ingest | ADR, OpenAPI, diagramas y trazabilidad
+- 24 ADR (`fuentes/adr-indice`), contrato `docs/api/openapi.yaml` (`fuentes/contrato-openapi`), 17 diagramas PlantUML (`fuentes/diagramas`), matriz (`fuentes/matriz-trazabilidad`), registro de iteraciones (`fuentes/registro-iteraciones`), README/AGENTS/IMPROVEMENTS (`fuentes/readme-agents-y-mejoras`), esquemas JSON y mapeo ISO 27001.
+
+## [2026-10-09] ingest | Código: modelos, servicios, API y frontend
+- 20 modelos ORM → `entidades/*` (campos, restricciones y estados verificados contra `backend/apps/persistence/models/`).
+- Servicios de `backend/apps/application/`, adaptadores de `backend/apps/infrastructure/`, vistas de `backend/apps/api/`, rutas de `frontend/app/`.
+- Síntesis: `sintesis/mapa-backend`, `sintesis/mapa-frontend`, `sintesis/referencia-api`, `sintesis/flujos-end-to-end`, `sintesis/maquinas-de-estado`, `sintesis/modelo-de-datos`, `sintesis/configuracion-y-operacion`, `sintesis/seguridad-y-privacidad`, `sintesis/estado-del-proyecto`, `sintesis/inconsistencias-detectadas`.
+
+## [2026-10-09] query | Verificación del ciclo (rojo → verde)
+- `backend/tests/unit/test_llm_wiki.py`: 9 pasaron tras escribir la wiki (antes: 9 fallaban).
+- `frontend/tests/unit/wiki/routes.test.ts`: 1 pasó (antes: fallaba por wiki ausente).
+- `make verify` equivalente: 80 requisitos con evidencia.
+- Suite `tests/unit` del backend: 101 pasaron. `ruff check` OK.
+
+## [2026-10-09] lint | Hallazgos de la primera pasada
+- Discrepancia: ADR-010 fija el access token en 15 min; `backend/config/settings/base.py` lo configura en 30 min. Registrado en `sintesis/inconsistencias-detectadas`.
+- IDs referenciados pero no declarados en la spec: RF-24, INV-13, US-11 (usados en ADR-024 y en el backlog). Registrado en la misma página.
+
+## [2026-10-09] update | Identidad institucional y corrección de envío (iteración 35)
+- Wiki actualizada: RF-25 en `fuentes/requisitos-funcionales`, ADR-025 en `fuentes/adr-indice`, entidad `entidades/institution-settings`, rutas y endpoints nuevos en `sintesis/mapa-frontend` y `sintesis/referencia-api`.
+- Conteos del test de integridad actualizados: 69 requisitos (RF-24 sigue sin declarar), 25 ADR, 21 modelos.
+
+## [2026-10-09] update | Datos de contacto y vista previa del correo (iteración 37)
+- Wiki actualizada: endpoint `POST /institution-settings/preview` en `sintesis/referencia-api`, campos de contacto en `entidades/institution-settings`, vista previa en `sintesis/mapa-frontend`.
