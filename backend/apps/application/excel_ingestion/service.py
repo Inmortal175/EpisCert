@@ -189,11 +189,18 @@ class ExcelIngestionService:
             )
             return "error"
 
-        person = self._persons.resolve(
+        person, previous_email = self._persons.resolve(
             dni=dni,
             full_name=str(row_data.get(name_key) or "").strip(),
             email=str(row_data.get(email_key) or "").strip(),
         )
+        if previous_email is not None:
+            self._audit.create(
+                action="person_email_updated",
+                entity_type="Person",
+                entity_id=person.id,
+                metadata={"previous": previous_email, "new": person.email},
+            )
 
         missing = self._first_missing_required(required, row_data)
         if missing is not None:

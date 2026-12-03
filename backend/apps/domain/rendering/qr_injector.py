@@ -11,12 +11,19 @@ from pypdf.generic import ArrayObject, ByteStringObject
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from .composers.metadata import FIXED_METADATA
+from .composers.metadata import DEFAULT_PDF_METADATA, PdfMetadata
 
 FIXED_ID = "00000000000000000000000000000000"
 
 
-def inject_qr(pdf_bytes: bytes, qr_png: bytes, placement, width_pt, height_pt) -> bytes:
+def inject_qr(
+    pdf_bytes: bytes,
+    qr_png: bytes,
+    placement,
+    width_pt,
+    height_pt,
+    metadata: PdfMetadata = DEFAULT_PDF_METADATA,
+) -> bytes:
     overlay_bytes = _overlay_page(qr_png, placement, width_pt, height_pt)
     reader = PdfReader(io.BytesIO(pdf_bytes))
     overlay = PdfReader(io.BytesIO(overlay_bytes))
@@ -27,7 +34,7 @@ def inject_qr(pdf_bytes: bytes, qr_png: bytes, placement, width_pt, height_pt) -
             page.merge_page(overlay.pages[0])
         writer.add_page(page)
 
-    writer.add_metadata(FIXED_METADATA)
+    writer.add_metadata(metadata.as_info_dict())
     fixed_id = ByteStringObject(FIXED_ID.encode())
     writer._ID = ArrayObject([fixed_id, fixed_id])
     buffer = io.BytesIO()

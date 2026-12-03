@@ -39,6 +39,7 @@ class RenderingService:
         image_placements: list,
         *,
         with_background: bool = False,
+        metadata=None,
     ) -> bytes:
         values = data_snapshot.get("values", {})
         commands: list[DrawCommand] = []
@@ -56,7 +57,9 @@ class RenderingService:
         # non-presigned templates). Issuance keeps the ADR-005 rule.
         use_overlay = with_background or template_version.pdf_presigned
         composer = self._overlay if use_overlay else self._reportlab
-        return composer.compose(template_version, commands)
+        if metadata is None:
+            return composer.compose(template_version, commands)
+        return composer.compose(template_version, commands, metadata=metadata)
 
     @staticmethod
     def _field_placements(template_version: Any):

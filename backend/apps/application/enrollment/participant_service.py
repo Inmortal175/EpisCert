@@ -69,11 +69,18 @@ class ParticipantService:
             if missing is not None:
                 raise DomainError("required_field_missing")
 
-            person = self._persons.resolve(
+            person, previous_email = self._persons.resolve(
                 dni=dni,
                 full_name=str(values.get(name_key) or "").strip(),
                 email=str(values.get(email_key) or "").strip(),
             )
+            if previous_email is not None:
+                self._audit.create(
+                    action="person_email_updated",
+                    entity_type="Person",
+                    entity_id=person.id,
+                    metadata={"previous": previous_email, "new": person.email},
+                )
             if self._person_enrollments.exists(enrollment.id, person.id):
                 raise DomainError("duplicate_participant")
 

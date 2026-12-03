@@ -6,12 +6,22 @@ class DjangoPersonRepository:
 
     def upsert_by_dni(
         self, *, dni: str, full_name: str, email: str | None = None
-    ) -> Person:
-        person, _created = Person.objects.get_or_create(
+    ) -> tuple[Person, str | None]:
+        """Devuelve (persona, correo_anterior). El correo anterior solo tiene valor si cambió.
+
+        Un correo vacío nunca borra el existente. Un correo distinto y no vacío actualiza
+        la persona: el dato explícito más reciente gana (RF-03).
+        """
+        person, created = Person.objects.get_or_create(
             dni=dni,
             defaults={"full_name": full_name, "email": email or ""},
         )
-        return person
+        if created or not email or person.email == email:
+            return person, None
+        previous = person.email
+        person.email = email
+        person.save(update_fields=["email", "updated_at"])
+        return person, previous
 
     def find_by_dni(self, dni: str) -> Person | None:
         return Person.objects.filter(dni=dni).first()

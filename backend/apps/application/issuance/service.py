@@ -40,6 +40,7 @@ class IssuanceService:
         storage: Any | None = None,
         audit_log_repository: Any | None = None,
         public_base_url: str | None = None,
+        institution_repository: Any | None = None,
     ) -> None:
         self._certificates = certificate_repository or get_repository("certificate")
         self._tokens = token_repository or get_repository("verification_token")
@@ -60,6 +61,7 @@ class IssuanceService:
         self._qr = qr_generator or QrGenerator()
         self._audit = audit_log_repository or get_repository("audit_log")
         self._public_base_url = public_base_url or get_repository("public_base_url")
+        self._institution = institution_repository or get_repository("institution_settings")
 
     def issue(self, person_enrollment: Any, template_version: Any) -> Any:
         enrollment = person_enrollment.enrollment
@@ -162,6 +164,7 @@ class IssuanceService:
                 qr_placement,
                 template_version.width_pt,
                 template_version.height_pt,
+                metadata=self._pdf_metadata(),
             )
             pdf_sha256 = hashlib.sha256(final_bytes).hexdigest()
             pdf_uri = self._storage.save(
@@ -196,6 +199,7 @@ class IssuanceService:
             qr_placement,
             template_version.width_pt,
             template_version.height_pt,
+            metadata=self._pdf_metadata(),
         )
         pdf_sha256 = hashlib.sha256(final_bytes).hexdigest()
 
@@ -262,7 +266,12 @@ class IssuanceService:
             snapshot,
             image_placements,
             with_background=self._background_available(template_version.pdf_uri),
+            metadata=self._pdf_metadata(),
         )
+
+    def _pdf_metadata(self):
+        """Autor y productor del PDF según la identidad institucional (RF-25, RN-25.8)."""
+        return self._institution.get().pdf_metadata()
 
     def _background_available(self, pdf_uri: str) -> bool:
         try:

@@ -16,6 +16,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
+    // Fixture de test: en build el valor lo deriva next.config.ts desde APP_BASE_PATH.
+    env: { NEXT_PUBLIC_API_URL: "/api/v1" },
     include: ["tests/unit/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
       provider: "v8",

@@ -5,8 +5,11 @@ from typing import Any, Protocol, runtime_checkable
 class PersonRepository(Protocol):
     def upsert_by_dni(
         self, *, dni: str, full_name: str, email: str | None = None
-    ) -> Any:
-        """Return the Person for `dni`, creating it if missing (INV-05)."""
+    ) -> tuple[Any, str | None]:
+        """Return (Person, previous_email) for `dni`, creating it if missing (INV-05).
+
+        `previous_email` is set only when a non-empty email replaced a different one.
+        """
         ...
 
     def find_by_dni(self, dni: str) -> Any | None:

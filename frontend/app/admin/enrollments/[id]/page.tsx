@@ -10,6 +10,7 @@ import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { AddParticipantDialog } from "@/components/admin/enrollments/add-participant-dialog";
 import { EditEnrollmentDialog } from "@/components/admin/enrollments/edit-enrollment-dialog";
 import { ParticipantActions } from "@/components/admin/enrollments/participant-actions";
+import { SendEmailsButton } from "@/components/admin/enrollments/send-emails-button";
 import { TemplateDownloadButton } from "@/components/admin/enrollments/template-download-button";
 import { DataTable, type Column } from "@/components/data/data-table";
 import { ErrorState } from "@/components/data/error-state";
@@ -158,6 +159,7 @@ export default function EnrollmentDetailPage() {
                 {t("actions.issue")}
               </Link>
             </Button>
+            <SendEmailsButton enrollmentId={id} issuedCount={counts.issued ?? 0} />
           </div>
         }
       />

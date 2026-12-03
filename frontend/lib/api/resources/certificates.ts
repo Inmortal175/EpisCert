@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { apiBaseUrl } from "@/lib/config";
 import type { components } from "@/lib/types";
 
 export type Certificate = components["schemas"]["CertificateRead"];
@@ -48,8 +49,7 @@ export async function revokeCertificate(
 }
 
 export function certificateDownloadUrl(id: string): string {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
-  return `${base.replace(/\/$/, "")}/certificates/${id}/download`;
+  return `${apiBaseUrl()}/certificates/${id}/download`;
 }
 
 export async function fetchCertificatePdf(id: string): Promise<ArrayBuffer> {

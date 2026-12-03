@@ -10,6 +10,11 @@ from apps.api.views.certificate_type import CertificateTypeViewSet
 from apps.api.views.email_log import EmailLogViewSet
 from apps.api.views.email_settings import EmailSettingsTestView, EmailSettingsView
 from apps.api.views.enrollment import EnrollmentViewSet
+from apps.api.views.institution_settings import (
+    InstitutionEmailPreviewView,
+    InstitutionSettingsView,
+    PublicInstitutionSettingsView,
+)
 from apps.api.views.person import PersonViewSet
 from apps.api.views.public import (
     PublicCertificateDownloadView,
@@ -46,6 +51,17 @@ urlpatterns = [
         name="email-settings-test",
     ),
     path("theme-settings", ThemeSettingsView.as_view(), name="theme-settings"),
+    path("institution-settings", InstitutionSettingsView.as_view(), name="institution-settings"),
+    path(
+        "institution-settings/preview",
+        InstitutionEmailPreviewView.as_view(),
+        name="institution-settings-preview",
+    ),
+    path(
+        "public/institution-settings",
+        PublicInstitutionSettingsView.as_view(),
+        name="public-institution-settings",
+    ),
     path(
         "public/verify",
         PublicVerifyByDniView.as_view(),

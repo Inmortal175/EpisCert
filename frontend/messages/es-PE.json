@@ -73,7 +73,15 @@
     "confirmSendTitle": "Enviar certificados por email",
     "confirmSendDescription": "Se enviarán los certificados emitidos a los participantes. ¿Desea continuar?",
     "confirmSend": "Enviar",
-    "result": "Enviados: {sent} · Omitidos: {skipped} · Errores: {errors}"
+    "result": "Enviados: {sent} · Omitidos: {skipped} · Errores: {errors}",
+    "sendFailed": "No se pudieron enviar los certificados.",
+    "resultDeferred": "Pendientes por límite de envío: {deferred}.",
+    "retryIn": "Puede volver a intentarlo en {seconds} segundos.",
+    "errorCodes": {
+      "pdf_unavailable": "El PDF del certificado no está disponible.",
+      "send_error": "El servidor de correo rechazó el envío.",
+      "template_invalid": "La plantilla del correo no se puede renderizar."
+    }
   },
   "Login": {
     "title": "Iniciar sesión",
@@ -578,7 +586,16 @@
     "color_description": "Código hex en formato #RRGGBB (ej: #2563eb)",
     "color_preview": "Vista previa",
     "preview_text": "Este es el color primario del sistema",
-    "logo_coming_soon": "📸 La carga de logo estará disponible próximamente.",
+    "logo_label": "Logo",
+    "logo_description": "Imagen PNG, JPEG, GIF o WEBP de hasta 5 MB. Si no carga ninguna, se usa el logo por defecto del sistema.",
+    "logo_default_badge": "Logo por defecto",
+    "logo_custom_badge": "Logo personalizado",
+    "logo_upload": "Subir logo",
+    "logo_reset": "Restaurar logo por defecto",
+    "logo_uploaded": "Logo actualizado.",
+    "logo_reset_done": "Se restauró el logo por defecto.",
+    "logo_error": "No se pudo cargar el logo. Revise el formato y el tamaño.",
+    "logo_no_file": "Seleccione una imagen antes de subirla.",
     "save_button": "Guardar",
     "saving": "Guardando…",
     "saved_successfully": "Configuración guardada exitosamente.",

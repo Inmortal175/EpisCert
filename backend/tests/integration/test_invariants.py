@@ -183,7 +183,7 @@ class TestINV05UniquePersonByDni:
         from apps.persistence.models import Person
 
         existing = Person.objects.create(dni="12345678", full_name="Juan Pérez")
-        resolved = PersonResolver().resolve(
+        resolved, _previous_email = PersonResolver().resolve(
             dni="12345678", full_name="Juan Pérez Fernández",
         )
         assert resolved.id == existing.id
@@ -193,7 +193,7 @@ class TestINV05UniquePersonByDni:
         from apps.application.excel_ingestion.resolver import PersonResolver
         from apps.persistence.models import Person
 
-        created = PersonResolver().resolve(dni="99999999", full_name="Nueva Persona")
+        created, _previous_email = PersonResolver().resolve(dni="99999999", full_name="Nueva Persona")
         assert Person.objects.filter(dni="99999999").exists()
         assert created.full_name == "Nueva Persona"
 

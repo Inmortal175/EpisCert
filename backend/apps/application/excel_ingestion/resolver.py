@@ -11,7 +11,9 @@ class PersonResolver:
     def __init__(self, person_repository: Any | None = None) -> None:
         self._persons = person_repository or get_repository("person")
 
-    def resolve(self, *, dni: str, full_name: str, email: str | None = None) -> Any:
+    def resolve(
+        self, *, dni: str, full_name: str, email: str | None = None
+    ) -> tuple[Any, str | None]:
         if not dni:
             raise DomainError("invalid_dni")
         return self._persons.upsert_by_dni(dni=dni, full_name=full_name, email=email)

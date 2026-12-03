@@ -146,7 +146,10 @@ def test_render_metadata_has_fixed_producer(setup):
 # Actualizado al agregar rotación por placement (T-118): el composer ahora
 # envuelve cada comando en saveState/restoreState (q/Q), lo que cambia el
 # stream de contenido. El render sigue siendo determinista.
-REFERENCE_SHA256 = "341673221838106e9bc9c1c3e8b7b97a4c31c72c36fdd03f827a64285cfb4d69"
+# Actualizado en la iteración 35 (RF-25, RN-25.2): el autor por defecto pasa de
+# "UNSCH" (fijo en código) a "Certificate System" (valor neutro configurable).
+# Solo cambia el campo /Author; el render sigue siendo determinista.
+REFERENCE_SHA256 = "8a0c70d5d87da7e65c529821bcaf3dc1b229f9631c5482e8695b15fb695952fa"
 
 
 @pytest.fixture

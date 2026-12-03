@@ -168,7 +168,8 @@ def problem_json_exception_handler(exc, context):
         if status_code is None:
             logger.warning("unmapped domain error code: %s", exc.code)
             status_code = status.HTTP_400_BAD_REQUEST
-        detail = DOMAIN_ERROR_DETAIL.get(exc.code, "Ocurrió un error de dominio.")
+        # Los códigos sin texto fijo (p. ej. validación de identidad institucional) llevan su mensaje en español.
+        detail = DOMAIN_ERROR_DETAIL.get(exc.code) or exc.message or "Ocurrió un error de dominio."
         return problem_response(
             request, status_code=status_code, code=exc.code, detail=detail
         )

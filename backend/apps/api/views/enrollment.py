@@ -7,7 +7,7 @@ import uuid
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema
-from rest_framework import status, viewsets
+from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -27,6 +27,27 @@ from apps.application.enrollment.participant_service import ParticipantService
 from apps.application.excel_ingestion import ExcelIngestionService
 from apps.application.issuance import IssuanceService
 from apps.persistence.models import Enrollment, EnrollmentBatch
+
+
+class SendEmailsRequestSerializer(serializers.Serializer):
+    force = serializers.BooleanField(required=False, default=False)
+
+
+class EmailBatchResultSerializer(serializers.Serializer):
+    sent = serializers.IntegerField()
+    skipped = serializers.IntegerField()
+    errors = serializers.IntegerField()
+    deferred = serializers.IntegerField()
+    skipped_reasons = serializers.ListField(child=serializers.CharField())
+    error_details = serializers.ListField(child=serializers.DictField())
+    limit_window = serializers.CharField(allow_blank=True)
+    retry_after = serializers.IntegerField()
+
+
+_RATE_LIMIT_DETAIL = {
+    "day": "Se alcanzó el límite diario de envío de correos.",
+    "minute": "Se alcanzó el límite por minuto de envío de correos.",
+}
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
@@ -285,13 +306,24 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="send-emails")
     def send_emails(self, request, pk=None):
         enrollment = self.get_object()
-        force = bool(request.data.get("force", False))
-        result = EmailSendingService().send_batch(enrollment, force=force)
-        return Response(
-            {
-                "sent": result.sent,
-                "skipped": result.skipped,
-                "errors": result.errors,
-                "error_details": result.error_details,
-            }
-        )
+        body = SendEmailsRequestSerializer(data=request.data or {})
+        body.is_valid(raise_exception=True)
+        result = EmailSendingService().send_batch(enrollment, force=body.validated_data["force"])
+        payload = EmailBatchResultSerializer(result).data
+        if result.deferred > 0:
+            # RN-22.7: exceso de cuota -> 429 con Retry-After calculado por la ventana agotada.
+            # El cuerpo conserva lo enviado.
+            return Response(
+                {
+                    "type": "about:blank",
+                    "title": "Límite de envío alcanzado",
+                    "status": 429,
+                    "code": "email_rate_limited",
+                    "detail": _RATE_LIMIT_DETAIL[result.limit_window],
+                    **payload,
+                },
+                status=429,
+                headers={"Retry-After": str(result.retry_after)},
+                content_type="application/problem+json",
+            )
+        return Response(payload)

@@ -5,7 +5,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, ByteStringObject
 
 from .base import DrawCommand
-from .metadata import FIXED_METADATA
+from .metadata import DEFAULT_PDF_METADATA, PdfMetadata
 from .reportlab_composer import ReportLabComposer
 
 FIXED_ID = "00000000000000000000000000000000"
@@ -17,9 +17,16 @@ class OverlayComposer:
     def __init__(self, pdf_loader=None) -> None:
         self._pdf_loader = pdf_loader
 
-    def compose(self, template_version, draw_commands: list[DrawCommand]) -> bytes:
+    def compose(
+        self,
+        template_version,
+        draw_commands: list[DrawCommand],
+        metadata: PdfMetadata = DEFAULT_PDF_METADATA,
+    ) -> bytes:
         base_bytes = self._pdf_loader(template_version.pdf_uri)
-        overlay_bytes = ReportLabComposer().compose(template_version, draw_commands)
+        overlay_bytes = ReportLabComposer().compose(
+            template_version, draw_commands, metadata=metadata
+        )
 
         reader = PdfReader(io.BytesIO(base_bytes))
         overlay = PdfReader(io.BytesIO(overlay_bytes))
@@ -29,7 +36,7 @@ class OverlayComposer:
                 page.merge_page(overlay.pages[index])
             writer.add_page(page)
 
-        writer.add_metadata(FIXED_METADATA)
+        writer.add_metadata(metadata.as_info_dict())
         fixed_id = ByteStringObject(FIXED_ID.encode())
         writer._ID = ArrayObject([fixed_id, fixed_id])
         buffer = io.BytesIO()

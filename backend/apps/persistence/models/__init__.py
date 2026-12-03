@@ -16,6 +16,7 @@ from .enrollment_batch import EnrollmentBatch
 from .field_definition import FieldDefinition
 from .field_placement import FieldPlacement, PlacementBoundsMixin
 from .image_placement import ImagePlacement
+from .institution_settings import InstitutionSettings
 from .paragraph_format import ParagraphFormat
 from .person import Person
 from .person_enrollment import PersonEnrollment
@@ -38,6 +39,7 @@ __all__ = [
     "FieldDefinition",
     "FieldPlacement",
     "ImagePlacement",
+    "InstitutionSettings",
     "ParagraphFormat",
     "Person",
     "PersonEnrollment",

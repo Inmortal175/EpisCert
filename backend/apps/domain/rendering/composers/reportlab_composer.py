@@ -15,13 +15,7 @@ from reportlab.pdfgen import canvas as canvas_module
 from apps.domain.rendering.font_whitelist import resolve_style
 
 from .base import DrawCommand
-from .metadata import (
-    FIXED_AUTHOR,
-    FIXED_CREATOR,
-    FIXED_PRODUCER,
-    FIXED_SUBJECT,
-    FIXED_TITLE,
-)
+from .metadata import DEFAULT_PDF_METADATA, PdfMetadata
 
 rl_config.invariant = 1
 
@@ -31,16 +25,21 @@ MIN_FONT_SIZE = 4.0
 class ReportLabComposer:
     """Draw field text and images on a blank page of the version's size."""
 
-    def compose(self, template_version, draw_commands: list[DrawCommand]) -> bytes:
+    def compose(
+        self,
+        template_version,
+        draw_commands: list[DrawCommand],
+        metadata: PdfMetadata = DEFAULT_PDF_METADATA,
+    ) -> bytes:
         width = float(template_version.width_pt)
         height = float(template_version.height_pt)
         buffer = io.BytesIO()
         pdf = canvas_module.Canvas(buffer, pagesize=(width, height))
-        pdf.setTitle(FIXED_TITLE)
-        pdf.setAuthor(FIXED_AUTHOR)
-        pdf.setSubject(FIXED_SUBJECT)
-        pdf.setCreator(FIXED_CREATOR)
-        pdf.setProducer(FIXED_PRODUCER)
+        pdf.setTitle(metadata.title)
+        pdf.setAuthor(metadata.author)
+        pdf.setSubject(metadata.subject)
+        pdf.setCreator(metadata.creator)
+        pdf.setProducer(metadata.producer)
         for command in sorted(draw_commands, key=lambda c: (c.page, c.z_index)):
             self._draw(pdf, command, width, height)
         pdf.showPage()

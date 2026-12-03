@@ -25,7 +25,7 @@ export function AdminShell({ children }: AdminShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
-  // Fetch theme settings on component mount
+  // Carga el logo del tema al montar y de nuevo cuando la identidad cambia (evento "theme:changed").
   useEffect(() => {
     let mounted = true;
     const loadTheme = async () => {
@@ -39,8 +39,10 @@ export function AdminShell({ children }: AdminShellProps) {
       }
     };
     loadTheme();
+    window.addEventListener("theme:changed", loadTheme);
     return () => {
       mounted = false;
+      window.removeEventListener("theme:changed", loadTheme);
     };
   }, []);
 

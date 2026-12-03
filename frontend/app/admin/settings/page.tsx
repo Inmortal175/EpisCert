@@ -18,7 +18,6 @@ export default function AdminSettingsHub() {
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Email Settings Card */}
         <Link href="/admin/settings/email" className="group">
           <Card className="h-full transition-shadow group-hover:shadow-lg">
             <CardHeader>
@@ -26,33 +25,29 @@ export default function AdminSettingsHub() {
                 <span>✉️</span>
                 {t("email_title")}
               </CardTitle>
-              <CardDescription>
-                {t("email_description")}
-              </CardDescription>
+              <CardDescription>{t("email_description")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {t("email_details")}
-              </p>
+              <p className="text-sm text-muted-foreground">{t("email_details")}</p>
             </CardContent>
           </Card>
         </Link>
 
-        {/* Branding Settings Card */}
-        <Link href="/admin/settings/branding" className="group">
+        {/* Una sola entrada de identidad: nombre, textos, colores y logo (RF-24, RF-25). */}
+        <Link href="/admin/settings/institution" className="group">
           <Card className="h-full transition-shadow group-hover:shadow-lg">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <span>🎨</span>
-                {t("branding_title")}
+                <span>🏛️</span>
+                Identidad
               </CardTitle>
               <CardDescription>
-                {t("branding_description")}
+                Nombre de la entidad, autor de los PDF, textos del correo, colores y logo.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                {t("branding_details")}
+                Lo que aparece en los certificados y en los correos que reciben los participantes.
               </p>
             </CardContent>
           </Card>
