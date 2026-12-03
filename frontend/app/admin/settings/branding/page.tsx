@@ -1,26 +1,15 @@
-import { useTranslations } from "next-intl";
+"use client";
 
-import { PageHeader } from "@/components/admin/page-header";
-import { BrandingSettingsForm } from "@/components/admin/settings/branding-settings-form";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
+// La identidad visual vive en la misma pantalla que la institucional (no hay dos pantallas).
 export default function AdminBrandingSettingsPage() {
-  const t = useTranslations("AdminSettingsBranding");
+  const router = useRouter();
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t("page_title")}
-        description={t("page_description")}
-        breadcrumbs={[
-          { label: "Administración", href: "/admin" },
-          { label: "Configuración", href: "/admin/settings" },
-          { label: t("page_title") },
-        ]}
-      />
+  useEffect(() => {
+    router.replace("/admin/settings/institution");
+  }, [router]);
 
-      <div className="max-w-2xl">
-        <BrandingSettingsForm />
-      </div>
-    </div>
-  );
+  return null;
 }

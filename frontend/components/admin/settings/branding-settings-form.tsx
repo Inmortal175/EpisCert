@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 
+import { uploadAsset } from "@/lib/api/resources/assets";
+import { apiBaseUrl } from "@/lib/config";
 import {
   getThemeSettings,
   updateThemeSettings,
-  type ThemeSettingsWrite,
 } from "@/lib/api/resources/theme";
 import { getForegroundColor } from "@/lib/theme/contrast";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,12 @@ export function BrandingSettingsForm() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string>(`${apiBaseUrl()}/public/theme-settings/logo`);
+  const [logoIsDefault, setLogoIsDefault] = useState(true);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoMessage, setLogoMessage] = useState<string | null>(null);
 
   // Cargar la configuración actual
   useEffect(() => {
@@ -32,6 +39,10 @@ export function BrandingSettingsForm() {
         const settings = await getThemeSettings();
         if (settings?.primary_color) {
           setColorInput(settings.primary_color);
+        }
+        if (settings) {
+          setLogoUrl(settings.logo_url);
+          setLogoIsDefault(settings.logo_is_default ?? true);
         }
       } catch {
         // Fallback al valor por defecto
@@ -70,6 +81,46 @@ export function BrandingSettingsForm() {
       setSaveError(t("save_error"));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleLogoUpload = async () => {
+    setLogoError(null);
+    setLogoMessage(null);
+    if (!logoFile) {
+      setLogoError(t("logo_no_file"));
+      return;
+    }
+    try {
+      setLogoBusy(true);
+      const asset = await uploadAsset("logo", logoFile);
+      const updated = await updateThemeSettings({ logo_asset_id: asset.id });
+      setLogoUrl(`${updated.logo_url}?v=${Date.now()}`);
+      setLogoIsDefault(false);
+      setLogoFile(null);
+      setLogoMessage(t("logo_uploaded"));
+      window.dispatchEvent(new Event("theme:changed"));
+    } catch (_err) {
+      setLogoError(t("logo_error"));
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
+  const handleLogoReset = async () => {
+    setLogoError(null);
+    setLogoMessage(null);
+    try {
+      setLogoBusy(true);
+      const updated = await updateThemeSettings({ logo_asset_id: null });
+      setLogoUrl(`${updated.logo_url}?v=${Date.now()}`);
+      setLogoIsDefault(true);
+      setLogoMessage(t("logo_reset_done"));
+      window.dispatchEvent(new Event("theme:changed"));
+    } catch (_err) {
+      setLogoError(t("logo_error"));
+    } finally {
+      setLogoBusy(false);
     }
   };
 
@@ -140,11 +191,37 @@ export function BrandingSettingsForm() {
           </div>
         </div>
 
-        {/* Nota sobre logo (placeholder para iteración futura) */}
-        <div className="rounded bg-blue-50 p-4">
-          <p className="text-sm text-blue-900">
-            {t("logo_coming_soon")}
+        {/* Logo: carga, reemplazo y logo por defecto siempre disponible (RF-24). */}
+        <div className="space-y-3">
+          <Label htmlFor="logo-file">{t("logo_label")}</Label>
+          <p className="text-sm text-muted-foreground">{t("logo_description")}</p>
+          <p className="text-sm font-medium" data-testid="logo-badge">
+            {logoIsDefault ? t("logo_default_badge") : t("logo_custom_badge")}
           </p>
+          <img src={logoUrl} alt={t("logo_label")} className="h-12 w-auto" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              id="logo-file"
+              type="file"
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+              disabled={logoBusy}
+              className="max-w-xs"
+            />
+            <Button type="button" onClick={handleLogoUpload} disabled={logoBusy || !logoFile}>
+              {t("logo_upload")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLogoReset}
+              disabled={logoBusy || logoIsDefault}
+            >
+              {t("logo_reset")}
+            </Button>
+          </div>
+          {logoError && <p className="text-sm text-red-600" role="alert">{logoError}</p>}
+          {logoMessage && <p className="text-sm text-emerald-700" role="status">{logoMessage}</p>}
         </div>
 
         {/* Botón de guardar */}

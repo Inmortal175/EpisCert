@@ -1,8 +1,7 @@
 """Tests para ThemeSettings singleton (RF-24, INV-13)."""
 import pytest
-from django.core.exceptions import ValidationError
-from django.db import IntegrityError
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from rest_framework.test import APIClient
 
 from apps.persistence.models import ThemeSettings
@@ -21,7 +20,9 @@ class TestThemeSettings:
 
         assert response.status_code == 200
         assert response.json()["primary_color"] == "#2563eb"  # default
-        assert response.json()["logo_url"] is None
+        # RF-24: siempre hay logo; sin carga, es el logo por defecto del sistema.
+        assert response.json()["logo_url"] is not None
+        assert response.json()["logo_is_default"] is True
 
     def test_theme_settings_put_invalid_hex(self):
         """PUT /theme-settings rechaza hex inválido con 400."""

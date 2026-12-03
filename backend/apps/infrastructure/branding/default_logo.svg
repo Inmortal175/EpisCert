@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48" role="img" aria-label="Certificados">
+  <g stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 9 L41 17 L24 25 L7 17 Z" fill="#0f172a" />
+    <path d="M13 20 L13 30 C13 33 35 33 35 30 L35 20" />
+    <path d="M41 17 L41 27" />
+  </g>
+  <text x="54" y="30" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="600" fill="#0f172a">Certificados</text>
+</svg>

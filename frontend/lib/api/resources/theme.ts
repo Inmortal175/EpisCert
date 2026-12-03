@@ -5,14 +5,18 @@
 
 import { z } from "zod";
 
+import { apiBaseUrl } from "@/lib/config";
+
 /**
  * Schema de lectura: lo que devuelve GET /api/v1/theme-settings (admin)
  * y GET /api/v1/public/theme-settings (público).
  */
 export const ThemeSettingsReadSchema = z.object({
   primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  logo_url: z.string().url().nullable(),
-  updated_at: z.string().datetime(),
+  logo_url: z.string(),
+  logo_is_default: z.boolean().optional(),
+  // DRF devuelve offsets (-05:00); z.string().datetime() solo acepta Z.
+  updated_at: z.string(),
 });
 export type ThemeSettingsRead = z.infer<typeof ThemeSettingsReadSchema>;
 
@@ -21,7 +25,7 @@ export type ThemeSettingsRead = z.infer<typeof ThemeSettingsReadSchema>;
  */
 export const ThemeSettingsWriteSchema = z.object({
   primary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  logo_asset_id: z.number().int().positive().nullable().optional(),
+  logo_asset_id: z.string().uuid().nullable().optional(),
 });
 export type ThemeSettingsWrite = z.infer<typeof ThemeSettingsWriteSchema>;
 
@@ -30,7 +34,7 @@ export type ThemeSettingsWrite = z.infer<typeof ThemeSettingsWriteSchema>;
  * Retorna la configuración actual del tema.
  */
 export async function getThemeSettings(): Promise<ThemeSettingsRead> {
-  const response = await fetch("/api/v1/theme-settings");
+  const response = await fetch(`${apiBaseUrl()}/theme-settings`);
   if (!response.ok) {
     throw new Error(`Failed to fetch theme settings: ${response.statusText}`);
   }
@@ -44,7 +48,7 @@ export async function getThemeSettings(): Promise<ThemeSettingsRead> {
  * Incluye cache: revalidate=60 segundos.
  */
 export async function getPublicThemeSettings(): Promise<ThemeSettingsRead> {
-  const response = await fetch("/api/v1/public/theme-settings", {
+  const response = await fetch(`${apiBaseUrl()}/public/theme-settings`, {
     next: { revalidate: 60 }, // Next.js: revalidar cada 60s en servidor
   });
   if (!response.ok) {
@@ -63,7 +67,7 @@ export async function getPublicThemeSettings(): Promise<ThemeSettingsRead> {
 export async function updateThemeSettings(
   payload: ThemeSettingsWrite
 ): Promise<ThemeSettingsRead> {
-  const response = await fetch("/api/v1/theme-settings", {
+  const response = await fetch(`${apiBaseUrl()}/theme-settings`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

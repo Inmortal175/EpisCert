@@ -1,8 +1,12 @@
 """Theme settings views (RF-24)."""
+from pathlib import Path
+
 from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from apps.api.serializers.theme_settings import (
     ThemeSettingsReadSerializer,
@@ -10,6 +14,9 @@ from apps.api.serializers.theme_settings import (
 )
 from apps.infrastructure.storage import LocalFilesystemStorage
 from apps.persistence.models import ThemeSettings
+
+# Logo por defecto del sistema: se sirve siempre que no haya un logo cargado (RF-24).
+DEFAULT_LOGO_PATH = Path(__file__).resolve().parents[2] / "infrastructure" / "branding" / "default_logo.svg"
 
 
 def _get_or_default() -> ThemeSettings:
@@ -22,11 +29,20 @@ class ThemeSettingsView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=["theme"],
+        responses={200: ThemeSettingsReadSerializer},
+    )
     def get(self, request):
         """Devuelve la configuración de tema actual."""
         settings_obj = _get_or_default()
         return Response(ThemeSettingsReadSerializer(settings_obj).data)
 
+    @extend_schema(
+        tags=["theme"],
+        request=ThemeSettingsWriteSerializer,
+        responses={200: ThemeSettingsReadSerializer},
+    )
     def put(self, request):
         """Actualiza la configuración de tema (upsert singleton)."""
         settings_obj = _get_or_default()
@@ -44,6 +60,10 @@ class PublicThemeSettingsView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(
+        tags=["theme"],
+        responses={200: ThemeSettingsReadSerializer},
+    )
     def get(self, request):
         """Devuelve color primario + logo_url públicamente (sin logo binario)."""
         settings_obj = _get_or_default()
@@ -56,6 +76,10 @@ class PublicThemeLogoView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
+    @extend_schema(
+        tags=["theme"],
+        responses={200: OpenApiTypes.BINARY},
+    )
     def get(self, request):
         """Stream del asset logo del singleton ThemeSettings.
 
@@ -63,15 +87,16 @@ class PublicThemeLogoView(APIView):
         - 200 con el binario si lo hay (cache: immutable, 1 año).
         """
         settings_obj = _get_or_default()
-        if not settings_obj.logo_asset_id:
-            return Response({"detail": "No logo configured."}, status=404)
-
-        asset = settings_obj.logo_asset
-        if not asset:
-            return Response({"detail": "Logo asset not found."}, status=404)
+        asset = settings_obj.logo_asset if settings_obj.logo_asset_id else None
+        if asset is None:
+            # Siempre hay logo: sin carga, se sirve el logo por defecto del sistema.
+            response = HttpResponse(DEFAULT_LOGO_PATH.read_bytes(), content_type="image/svg+xml")
+            response["Cache-Control"] = "no-cache"
+            return response
 
         data = LocalFilesystemStorage().get(asset.uri)
         response = HttpResponse(data, content_type=asset.mime)
         response["Content-Disposition"] = "inline"
-        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        # Sin "immutable": la URL de la página de login no cambia con el logo, así que debe revalidarse.
+        response["Cache-Control"] = "no-cache"
         return response
