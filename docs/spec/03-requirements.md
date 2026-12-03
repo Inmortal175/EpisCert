@@ -319,7 +319,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Prioridad** | SHOULD |
 | **Entradas** | `enrollment_id`, filtro opcional (`only_pending`, `certificate_ids`, `force`), configuración SMTP activa |
 | **Salidas** | `BatchResult` (`sent`, `skipped`, `errors`, `error_details[]`) + registros `EmailLog` |
-| **Reglas de negocio** | RN-22.1: solo certificados `issued` (nunca `revoked`).<br>RN-22.2: destinatario = email del participante; sin email → `skipped: missing_email`.<br>RN-22.3: idempotente por `(certificate_id, email)`; no reenvía salvo `force=true`.<br>RN-22.4: errores por destinatario aislados; no abortan el lote.<br>RN-22.5: el email incluye el enlace de verificación y **adjunta** el PDF del certificado (T-120).<br>RN-22.6: requiere configuración SMTP válida; si no → 409 `email_not_configured`.<br>RN-22.7: respeta el rate limit de envío (RNF-39).<br>RN-22.8: la credencial SMTP nunca se expone al cliente (RNF-40).<br>RN-22.9: cada intento → `EmailLog` + `AuditLog` (RNF-41, INV-10).<br>RN-22.10: lotes grandes → Celery (fase 2); pequeños → síncrono con timeout. |
+| **Reglas de negocio** | RN-22.1: solo certificados `issued` (nunca `revoked`).<br>RN-22.2: destinatario = email del participante; sin email → `skipped: missing_email`.<br>RN-22.3: idempotente por `(certificate_id, email)`; no reenvía salvo `force=true`.<br>RN-22.4: errores por destinatario aislados; no abortan el lote.<br>RN-22.5: el email NO adjunta el PDF: incluye un enlace de verificación/descarga con botón (T-225). Enviar el PDF retrasaba el lote y el enlace basta para verificar.<br>RN-22.6: requiere configuración SMTP válida; si no → 409 `email_not_configured`.<br>RN-22.7: respeta el rate limit de envío (RNF-39).<br>RN-22.8: la credencial SMTP nunca se expone al cliente (RNF-40).<br>RN-22.9: cada intento → `EmailLog` + `AuditLog` (RNF-41, INV-10).<br>RN-22.10: lotes grandes → Celery (fase 2); pequeños → síncrono con timeout.<br>RN-22.11: tanto el envío de prueba (`POST /email-settings/test`) como el envío de certificados usan las credenciales SMTP guardadas en `EmailSettings` (host, puerto, usuario, contraseña descifrada, TLS), nunca la configuración global de Django (`EMAIL_HOST`/`EMAIL_BACKEND`). |
 | **Controles ISO 27001** | A.5.14, A.5.34, A.8.24 |
 | **Trazabilidad** | UC-02, US-10, INV-10, ADR-020, ADR-021, RNF-39, RNF-40, RNF-41 |
 | **Tests** | `test_send_emails_to_enrollment_participants`, `test_send_emails_skips_missing_email`, `test_send_emails_idempotent`, `test_send_emails_not_configured`, `test_email_log_recorded`, `test_email_rate_limit` |
@@ -333,10 +333,35 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Descripción** | `/` es la home pública con un buscador por DNI que consulta `/public/verify`; `/verify/{token}` mantiene la verificación por QR. El acceso administrativo se ofrece desde el footer del layout público. |
 | **Actor** | Verificador anónimo |
 | **Prioridad** | SHOULD |
-| **Reglas de negocio** | RN-23.1: `/` no requiere autenticación.<br>RN-23.2: el buscador usa `/public/verify?dni=` y hereda rate limiting y anti-enumeración (RF-20, RNF-24).<br>RN-23.3: `/verify` redirige (301) a `/`.<br>RN-23.4: `/verify/{token}` permanece para el QR (US-06).<br>RN-23.5: el footer con enlace "Acceso administrativo" solo se muestra en el layout público, nunca en `/admin`.<br>RN-23.6: enlace accesible (texto claro, foco visible, contraste AA).<br>RN-23.7: el footer público es un landmark `contentinfo` con un bloque de identificación del sistema (nombre + descripción breve de la verificación), una navegación secundaria etiquetada ("Enlaces del pie de página") con "Buscar certificados" y "Acceso administrativo".<br>RN-23.8: el aviso de derechos muestra el año actual de forma dinámica (`© {año} …`).<br>RN-23.9: el footer se apila en una sola columna en móvil (≥ 16px de margen lateral) y en fila en escritorio, sin scroll horizontal. |
+| **Reglas de negocio** | RN-23.1: `/` no requiere autenticación.<br>RN-23.2: el buscador usa `/public/verify?dni=` y hereda rate limiting y anti-enumeración (RF-20, RNF-24).<br>RN-23.3: `/verify` redirige (301) a `/`.<br>RN-23.4: `/verify/{token}` permanece para el QR (US-06).<br>RN-23.5: el footer con enlace "Acceso administrativo" solo se muestra en el layout público, nunca en `/admin`.<br>RN-23.6: enlace accesible (texto claro, foco visible, contraste AA).<br>RN-23.7: el footer público es un landmark `contentinfo` con un bloque de identificación del sistema (nombre + descripción breve de la verificación), una navegación secundaria etiquetada ("Enlaces del pie de página") con "Buscar certificados" y "Acceso administrativo".<br>RN-23.8: el aviso de derechos muestra el año actual de forma dinámica (`© {año} …`).<br>RN-23.9: el footer se apila en una sola columna en móvil (≥ 16px de margen lateral) y en fila en escritorio, sin scroll horizontal.<br>RN-23.10: la tarjeta de búsqueda se superpone al hero (`-mt-8`) y se posiciona (`relative z-10`) para quedar por encima de la sección hero y demás elementos. |
 | **Controles ISO 27001** | A.8.16 |
 | **Trazabilidad** | UC-08, US-05, US-06, RNF-12, RNF-24 |
 | **Tests** | `test_home_public_render`, `test_verify_redirects_to_home`, e2e `home.spec.ts` |
+
+---
+
+### RF-24 — Personalización visual (color primario y logo)
+
+| Campo | Valor |
+|---|---|
+| **Descripción** | El administrador configura el color primario de la interfaz y el logo del sistema. Sin logo cargado se sirve el logo por defecto del sistema. Los datos visuales son públicos para las páginas de verificación y login. |
+| **Reglas de negocio** | RN-24.1: `primary_color` en formato `#RRGGBB`; se guarda en el singleton `ThemeSettings` (`id = 1`).<br>RN-24.2: el logo es un `Asset` de tipo `logo`; `logo_asset_id = null` restaura el logo por defecto.<br>RN-24.3: `logo_url` lleva un parámetro de versión que cambia con cada logo, para no mostrar imágenes viejas.<br>RN-24.4: el logo público se sirve con `Cache-Control: no-cache` (debe revalidarse). |
+| **Trazabilidad** | US-12, RF-25, INV-13 |
+| **Verificación** | `backend/tests/api/test_theme_settings.py`, `backend/tests/api/test_theme_logo.py`, `backend/tests/api/test_theme_logo_cache.py`, `frontend/tests/unit/components/admin/settings/branding-logo.test.tsx`, `frontend/tests/unit/lib/api/resources/theme.test.ts` |
+| **Prioridad** | MUST |
+
+---
+
+### RF-25 — Identidad institucional configurable
+
+| Campo | Valor |
+|---|---|
+| **Descripción** | El administrador configura la identidad de la entidad emisora sin tocar código: nombre, autor de los PDF generados, asunto y cuerpo de los correos de certificados, y color y logo (ya existentes). El despliegue sirve a una sola entidad (no multi-tenant, WON'T-01). |
+| **Reglas de negocio** | RN-25.1: singleton `InstitutionSettings` (`id = 1`, CHECK constraint). Sin fila, se usan valores neutros.<br>RN-25.2: valores por defecto neutros: nombre "Sistema de Generación de Certificados", autor "Certificate System", productor "Certificate System", asunto "Tu certificado está disponible", cuerpo "Puede verificar la autenticidad de su certificado en el siguiente enlace.
+{verification_url}". Ninguno nombra una institución.<br>RN-25.3: `entity_name` hasta 150 caracteres, sin caracteres de control; vacío equivale al valor por defecto.<br>RN-25.4: `pdf_author` hasta 120 caracteres, sin caracteres de control; vacío equivale a "Certificate System".<br>RN-25.5: `certificate_email_subject` obligatorio, hasta 150 caracteres, sin caracteres de control (evita inyección de cabeceras).<br>RN-25.6: `certificate_email_body` obligatorio, hasta 2000 caracteres. Debe contener `{verification_url}` y solo admite `{entity_name}`, `{full_name}`, `{verification_url}` sin conversiones (`!x`), sin especificadores de formato (`:x`) y sin campos vacíos o posicionales (`{}`, `{0}`). Un cuerpo que no se puede renderizar es error de validación.<br>RN-25.7: errores de validación = `DomainError` con código en inglés y mensaje en español; se responden como 400 `application/problem+json`.<br>RN-25.8: autor, productor y título del PDF se toman de la configuración al emitir y al re-renderizar. Los certificados ya emitidos conservan su `pdf_sha256` hasta re-renderizarse.<br>RN-25.9: el nombre de la entidad se expone públicamente solo en `GET /public/institution-settings`, que devuelve únicamente `entity_name`.<br>RN-25.10: `from_name` de la configuración de correo se usa en la cabecera `From`.<br>RN-25.11: `/admin/settings/institution` es la única pantalla de identidad: contiene la sección de identidad visual (color y logo de `ThemeSettings`) y la sección de textos institucionales.<br>RN-25.12: datos de contacto opcionales: `contact_email` (formato de correo, hasta 254 caracteres), `contact_phone` (hasta 30 caracteres: dígitos, espacios y `+ - ( ) .`), `website` (hasta 200 caracteres, debe empezar por `http://` o `https://`) y `address` (hasta 200 caracteres). Vacío = no se muestra. Ningún campo admite caracteres de control. Errores: `contact_email_invalid`, `contact_phone_invalid`, `website_invalid`, `address_too_long`, `contact_invalid_characters`.<br>RN-25.13: el pie del correo de certificado muestra los datos de contacto no vacíos (correo como `mailto:`, web como enlace, teléfono y dirección como texto), escapados. Sin datos de contacto no se muestra el bloque. Lo usan el envío real y la vista previa, con la misma función de render.<br>RN-25.14: `POST /institution-settings/preview` recibe un borrador con los mismos campos que el `PUT`, devuelve `text/html` con el correo renderizado (persona y enlace de muestra, logo y color del tema actuales) y requiere autenticación. No guarda nada, no envía correo y responde 400 `application/problem+json` si el borrador no es válido.<br>RN-25.15: en `/admin/settings/institution`, la sección "Vista previa del correo" muestra ese HTML en un marco aislado sin scripts. Se actualiza al cambiar los campos (pausa de 500 ms), sin guardar los cambios.<br>RN-25.16: cada correo de certificado lleva dos partes, HTML y texto plano, con el mismo contenido. La parte de texto incluye saludo, cuerpo, enlace de verificación, datos de contacto no vacíos y aviso de mensaje automático. Nunca contiene etiquetas HTML.<br>RN-25.17: la plantilla HTML se ve bien en móvil: ancho máximo de 560 px, bloques que se ajustan a una columna en pantallas de hasta 600 px, datos de contacto etiquetados (Correo, Teléfono, Web, Dirección) y texto de vista previa (preheader) que resume el correo.<br>RN-25.18: la vista previa tiene un selector de vista Escritorio (560 px) y Móvil (390 px), con altura suficiente para ver el pie completo sin hacer scroll dentro del marco. |
+| **Trazabilidad** | US-12, RF-22, RF-24, RNF-03, ADR-024, ADR-025 |
+| **Verificación** | Pruebas `backend/tests/unit/test_institution_identity.py`, `backend/tests/unit/test_pdf_metadata_configured.py`, `backend/tests/api/test_institution_settings_api.py`, `backend/tests/integration/test_issuance_metadata.py`, `backend/tests/integration/test_email_sending.py`, y `frontend/tests/unit/app/admin/settings/institution-page.test.tsx`. |
+| **Prioridad** | MUST |
 
 ---
 
@@ -815,6 +840,16 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | **Trazabilidad** | RF-11, RNF-16, US-05 |
 | **Prioridad** | SHOULD |
 
+### RNF-45 — Documentación navegable de la aplicación (wiki)
+
+| Campo | Valor |
+|---|---|
+| **Categoría** | Maintainability — Analyzability |
+| **Métrica** | La wiki en `docs/wiki/` cubre el 100% de: RF-01..RF-23, RNF-01..RNF-45, INV-01..INV-12, ADR-001..ADR-024, cada ruta `frontend/app/**/page.tsx`, cada endpoint de `docs/api/openapi.yaml` y cada modelo de `backend/apps/persistence/models/`. Todos los wikilinks `[[...]]` resuelven a una página existente y ninguna página queda sin entrada en `index.md`. Cada página tiene frontmatter YAML con `title` y `type`. |
+| **Verificación** | `backend/tests/unit/test_llm_wiki.py` (automatizado, parte de `make test-unit`). |
+| **Trazabilidad** | RNF-13, AGENTS.md (SDD + TDD) |
+| **Prioridad** | SHOULD |
+
 ---
 
 ### Resumen de RNF
@@ -825,7 +860,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Reliability | RNF-04, RNF-19 |
 | Security | RNF-05..RNF-10, RNF-20..RNF-37, RNF-39..RNF-41 |
 | Usability | RNF-11, RNF-12, RNF-17, RNF-42, RNF-44 |
-| Maintainability | RNF-13, RNF-43 |
+| Maintainability | RNF-13, RNF-43, RNF-45 |
 | Portability | RNF-14 |
 | Scalability | RNF-15 |
 | Compatibility | RNF-16 |

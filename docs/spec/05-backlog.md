@@ -44,8 +44,10 @@
 | 29 | 18 | 18 | 0 | 0 |
 | 30 | 4 | 4 | 0 | 0 |
 | 31 | 4 | 4 | 0 | 0 |
+| 34 | 2 | 2 | 0 | 0 |
+| 35 | 9 | 7 | 2 | 0 |
 | Post-MVP | 13 | 13 | 0 | 0 |
-| Total | 190 | 190 | 0 | 0 |
+| Total | 201 | 199 | 2 | 0 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -192,6 +194,7 @@
 | T-114 | Frontend `EmailSettingsForm` (config SMTP en admin) | RF-22 | done | T-112 |
 | T-115 | Frontend `SendEmailsButton` + vista `EmailLog` | RF-22 | done | T-113 |
 | T-116 | E2E + i18n + cierre Iteración 9 | RF-22, US-10 | done | T-113, T-115 |
+| T-121 | Envío de prueba y envío de certificados usan las credenciales SMTP guardadas (RN-22.11), no la configuración global de Django (Mailhog) | RF-22, RN-22.11, RNF-40 | done | T-112, T-113 |
 
 ## Iteración 10 — Corrección de bugs del editor y endurecimiento (cerrada)
 
@@ -378,6 +381,7 @@
 | T-208 | Frontend: actualizar `admin-shell.tsx` con botón hamburguesa (Menu icon) + drawer móvil (md:hidden) | RNF-44 | done | T-206, T-207 |
 | T-209 | Frontend: tests para `AdminShell` (hamburguesa abre drawer, 7 items navegación, closes on navigate) | RNF-44 | done | T-206, T-208 |
 | T-210 | Frontend: footer profesional de la página de búsqueda pública (RN-23.7–23.9): landmark `contentinfo`, bloque de identidad, navegación secundaria, año dinámico, layout responsivo | RF-23 | done | T-209 |
+| T-211 | Frontend: tarjeta de búsqueda pública por encima del hero (`relative z-10`, RN-23.10) + tests `HomeSearch` | RF-23 | done | T-210 |
 
 ## Iteración 31 — Rediseño visual de verificación pública (cerrada)
 
@@ -388,6 +392,53 @@
 | T-212 | Frontend: cambiar icono `ShieldCheck` en verificación de `text-green-600` → `text-success` | RF-24, INV-13 | done | T-210 |
 | T-213 | Frontend: tests para `TokenVerification` (enlace "Volver al inicio", badge success, color del icono) | US-11 | done | T-211 |
 
+## Iteración 34 — Wiki LLM de la aplicación (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-214 | Documentación: RNF-45 en la spec, matriz de trazabilidad y test de integridad de la wiki (`backend/tests/unit/test_llm_wiki.py` y `frontend/tests/unit/wiki/routes.test.ts`, rojo primero) | RNF-45, AGENTS.md | done | — |
+| T-215 | Documentación: wiki navegable `docs/wiki/` (esquema `CLAUDE.md`, índice, log, fuentes, conceptos, entidades y síntesis) que cubre la aplicación completa sin necesidad de leer el código | RNF-45 | done | T-214 |
+
+## Iteración 35 — Identidad institucional y envío de correos por promoción (parcial)
+
+Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m01.a003.solution.md`). IDs renumerados desde T-216 porque T-210 a T-213 ya existen.
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-216 | Spec RF-25 (RN-25.1 a RN-25.11) y ADR-025 (identidad institucional en base de datos) | RF-25, ADR-025 | done | — |
+| T-217 | Backend: dominio `apps/domain/institution/identity.py` (validación, render del correo, `pdf_metadata`) con pruebas rojas | RF-25 | done | T-216 |
+| T-218 | Backend: singleton `InstitutionSettings` + migración `0014` + repositorio | RF-25 | done | T-217 |
+| T-219 | Backend: API `GET/PUT /institution-settings` y `GET /public/institution-settings` | RF-25 | done | T-218 |
+| T-220 | Backend: metadatos del PDF parametrizados (composers, `inject_qr`, emisión) | RF-25, RNF-03 | done | T-218 |
+| T-221 | Backend: `EmailSendingService` usa asunto y cuerpo configurados; `from_name` en `From` | RF-25, RF-22 | done | T-218 |
+| T-222 | Frontend: `/admin/settings/institution` (identidad visual y textos), nombre público en pie y título. **Hecho**: página, formulario, enlace desde Configuración. **Pendiente**: nombre público en pie y título, enlace en la barra lateral | RF-25 | in_progress | T-219 |
+| T-223 | Corrección del envío de correo por promoción: botón montado, cuota por ventana, PDF obligatorio, 429 con resultado parcial, `Retry-After` por ventana, `force` por esquema, auditoría de cambio de correo | RF-22, RF-03 | done | — |
+| T-224 | Aviso visible de cambio de correo en la importación de Excel (lectura de la auditoría `person_email_updated`) | RF-03, RF-04 | pending | T-223 |
+
+## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-225 | Correo de certificado: enlace con botón en HTML, logo y nombre de la entidad como remitente, sin PDF adjunto (RN-22.5 actualizada). El logo solo se incrusta si hay logo subido; el SVG por defecto se muestra como texto | RF-22, RN-22.5, RF-25 | done | T-221, T-216 |
+
+## Iteración 37 — Datos de contacto en el correo y vista previa (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-226 | Campos de contacto en la identidad institucional (correo, teléfono, web, dirección): modelo, migración 0017, validación, API y OpenAPI | RF-25, RN-25.12 | done | T-216 |
+| T-227 | Pie del correo de certificado con los datos de contacto no vacíos (envío y plantilla compartida) | RF-22, RF-25, RN-25.13 | done | T-226, T-225 |
+| T-228 | Vista previa del correo: `POST /institution-settings/preview` y tarjeta "Vista previa del correo" en Identidad | RF-25, RN-25.14, RN-25.15 | done | T-227 |
+| T-229 | Verificación en navegador de la vista previa y registro de trazabilidad | RF-25 | done | T-228 |
+
+## Iteración 38 — Formato del correo y vista previa (cerrada)
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-230 | Parte de texto plano del correo de certificado con el mismo contenido (saludo, enlace, contacto, aviso) | RF-22, RF-25, RN-25.16 | done | T-227 |
+| T-231 | Plantilla HTML responsive: datos de contacto etiquetados, preheader y columna única en móvil | RF-22, RF-25, RN-25.17 | done | T-227 |
+| T-232 | Vista previa con selector Escritorio/Móvil y altura suficiente para el pie | RF-25, RN-25.18 | done | T-228 |
+| T-233 | Verificación en navegador de ambas vistas y registro de trazabilidad | RF-25 | done | T-230..T-232 |
+
 ## Backlog post-MVP
 
 | ID | Tarea | Origen | Estado | Deps |
@@ -395,7 +446,7 @@
 | T-117 | Editor: selección múltiple (Shift+click) | US-02 | done | T-107..T-111 |
 | T-118 | Editor: rotación de placements | US-02 | done | T-107..T-111 |
 | T-119 | Editor: texto enriquecido (negrita/cursiva/subrayado) | US-02 | done | T-107..T-111 |
-| T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | done | T-113 |
+| T-120 | Adjuntar el PDF del certificado en el email (hoy solo enlace) | RF-22, RN-22.5 | superseded | T-113 |
 | T-121 | Route handler para `/verify` con 301 estricto (hoy `permanentRedirect` = 308) | RF-23, US-05 | done | T-104 |
 | T-122 | Configurar umbral de cobertura del frontend (≥75%) en `vitest.config.ts`/CI | RNF-43 | done | T-116 |
 | T-123 | Deshabilitar "duplicar" para `FieldPlacement` (INV-09: field único por versión); habilitar solo para `ImagePlacement` | US-02, INV-09 | done | T-109 |
@@ -442,3 +493,18 @@
 3. Las tareas bloqueadas se marcan con `blocked` y se documenta el motivo.
 4. El backlog es un documento vivo. Se commitea junto con el código en
    cada cierre de iteración.
+
+## Despliegue de producción (iter. de path `/cert`)
+
+- **T-234 (despliegue path `/cert`)**: estado `done`. Artefactos en
+  `docker-compose.prod.yml`, `deploy/`, `docs/deploy/produccion.md`. Verificado con
+  Docker (imágenes `:prod`, rutas vía nginx). TLS lo termina el edge público (confirmado).
+  Nota: estos bullets se numeraban T-130..T-133, IDs ya usados en la tabla del editor;
+  se reasignaron a T-234..T-237.
+- **T-235 (sin hardcodeos de API/base path)**: estado `done`; pruebas ejecutadas
+  y en verde (ver iteraciones).
+- **T-236 (IP de cliente tras proxies)**: `NUM_PROXIES` por entorno, por defecto
+  `0`. Estado `done`; pruebas ejecutadas y en verde.
+- **T-237 (secretos obligatorios en producción)**: `prod.py` rechaza el
+  arranque sin `SECRET_KEY`, `JWT_SIGNING_KEY` o `DJANGO_FERNET_KEY`. Estado `done`;
+  prueba `test_prod_settings.py` ejecutada y en verde.

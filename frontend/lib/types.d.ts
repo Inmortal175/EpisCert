@@ -2398,6 +2398,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/theme-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener la configuración visual (color primario y logo) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Configuración de tema */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThemeSettings"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /** Actualizar la configuración visual (color primario y logo) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ThemeSettingsWrite"];
+                };
+            };
+            responses: {
+                /** @description Configuración guardada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThemeSettings"];
+                    };
+                };
+                /** @description Validación de dominio (código en inglés, mensaje en español) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/theme-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configuración visual pública (sin autenticación) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Color primario y URL del logo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ThemeSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/theme-settings/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Logo público (sin autenticación; el por defecto si no hay uno cargado) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Logo como imagen */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/svg+xml": string;
+                        "image/png": string;
+                        "image/jpeg": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/institution-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener la identidad institucional */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Identidad institucional */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstitutionSettings"];
+                    };
+                };
+            };
+        };
+        /** Actualizar la identidad institucional */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InstitutionSettings"];
+                };
+            };
+            responses: {
+                /** @description Identidad guardada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InstitutionSettings"];
+                    };
+                };
+                /** @description Validación de dominio (código en inglés, mensaje en español) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/institution-settings/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vista previa del correo de certificado con un borrador (no guarda ni envía) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InstitutionSettings"];
+                };
+            };
+            responses: {
+                /** @description HTML del correo con datos de muestra */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/html": string;
+                    };
+                };
+                /** @description Borrador no válido (código en inglés, mensaje en español) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/institution-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nombre público de la entidad (sin autenticación) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Solo el nombre de la entidad */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicInstitutionSettings"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/email-settings": {
         parameters: {
             query?: never;
@@ -3051,6 +3350,8 @@ export interface components {
         };
         EmailSettingsRead: {
             configured?: boolean;
+            /** @description Hay contraseña SMTP guardada (cifrada). La contraseña nunca se devuelve. */
+            password_set?: boolean;
             host?: string | null;
             port?: number | null;
             username?: string | null;
@@ -3076,9 +3377,39 @@ export interface components {
             sent: boolean;
             detail?: string | null;
         };
+        ThemeSettings: {
+            primary_color: string;
+            /** @description URL pública del logo con parámetro de versión */
+            logo_url: string;
+            /** @description true si no hay logo cargado y se sirve el de sistema */
+            logo_is_default: boolean;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        ThemeSettingsWrite: {
+            primary_color?: string;
+            /**
+             * Format: uuid
+             * @description Activo de tipo logo; null restaura el logo por defecto
+             */
+            logo_asset_id?: string | null;
+        };
+        InstitutionSettings: {
+            entity_name?: string;
+            pdf_author?: string;
+            certificate_email_subject: string;
+            certificate_email_body: string;
+            /** @description Correo de contacto del pie del correo (vacío = no se muestra) */
+            contact_email?: string;
+            contact_phone?: string;
+            /** @description Debe empezar por http:// o https:// */
+            website?: string;
+            address?: string;
+        };
+        PublicInstitutionSettings: {
+            entity_name: string;
+        };
         SendEmailsRequest: {
-            /** @default true */
-            only_pending: boolean;
             certificate_ids?: string[];
             /** @default false */
             force: boolean;
@@ -3087,6 +3418,16 @@ export interface components {
             sent: number;
             skipped: number;
             errors: number;
+            /** @description Certificados que no cupieron en la cuota de envío (no son errores). */
+            deferred: number;
+            skipped_reasons?: string[];
+            /**
+             * @description Ventana que agotó la cuota. Vacía si no hubo diferidos.
+             * @enum {string}
+             */
+            limit_window?: "" | "minute" | "day";
+            /** @description Segundos hasta que hay un hueco en la ventana agotada. */
+            retry_after?: number;
             error_details?: {
                 /** Format: uuid */
                 certificate_id?: string;

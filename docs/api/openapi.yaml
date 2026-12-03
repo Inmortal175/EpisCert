@@ -1206,6 +1206,126 @@ paths:
   # ============================================================
   # EMAIL
   # ============================================================
+  /theme-settings:
+    get:
+      tags: [theme]
+      summary: Obtener la configuración visual (color primario y logo)
+      responses:
+        "200":
+          description: Configuración de tema
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeSettings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    put:
+      tags: [theme]
+      summary: Actualizar la configuración visual (color primario y logo)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ThemeSettingsWrite" }
+      responses:
+        "200":
+          description: Configuración guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeSettings" }
+        "400":
+          description: Validación de dominio (código en inglés, mensaje en español)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /public/theme-settings:
+    get:
+      tags: [theme]
+      summary: Configuración visual pública (sin autenticación)
+      responses:
+        "200":
+          description: Color primario y URL del logo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ThemeSettings" }
+
+  /public/theme-settings/logo:
+    get:
+      tags: [theme]
+      summary: Logo público (sin autenticación; el por defecto si no hay uno cargado)
+      responses:
+        "200":
+          description: Logo como imagen
+          content:
+            image/svg+xml:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+
+  /institution-settings:
+    get:
+      tags: [institution]
+      summary: Obtener la identidad institucional
+      responses:
+        "200":
+          description: Identidad institucional
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstitutionSettings" }
+    put:
+      tags: [institution]
+      summary: Actualizar la identidad institucional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstitutionSettings" }
+      responses:
+        "200":
+          description: Identidad guardada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstitutionSettings" }
+        "400":
+          description: Validación de dominio (código en inglés, mensaje en español)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /institution-settings/preview:
+    post:
+      tags: [institution]
+      summary: Vista previa del correo de certificado con un borrador (no guarda ni envía)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstitutionSettings" }
+      responses:
+        "200":
+          description: HTML del correo con datos de muestra
+          content:
+            text/html:
+              schema: { type: string }
+        "400":
+          description: Borrador no válido (código en inglés, mensaje en español)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /public/institution-settings:
+    get:
+      tags: [institution]
+      summary: Nombre público de la entidad (sin autenticación)
+      responses:
+        "200":
+          description: Solo el nombre de la entidad
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicInstitutionSettings" }
+
   /email-settings:
     get:
       tags: [email]
@@ -1897,6 +2017,9 @@ components:
       type: object
       properties:
         configured: { type: boolean }
+        password_set:
+          type: boolean
+          description: Hay contraseña SMTP guardada (cifrada). La contraseña nunca se devuelve.
         host: { type: string, nullable: true }
         port: { type: integer, nullable: true }
         username: { type: string, nullable: true }
@@ -1925,10 +2048,43 @@ components:
         sent: { type: boolean }
         detail: { type: string, nullable: true }
 
+    ThemeSettings:
+      type: object
+      required: [primary_color, logo_url, logo_is_default]
+      properties:
+        primary_color: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        logo_url: { type: string, description: URL pública del logo con parámetro de versión }
+        logo_is_default: { type: boolean, description: true si no hay logo cargado y se sirve el de sistema }
+        updated_at: { type: string, format: date-time, readOnly: true }
+
+    ThemeSettingsWrite:
+      type: object
+      properties:
+        primary_color: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        logo_asset_id: { type: string, format: uuid, nullable: true, description: Activo de tipo logo; null restaura el logo por defecto }
+
+    InstitutionSettings:
+      type: object
+      required: [certificate_email_subject, certificate_email_body]
+      properties:
+        entity_name: { type: string, maxLength: 150 }
+        pdf_author: { type: string, maxLength: 120 }
+        certificate_email_subject: { type: string, maxLength: 150 }
+        certificate_email_body: { type: string, maxLength: 2000 }
+        contact_email: { type: string, maxLength: 254, description: Correo de contacto del pie del correo (vacío = no se muestra) }
+        contact_phone: { type: string, maxLength: 30 }
+        website: { type: string, maxLength: 200, description: Debe empezar por http:// o https:// }
+        address: { type: string, maxLength: 200 }
+
+    PublicInstitutionSettings:
+      type: object
+      required: [entity_name]
+      properties:
+        entity_name: { type: string }
+
     SendEmailsRequest:
       type: object
       properties:
-        only_pending: { type: boolean, default: true }
         certificate_ids:
           type: array
           items: { type: string, format: uuid }
@@ -1936,11 +2092,24 @@ components:
 
     EmailBatchResult:
       type: object
-      required: [sent, skipped, errors]
+      required: [sent, skipped, errors, deferred]
       properties:
         sent: { type: integer }
         skipped: { type: integer }
         errors: { type: integer }
+        deferred:
+          type: integer
+          description: Certificados que no cupieron en la cuota de envío (no son errores).
+        skipped_reasons:
+          type: array
+          items: { type: string }
+        limit_window:
+          type: string
+          enum: ["", minute, day]
+          description: Ventana que agotó la cuota. Vacía si no hubo diferidos.
+        retry_after:
+          type: integer
+          description: Segundos hasta que hay un hueco en la ventana agotada.
         error_details:
           type: array
           items:

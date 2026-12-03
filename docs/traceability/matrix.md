@@ -79,7 +79,7 @@ Tipos de evidencia:
 | RNF-27 | `backend/config/settings/prod.py` (TLS/HSTS) | inspect |
 | RNF-28 | Secretos por env/vault (`config/settings/base.py`) | inspect |
 | RNF-29 | `tests/api/test_auth.py` | test |
-| RNF-30 | `tests/unit/test_prod_settings.py`, `tests/api/test_auth.py` | test |
+| RNF-30 | `tests/unit/test_prod_settings.py`, `tests/api/test_auth.py`, `tests/unit/test_client_ip.py`, `frontend/tests/unit/lib/config.test.ts` | test |
 | RNF-31 | `tests/api/test_templates.py` | test |
 | RNF-32 | `tests/api/test_assets.py` | test |
 | RNF-33 | `tests/integration/test_excel_ingestion.py` | test |
@@ -94,3 +94,6 @@ Tipos de evidencia:
 | RNF-42 | `tests/unit/components/ui/PdfViewerDialog.test.tsx` | unit-fe |
 | RNF-43 | `frontend/vitest.config.ts` (umbral 75%), CI | ci |
 | RNF-44 | `tests/unit/components/data/pagination.test.tsx`, `tests/unit/components/public/HomeSearch.test.tsx` (desktop+móvil) | unit-fe |
+| RF-24 | `tests/api/test_theme_settings.py`, `tests/api/test_theme_logo.py`, `tests/api/test_theme_logo_cache.py`, `frontend/tests/unit/components/admin/settings/branding-logo.test.tsx`, `frontend/tests/unit/lib/api/resources/theme.test.ts` | test |
+| RF-25 | `tests/unit/test_institution_identity.py`, `tests/unit/test_pdf_metadata_configured.py`, `tests/api/test_institution_settings_api.py`, `tests/integration/test_issuance_metadata.py`, `tests/integration/test_email_sending.py` (correo configurado), `tests/unit/test_institution_contact.py`, `tests/unit/test_certificate_email_html.py` (pie de contacto), `tests/api/test_institution_contact_api.py` (vista previa), `tests/integration/test_email_html_send.py` (pie en el envío), `frontend/tests/unit/app/admin/settings/institution-page.test.tsx`, `frontend/tests/unit/components/admin/settings/certificate-email-preview.test.tsx` (vista Escritorio/Móvil), `tests/unit/test_certificate_email_text.py` (parte de texto plano), `tests/unit/test_certificate_email_html.py` (plantilla responsive y etiquetas) | test |
+| RNF-45 | `tests/unit/test_llm_wiki.py` (integridad y cobertura RF/RNF/INV/ADR/API/modelos de `docs/wiki/`), `frontend/tests/unit/wiki/routes.test.ts` (rutas del frontend) | test |

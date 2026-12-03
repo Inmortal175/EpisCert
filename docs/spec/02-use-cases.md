@@ -1095,7 +1095,7 @@ Característica: Gestión de tipos de certificado
    1. Resuelve el email del participante (`Person.email`).
    2. Si no hay email → `skipped` con motivo `missing_email`.
    3. Si ya fue enviado a ese email y no hay `force` → `skipped` con motivo `already_sent`.
-   4. Compone el correo con el **enlace de verificación** `{PUBLIC_BASE_URL}/verify/{token}` y **adjunta** el PDF del certificado (T-120, RN-22.5).
+   4. Compone un correo HTML profesional (logo y nombre de la entidad, botón con el **enlace de verificación** `{PUBLIC_BASE_URL}/verify/{token}`) con remitente = nombre de la entidad. No adjunta el PDF (RN-22.5, T-225).
    5. Envía vía SMTP y registra `EmailLog` (`sent` o `error`).
 5. El sistema acumula `{ sent, skipped, errors, error_details[] }`.
 6. El sistema registra `AuditLog(action="certificates_emailed")`.

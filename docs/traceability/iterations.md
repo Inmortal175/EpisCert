@@ -693,6 +693,93 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Decisión:** el footer es compartido con `/verify/[token]`, así que ambas páginas públicas reciben la mejora (un solo componente, consistencia visual).
 - **Commit:** pendiente de revisión por el usuario.
 
+## Iteración 33 — Z-index de la tarjeta de búsqueda (cerrada)
+
+- **Objetivo:** que la tarjeta del buscador por DNI quede por encima del hero y demás elementos de la página pública (RF-23, RN-23.10).
+- **Causa:** la tarjeta se sube con `-mt-8` sobre el hero, pero no estaba posicionada; el hero (`relative`, anterior en el DOM) la cubría.
+- **Red → Green:** `tests/unit/components/public/HomeSearch.test.tsx` (nuevo) exige `relative z-10` en el contenedor `-mt-8`. Primer intento de selector fallido por otra causa (`Card` no tiene `data-slot`), corregido antes de implementar; luego falló por la clase faltante, como se esperaba.
+- **Entregado:** `components/public/home-search.tsx`: contenedor de la tarjeta con `relative z-10`.
+- **Resultado:** tests de `HomeSearch` y `Footer` 5/5 OK; `tsc --noEmit` y `eslint` OK. Revisión visual en navegador pendiente.
+- **Tarea:** T-211 en `docs/spec/05-backlog.md`.
+
+## Corrección — Envío SMTP con credenciales guardadas (T-121)
+
+- **Objetivo:** que la prueba SMTP y el envío de certificados usen las credenciales guardadas en `EmailSettings` (RF-22, RN-22.11), no la configuración global de Django (Mailhog).
+- **Causa:** `EmailSettingsTestView` y `GmailSmtpSender` llamaban a `django.core.mail.send_mail`, que abre la conexión con `EMAIL_HOST`/`EMAIL_BACKEND` globales. Las credenciales se guardaban cifradas, pero nunca se usaban.
+- **Red → Green:** `tests/integration/test_email_smtp_credentials.py` (2 tests nuevos) exige que `get_connection` reciba host, puerto, usuario, contraseña descifrada y TLS guardados. Fallaron con `AttributeError` antes del cambio.
+- **Entregado:** `apps/infrastructure/email/smtp.py` (`build_smtp_connection`), usado por `email_settings.py` (prueba) y `gmail_sender.py` (certificados).
+- **Resultado:** `tests/integration` y `tests/api`: los nuevos pasan. Fallan 2 tests de `tests/api` (`test_openapi_schema_is_valid`, `test_runtime_endpoints_match_official_contract`) por `apps/api/views/theme_settings.py` (anterior, sin relación con email). `lint-imports`: 4/4 contratos OK.
+- **Tarea:** T-121 en `docs/spec/05-backlog.md`.
+
+## Iteración 34 — Wiki LLM de la aplicación (cerrada)
+
+- **Objetivo:** documentar toda la aplicación en una wiki navegable (`docs/wiki/`) para que leerla no obligue a abrir el código, cumpliendo SDD + TDD (RNF-45, T-214 y T-215).
+- **Spec primero:** RNF-45 añadido a `docs/spec/03-requirements.md` con su métrica (cobertura de RF, RNF, INV, ADR, endpoints OpenAPI, rutas de frontend y modelos ORM; wikilinks válidos; frontmatter).
+- **Rojo:** `backend/tests/unit/test_llm_wiki.py` (9 pruebas) y `frontend/tests/unit/wiki/routes.test.ts` (1 prueba) fallaron por la ausencia de la wiki. Se verificó con `docker compose run` del mismo comando que usa el Makefile.
+- **Verde:** se escribieron 72 páginas: 15 fuentes, 24 conceptos, 22 entidades (20 modelos ORM y 2 actores) y 11 síntesis, más `CLAUDE.md`, `index.md` y `log.md`.
+- **Hallazgos registrados** en `docs/wiki/wiki/sintesis/inconsistencias-detectadas.md`: access token de 15 min en ADR-010 frente a 30 min en `base.py`; RF-24, INV-13 y US-11 referenciados sin declarar; endpoints de tema fuera del OpenAPI; claves por defecto inseguras que `prod.py` no rechaza; S3 sin implementar; inmutabilidad de `AuditLog` sin verificar.
+- **Resultado:** `test_llm_wiki.py` 9/9 OK; `frontend/tests/unit/wiki` 1/1 OK; `make verify` (equivalente): "80 requisitos, 80 con evidencia, 24 markers"; suite `tests/unit` 101 passed; `ruff check` OK sobre el archivo nuevo.
+- **Tareas:** T-214 y T-215 en `docs/spec/05-backlog.md` (estado `done`).
+- **Pendiente:** no se hizo commit; el usuario decide cuándo. Las decisiones de la sección de inconsistencias quedan abiertas.
+
+## Iteración 35 — Identidad institucional y corrección del envío por promoción (parcial)
+
+- **Origen:** solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m01.a003.solution.md`), aplicada tras aprobación del usuario.
+- **Objetivo:** (1) configuración de propósito general: cualquier entidad configura nombre, autor del PDF y textos del correo desde la interfaz (RF-25, ADR-025); (2) corregir el envío de certificados a una promoción (RF-22, RF-03).
+- **Diagnóstico (verificado por lectura):** el botón de envío no está montado en la página de la promoción; la cuota es por petición y no por ventana, y el límite diario nunca se aplica; un certificado ya enviado puede terminar como `error`; un PDF que no se puede leer sale sin adjunto y queda `sent`; `force` se lee con `bool()`; `Person.email` no se actualiza con el correo de la hoja.
+- **Rojo primero:** 23 pruebas nuevas del backend fallaron por la razón indicada en su docstring (`backend/tests/integration/test_email_quota.py`, `backend/tests/api/test_send_emails_api.py`, `backend/tests/integration/test_person_upsert_email.py`, `backend/tests/unit/test_institution_identity.py`, entre otras).
+- **Verde:** backend `pytest` sin los fallos preexistentes: solo fallan `test_openapi_schema_is_valid` y `test_runtime_endpoints_match_official_contract`, que ya fallaban antes por los endpoints de tema (iteración 34). `lint-imports` 4/4. `make verify`: 81 requisitos con evidencia. Frontend: `tsc` y `eslint` sin errores; Vitest 269 pasan.
+- **Fallos preexistentes en frontend (no causados por esta iteración):** 4 pruebas de `TemplateVersionsPage` (ya documentadas en la iteración 32) y 1 de `EnrollmentDetailPage` (falla igual con la versión de `HEAD` de la página).
+- **Desviaciones respecto a la solución:**
+  - Identificadores de backlog renumerados: T-216 a T-224, porque T-210 a T-213 ya existían.
+  - Se conservan las constantes `FIXED_CREATOR`, `FIXED_DATE` y `FIXED_PRODUCER` en `metadata.py` porque `test_render_determinism.py` las importa.
+  - La prueba de la solución que parchea `StorageAdapter.get` se corrige para parchear `LocalFilesystemStorage.get` (la implementación real).
+  - La prueba de agotamiento de cuota aceptaba cero registros, pero la solución registra `skipped` para los ya enviados; se acota a registros `sent`/`error`.
+  - Se actualiza el hash de referencia del determinismo (`8a0c70d5…`) porque el autor por defecto cambia de "UNSCH" a "Certificate System" (RN-25.2).
+  - El contrato OpenAPI oficial recibe `deferred`, `limit_window`, `retry_after`, `/institution-settings` y `/public/institution-settings`; `only_pending` se retira. Tipos regenerados con `npm run generate:types`.
+  - Para la prueba de la interfaz del 429, la lógica se prueba sobre `rateLimitedBody` (exportada); la UI se prueba con la respuesta parcial resuelta, porque vitest reporta como no manejado el rechazo creado por el mock.
+- **Migración:** `0014_institution_settings` (singleton `InstitutionSettings`).
+- **Pendiente (T-222 y T-224):** nombre público en el pie y en el título; enlace en la barra lateral; aviso visible de cambio de correo en la importación de Excel.
+- **Pendiente de confirmación:** dominio de envío diario de Gmail (se asume 500); `PUBLIC_BASE_URL` en producción; el contrato OpenAPI oficial ya fue modificado y debe revisarse en el commit.
+- **Commit:** pendiente. Cambios sin commitear.
+
+## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
+
+- **Pedido del usuario:** enviar solo el enlace (sin PDF, que demora el lote), con remitente profesional y un correo HTML con logo de la institución y botón.
+- **Spec primero:** RN-22.5 cambia de "adjunta el PDF" a "no adjunta; enlace con botón" (coincide con ADR-020). RN-25.2: nuevo texto por defecto.
+- **Rojo primero:** `backend/tests/unit/test_certificate_email_html.py` y `backend/tests/integration/test_email_html_send.py` (4 fallaban por la razón indicada).
+- **Verde:** plantilla en dominio puro (`apps/domain/email/certificate_email.py`, escape de datos, color del tema validado), remitente con nombre de la entidad (`from_name`), HTML multiparte. Se retiran las pruebas de PDF adjunto y de PDF ilegible, que ya no aplican.
+- **Verificación:** backend 434 pasan; los 2 fallos de OpenAPI son los preexistentes. Vista previa renderizada en navegador (captura revisada).
+- **Decisión:** sin logo subido, la cabecera muestra el nombre de la entidad como texto; el SVG por defecto no lo muestran Gmail ni otros clientes.
+- **Migraciones:** 0015 y 0016 (solo cambian el texto por defecto del cuerpo del correo).
+- **Pendiente:** el logo del correo necesita una URL pública (`PUBLIC_BASE_URL`); en `localhost` los clientes de correo no lo cargan.
+
+## Iteración 37 — Datos de contacto en el correo y vista previa (cerrada)
+
+- **Pedido del usuario:** correo, teléfono, web y dirección de la institución en el pie del correo de certificado, y una vista previa del correo dentro de Identidad, tal como lo verá el participante.
+- **Spec primero:** RN-25.12 (campos y validación), RN-25.13 (pie compartido por envío y vista previa), RN-25.14 (`POST /institution-settings/preview`, sin persistir ni enviar), RN-25.15 (tarjeta en `/admin/settings/institution`). Backlog T-226 a T-229.
+- **Rojo primero:** `backend/tests/unit/test_institution_contact.py`, `backend/tests/api/test_institution_contact_api.py`, pruebas nuevas en `test_certificate_email_html.py` y `test_email_html_send.py`; `frontend/tests/unit/components/admin/settings/certificate-email-preview.test.tsx` y dos pruebas nuevas en `institution-page.test.tsx`. Todas fallaron por la razón esperada (campos, función o componente inexistente).
+- **Verde:** validación en el dominio (`apps/domain/institution/identity.py`) con códigos `contact_email_invalid`, `contact_phone_invalid`, `website_invalid`, `address_too_long` y `contact_invalid_characters`. El pie se renderiza en `apps/domain/email/certificate_email.py` (`EmailContact`), con escape de datos y enlaces `mailto:` y web. Vista previa en `InstitutionSettingsService.preview`, que usa el mismo renderizador que el envío y datos de muestra. Componente `CertificateEmailPreview` con marco `sandbox=""` y pausa de 500 ms.
+- **Verificación:** backend 464 pasan, 2 fallan (preexistentes: `test_openapi_schema_is_valid` y `test_runtime_endpoints_match_official_contract`, por los endpoints de tema ausentes del contrato). `lint-imports` 4/4. Frontend: `tsc` sin errores, `eslint` 0 errores, Vitest 277 pasan y 5 fallan (los preexistentes de `TemplateVersionsPage` y `EnrollmentDetailPage`). Navegador (Playwright, script temporal eliminado): el correo, la web y la dirección aparecen en la vista previa; una web sin `https://` muestra el mensaje de error.
+- **Migración:** `0017_institution_contact` (cuatro campos de texto opcionales). En la base de desarrollo se aplicó con `manage.py migrate`; sin ello `GET /institution-settings` devuelve 500.
+- **Desviaciones:**
+  - La vista previa usa `POST` con el borrador del formulario, no `GET` con los datos guardados, para mostrar lo que el usuario está editando sin guardar (RN-25.14).
+  - El marco de la vista previa tiene 640 px de alto; el pie queda parcialmente visible hasta hacer scroll dentro del marco.
+- **Commit:** pendiente. Cambios sin commitear.
+
+## Iteración 38 — Formato del correo y vista previa (cerrada)
+
+- **Pedido del usuario:** mejorar la vista previa y el formato de envío del correo.
+- **Interpretación tomada:** formato del envío = la parte de texto del mismo mensaje (hoy repetía solo el cuerpo, sin contacto ni enlace etiquetado) y la plantilla HTML (responsive, etiquetas, preheader); vista previa = selector Escritorio/Móvil y marco más alto.
+- **Spec primero:** RN-25.16 (dos partes con el mismo contenido, texto sin marcado), RN-25.17 (plantilla responsive con datos etiquetados y preheader), RN-25.18 (selector de vista y altura). Backlog T-230 a T-233.
+- **Rojo primero:** `backend/tests/unit/test_certificate_email_text.py` (nuevo), pruebas nuevas en `test_certificate_email_html.py` y `test_email_html_send.py`, y la prueba de selector de vista en `certificate-email-preview.test.tsx`. Fallaron por la razón esperada.
+- **Verde:** `build_certificate_email_text` y plantilla HTML revisada en `apps/domain/email/certificate_email.py` (etiquetas compartidas en `_contact_fields`); el envío usa la parte de texto nueva (`apps/application/email_sending/service.py`); selector Escritorio (560 px) / Móvil (390 px) en el componente de vista previa.
+- **Corrección de una prueba previa:** `test_email_configured_identity.py` exigía que el texto empezara con el cuerpo configurado y terminara en el enlace. Ahora comprueba que el cuerpo configurado y el enlace están presentes, porque la parte de texto añade saludo, enlace etiquetado y pie.
+- **Verificación:** backend 473 pasan, 2 fallan (preexistentes de OpenAPI por los endpoints de tema). `lint-imports` 4/4. Ruff limpio en los archivos cambiados. Frontend: `tsc` sin errores; ESLint 0 errores; Vitest 277 pasan, 5 preexistentes fallan, y el dashboard (`page.test.tsx`) hace timeout de 5 s solo en la suite completa (pasa aislado).
+- **Navegador:** capturas de escritorio y móvil revisadas (script temporal eliminado).
+- **Pendiente:** el cuerpo configurado en la base de desarrollo empieza con "El {entity_name}…", lo que produce "El CENTRO DE…". Conviene reescribirlo en Identidad. Si el cuerpo ya incluye el saludo "Hola {full_name}", el correo lo repite porque el saludo se añade también; hoy se mantiene así.
+- **Commit:** pendiente. Cambios sin commitear.
+
 ## Convenciones de actualización
 
 1. Al cerrar una tarea, su estado pasa a `done` en el backlog de inmediato.
@@ -701,3 +788,51 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
    commit.
 3. Las decisiones arquitectónicas se registran como ADR; las deuda técnica
    se anota como `TODO(iter-N)` en el código y en este registro.
+
+## Iteración: Despliegue de producción bajo path `/cert` (Docker)
+
+- **Objetivo:** servir la app en `simalab.unsch.edu.pe/cert` detrás del nginx
+  público ya existente, con todo el stack en contenedores y sin valores
+  hardcodeados.
+- **Entregado:**
+  - Frontend: `basePath` y `NEXT_PUBLIC_API_URL` derivados de `APP_BASE_PATH`
+    (`frontend/next.config.ts`); `apiBaseUrl()` centraliza la URL del API
+    (`frontend/lib/config.ts`), eliminando `/api/v1` hardcodeado en theme, login,
+    branding, certificados y cliente HTTP.
+  - Backend: `NUM_PROXIES` (por defecto `0`, no confía en `X-Forwarded-For`);
+    `prod.py` falla al arrancar si faltan `SECRET_KEY`, `JWT_SIGNING_KEY` o
+    `DJANGO_FERNET_KEY`; gunicorn en `backend/Dockerfile.prod`.
+  - Despliegue: `docker-compose.prod.yml`, `frontend/Dockerfile.prod`,
+    `deploy/nginx/templates/cert.conf.template` (nginx en Docker),
+    `deploy/edge/cert.location.conf.example`, `.env.prod.example`, targets
+    `prod-*` en el Makefile y runbook en `docs/deploy/produccion.md`.
+- **Tests:**
+  - Frontend: `tests/unit/lib/config.test.ts`, `tests/unit/lib/api/resources/theme.test.ts`.
+  - Backend: `tests/unit/test_client_ip.py`, `tests/unit/test_prod_settings.py`
+    (arranque rechazado sin secretos).
+- **Verificación ejecutada (Docker Desktop, contenedores):**
+  - Frontend: tests nuevos (`config`, `theme`) 3/3 pasan. Suite completa: 280 pasan, 6 fallan en 3 archivos preexistentes (`enrollments/[id]` por texto duplicado, `templates/[id]` por mock sin `getTemplate`, `wiki/routes` por timeout de 5 s bajo carga; pasa aislado). `type-check` sin errores. ESLint limpio en los archivos tocados.
+  - Backend: `pytest` 479 pasan, 2 fallan por el contrato OpenAPI de `theme-settings` (preexistente). `lint-imports` 4/4. Ruff: 9 hallazgos en archivos no tocados por esta iteración.
+  - Producción: imágenes `cert_backend:prod` y `cert_frontend:prod` construidas; migraciones aplicadas; stack arriba (postgres y redis healthy). Rutas vía nginx: `/cert`, `/cert/login`, `/cert/api/v1/public/theme-settings` y su logo responden 200; `/api/v1` sin base path responde 404. `client_ip` con `NUM_PROXIES=2` devuelve la IP del cliente, no la falsificada.
+- **Correcciones encontradas al verificar:**
+  - `pip install .` omitía `branding/default_logo.svg` (logo 500). Se copia el código fuente y `PYTHONPATH=/app`.
+  - `location = /cert` redirigía a `/cert/` y Next volvía a `/cert` (bucle). Se usa prefijo sin redirección, en la plantilla de nginx y en el snippet del edge.
+  - `npm ci` en build fallaba por el proxy de Docker Desktop (EIDLETIMEOUT). Se reduce `--maxsockets=4` y se añaden reintentos.
+  - La prueba `test_prod_refuses_to_start_without_required_secret` tenía el `import` fuera de `pytest.raises`.
+- **Decisión:** TLS lo termina el edge público (confirmado por el responsable). La app confía en `X-Forwarded-Proto`; `prod.py` activa cookies `Secure`, HSTS y `SECURE_SSL_REDIRECT`.
+- **Commit:** ver `git log` (commits `feat(deploy)` y siguientes de esta iteración).
+
+## Iteración: Cierre de despliegue (verificación final y commits)
+
+- **Objetivo:** dejar el repositorio verificado y listo para `make prod-deploy` en el servidor.
+- **Correcciones:**
+  - Frontend: los 5 tests fallidos eran de los propios tests (mock sin `getTemplate` en `templates/[id]`; aserción ambigua por el nombre repetido en el breadcrumb de `enrollments/[id]`). Lint: 2 errores `no-explicit-any` en `vitest.setup.ts`, corregidos sin cambiar el comportamiento del mock.
+  - Backend: `drf-spectacular` fallaba con `--fail-on-warn` por vistas `APIView` sin serializer; se anotan con `extend_schema` (`theme_settings.py`, `institution_settings.py`). El contrato oficial `docs/api/openapi.yaml` no tenía `theme-settings`; se añaden sus paths y schemas (`ThemeSettings`, `ThemeSettingsWrite`).
+  - `ruff`: 9 hallazgos corregidos (imports, f-strings sin placeholders).
+  - Eliminado `backend/set_admin_password.py`: fijaba `admin123` en código, no se usaba y no entra en la imagen de producción.
+- **Numeración:** los bullets de despliegue de la sección "Despliegue de producción" se numeraban T-130..T-133, IDs ya usados en la tabla del editor. Se reasignaron a T-234..T-237.
+- **Verificación final (Docker, contenedores de desarrollo):**
+  - Backend: `pytest` 481 pasan, cobertura 92% (mínimo 85%). `ruff check` limpio. `lint-imports` 4/4. `spectacular --validate --fail-on-warn` OK.
+  - Frontend: `vitest` 286/286 pasan (75 archivos). `tsc --noEmit` OK. `eslint` 0 errores (8 warnings). `next build` OK.
+- **Fuera de alcance en esta iteración:** despliegue real en el servidor (requiere `.env.prod` con secretos del operador).
+- **Limpieza:** `frontend_tests.log` (log generado) se quita del control de versiones. `.claude/settings.local.json` y `.arena/` no se commitean.
