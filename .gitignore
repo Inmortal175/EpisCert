@@ -24,6 +24,7 @@ backend/media/
 .env
 .env.*
 !.env.example
+!.env.prod.example
 !.env.local.example
 
 # Node / Next.js
@@ -52,3 +53,8 @@ Thumbs.db
 .idea/
 .vscode/
 .obsidian/
+
+# Artefactos locales (no versionar)
+frontend_tests.log
+.arena/
+.claude/settings.local.json
