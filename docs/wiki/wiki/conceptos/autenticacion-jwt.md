@@ -22,14 +22,15 @@ exigen autenticación (RNF-07). El verificador público no inicia sesión.
 
 ## Política (ADR-010)
 
-| Aspecto | Decisión en ADR-010 | Configuración real (`base.py`) |
-|---|---|---|
-| Vida del access token | 15 min | **30 min** (ver [[sintesis/inconsistencias-detectadas]]) |
-| Vida del refresh token | 7 días | 7 días |
-| Rotación | Cada refresh invalida el anterior (RTR) | `ROTATE_REFRESH_TOKENS = True` |
-| Reuso de refresh | Invalida todos los refresh del usuario, registra `AuditLog(action="refresh_reuse_detected")` y alerta | Según ADR; no verificado en esta pasada |
-| Logout | Blacklist del access y refresh actuales | Según ADR; no verificado en esta pasada |
-| Firma | HS256 con secreto ≥ 256 bits | `JWT_SIGNING_KEY` (por defecto usa `SECRET_KEY`) |
+| Aspecto | Comportamiento |
+|---|---|
+| Access token | 30 min; nunca pasa el fin de la sesión |
+| Sesión (refresh) | 12 h desde el login; rotar no la extiende |
+| Renovación | El panel renueva cada 20 min y ante un 401 (`frontend/lib/session.ts`) |
+| Logout | Revoca la sesión: ver [[entidades/revoked-session]] |
+| Reuso de refresh | Revoca todas las sesiones del usuario y audita `refresh_reuse_detected` |
+| Cambio de contraseña | Invalida access y refresh |
+| Firma | HS256 con `JWT_SIGNING_KEY` |
 
 Endpoints: `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`.
 
@@ -39,9 +40,9 @@ Endpoints: `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /
 y enfriamiento de **15 min**. Un login correcto reinicia el contador. El bloqueo se
 registra en base de datos (`AxesDatabaseHandler`) y usa `apps/api/axes.py`.
 
-## Riesgos conocidos
-- `base.py` define `SECRET_KEY` con valor de desarrollo por defecto y `prod.py` no
-  rechaza ese valor. Ver [[sintesis/seguridad-y-privacidad]].
+## Pendiente
+- ADR-010 pide alertar al administrador ante un reuso; hoy solo se audita.
+- Rotación de la clave de firma con `kid`: no implementada.
 
 ## Relacionado
 - [[conceptos/anti-enumeracion-y-rate-limit]] · [[conceptos/same-origin-proxy]]

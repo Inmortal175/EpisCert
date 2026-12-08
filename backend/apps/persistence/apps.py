@@ -50,6 +50,9 @@ class PersistenceConfig(AppConfig):
         register_repository("template", DjangoTemplateRepository())
         register_repository("template_version", DjangoTemplateVersionRepository())
         register_repository("unit_of_work", DjangoUnitOfWork())
+        from apps.persistence.repositories.session import DjangoSessionRepository
+
+        register_repository("session", DjangoSessionRepository())
         from apps.persistence.repositories.institution_settings import (
             DjangoInstitutionSettingsRepository,
         )

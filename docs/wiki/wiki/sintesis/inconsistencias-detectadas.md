@@ -13,16 +13,9 @@ para decidir. La wiki registra lo que el código hace hoy.
 
 ## Abiertas
 
-### 1. Duración del access token (ADR-010 vs. configuración)
-
-- **ADR-010** (sección Expiración): access token de **15 min**.
-- **`backend/config/settings/base.py`**: `ACCESS_TOKEN_LIFETIME = timedelta(minutes=30)`.
-- **Impacto**: la ventana de exposición de un token robado es el doble de la que decidió el ADR.
-- **Decisión pendiente**: cambiar la configuración a 15 min o actualizar el ADR a 30 min.
-- Páginas afectadas: [[conceptos/autenticacion-jwt]], [[fuentes/adr-indice]].
-
 ### Resueltas el 2026-12-08
 
+- Duración de la sesión: ADR-010 y la configuración coinciden (30 min y 12 h).
 - RF-24, INV-13 y US-11 (y US-12) ya están declarados en la spec.
 - Los endpoints de tema están en `docs/api/openapi.yaml`.
 - `prod.py` rechaza el arranque sin las claves obligatorias (T-237).

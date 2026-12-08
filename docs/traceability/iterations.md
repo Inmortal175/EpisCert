@@ -1000,3 +1000,13 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 
 - **RNF-01:** cumple (58 s frente a 10 min). Una plantilla real con imágenes grandes será más lenta.
 - **RNF-15:** escala 1,8x con 2 workers y 2,9x con 4; no es lineal con 4. Cada promoción es una sola tarea: más workers aceleran varias promociones a la vez, no un lote único.
+
+## Iteración 46: sesión de 12 horas revocable (T-263)
+
+- **Pedido del usuario:** access de 30 min, sesión de 12 h y que tras cerrar sesión el token anterior no sirva.
+- **Hallado:** el logout solo invalidaba el refresh (el access copiado seguía valiendo), rotar extendía el plazo, no había detección de reuso y el panel no renovaba.
+- **Spec:** RF-19 (RN-19.1, 19.2, 19.4..19.6, 19.11) y ADR-010 actualizado.
+- **Tests (rojo → verde):** `test_auth_session.py` (11), `session.test.ts`, `auth.test.tsx`.
+- **Implementación:** claim `sid`, tabla `revoked_session` (0019), `apps/api/tokens.py`, `lib/session.ts`.
+- **Efecto al desplegar:** las sesiones abiertas se cierran una vez (sus tokens no tienen `sid`). Requiere migrar.
+- **Verificación (Docker):** suite backend en verde, `lint-imports` 4/4; `vitest` 351/351 y `tsc`. Sin prueba en navegador contra el stack real.

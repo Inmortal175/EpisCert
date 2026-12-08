@@ -20,6 +20,7 @@ from .institution_settings import InstitutionSettings
 from .paragraph_format import ParagraphFormat
 from .person import Person
 from .person_enrollment import PersonEnrollment
+from .revoked_session import RevokedSession
 from .template import Template
 from .template_version import TemplateVersion
 from .theme_settings import ThemeSettings
@@ -44,6 +45,7 @@ __all__ = [
     "Person",
     "PersonEnrollment",
     "PlacementBoundsMixin",
+    "RevokedSession",
     "Template",
     "TemplateVersion",
     "ThemeSettings",

@@ -4,6 +4,7 @@ import createClient, {
 } from "openapi-fetch";
 
 import { apiBaseUrl } from "@/lib/config";
+import { fetchWithSession, type Fetch } from "@/lib/session";
 import type { components, paths } from "@/lib/types";
 
 export type ProblemDetails = components["schemas"]["Problem"];
@@ -115,7 +116,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
     baseUrl: options.baseUrl ?? apiBaseUrl(),
     credentials: "include",
     headers: { Accept: "application/json" },
-    fetch: options.fetch,
+    // Ante un 401 renueva la sesión y reintenta (RN-19.11).
+    fetch: (request: Request) =>
+      fetchWithSession(request, undefined, options.fetch as Fetch | undefined),
   });
   client.use(problemMiddleware);
   return client;

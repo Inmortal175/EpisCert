@@ -12,6 +12,7 @@ import {
 
 import { apiClient, setUnauthorizedHandler } from "@/lib/api-client";
 import type { AuthUser } from "@/lib/api-client";
+import { refreshSession } from "@/lib/session";
 
 export type { AuthUser };
 
@@ -21,6 +22,9 @@ export interface AuthContextValue {
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
+
+/** Menor que la vida del access (30 min) para que su cookie no llegue a caducar. */
+const RENEW_MS = 20 * 60 * 1000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -61,6 +65,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  // Con sesión activa se renueva el access: los enlaces de descarga y las
+  // imágenes usan la cookie directamente y no pueden reintentar (RN-19.11).
+  const hasSession = user !== null;
+  useEffect(() => {
+    if (!hasSession) return;
+    void refreshSession();
+    const timer = setInterval(() => void refreshSession(), RENEW_MS);
+    return () => clearInterval(timer);
+  }, [hasSession]);
 
   const login = useCallback(async (username: string, password: string) => {
     await apiClient.POST("/auth/login", {

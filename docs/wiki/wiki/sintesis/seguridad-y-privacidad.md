@@ -38,8 +38,6 @@ endpoint público los devuelve** (RNF-06). La respuesta pública se arma campo p
 ## Riesgos abiertos (verificados en código)
 
 1. **Cifrado de PDFs sensibles no implementado** (RNF-36, gap declarado en la matriz).
-2. **Duración del access token**: la configuración (30 min) es mayor que la de ADR-010 (15 min).
-   Ver [[sintesis/inconsistencias-detectadas]].
 
 ## Relacionado
 - [[fuentes/requisitos-no-funcionales]] · [[fuentes/adr-indice]] · [[sintesis/estado-del-proyecto]]

@@ -83,6 +83,7 @@ Un archivo por modelo ORM (20) y por actor (2).
 | [[entidades/verification-token]] | `VerificationToken`: token opaco del QR. |
 | [[entidades/email-log]] | `EmailLog`: registro insert-only de envíos. |
 | [[entidades/email-settings]] | `EmailSettings`: configuración SMTP singleton. |
+| [[entidades/revoked-session]] | Sesiones cerradas del administrador. |
 | [[entidades/theme-settings]] | `ThemeSettings`: color y logo singleton. |
 | [[entidades/institution-settings]] | `InstitutionSettings`: nombre, autor del PDF y textos del correo (singleton, RF-25). |
 | [[entidades/audit-log]] | `AuditLog`: registro de auditoría. |

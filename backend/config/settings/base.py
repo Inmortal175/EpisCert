@@ -160,7 +160,10 @@ REST_FRAMEWORK = {
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    # Duración máxima de la sesión desde el login; rotar no la extiende.
+    "REFRESH_TOKEN_LIFETIME": timedelta(hours=12),
+    # Cambiar la contraseña invalida los tokens ya emitidos.
+    "CHECK_REVOKE_TOKEN": True,
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "ALGORITHM": "HS256",

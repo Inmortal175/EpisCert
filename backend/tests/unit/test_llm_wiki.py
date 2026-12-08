@@ -129,7 +129,7 @@ def test_persistence_models_when_built_have_entity_page():
         for name in MODEL_CLASS.findall(_read(file))
         if name not in ABSTRACT_MODELS
     }
-    assert len(names) == 21, f"se esperaban 21 modelos ORM, hay {len(names)}"
+    assert len(names) == 22, f"se esperaban 22 modelos ORM, hay {len(names)}"
     sin_pagina = []
     for name in sorted(names):
         page = PAGES / "entidades" / f"{_kebab(name)}.md"

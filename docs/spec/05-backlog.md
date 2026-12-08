@@ -422,6 +422,7 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-260 | La pantalla de emisión desmontaba el panel en cada sondeo (sin aviso de detenida ni de éxito) | RF-09, RN-09.15, RN-09.17 | done | T-259 |
 | T-261 | Declarar INV-13, US-11 y US-12; auditoría inmutable por trigger (INV-14, migración 0018); wiki al día | INV-13, INV-14, RF-14 | done | — |
 | T-262 | Carga de 1.000 filas y benchmark con 1, 2 y 4 workers (`backend/scripts/bench_issuance.py`) | RNF-01, RNF-15 | done | T-259 |
+| T-263 | Sesión de 12 h con access de 30 min, revocación por sesión al salir, detección de reuso y renovación automática en el panel (migración 0019) | RF-19, RN-19.1..RN-19.11 | done | — |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

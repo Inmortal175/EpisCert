@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, type Mock } from "vitest";
 
@@ -7,8 +7,13 @@ vi.mock("@/lib/api-client", () => ({
   setUnauthorizedHandler: vi.fn(),
 }));
 
+vi.mock("@/lib/session", () => ({
+  refreshSession: vi.fn(() => Promise.resolve(true)),
+}));
+
 import { apiClient } from "@/lib/api-client";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { refreshSession } from "@/lib/session";
 
 const getMock = apiClient.GET as unknown as Mock;
 const postMock = apiClient.POST as unknown as Mock;
@@ -67,5 +72,31 @@ describe("AuthProvider", () => {
       expect(screen.getByTestId("username")).toHaveTextContent("anon"),
     );
     expect(postMock).toHaveBeenCalledWith("/auth/logout");
+  });
+});
+
+// RN-19.11: la sesión se mantiene sin que el usuario haga nada.
+describe("AuthProvider — renovación periódica", () => {
+  it("renueva al resolver la sesión y luego cada 20 minutos", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(refreshSession).mockClear();
+    getMock.mockResolvedValue({ data: ADMIN });
+
+    renderWithProvider();
+    await waitFor(() => expect(refreshSession).toHaveBeenCalledTimes(1));
+    await act(() => vi.advanceTimersByTimeAsync(20 * 60 * 1000));
+
+    expect(refreshSession).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("no renueva sin sesión", async () => {
+    vi.mocked(refreshSession).mockClear();
+    getMock.mockResolvedValue({ data: null });
+
+    renderWithProvider();
+    await screen.findByTestId("username");
+
+    expect(refreshSession).not.toHaveBeenCalled();
   });
 });

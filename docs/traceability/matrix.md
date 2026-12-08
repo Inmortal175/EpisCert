@@ -33,7 +33,7 @@ Tipos de evidencia:
 | RF-16 | Implementado: `tests/api/test_participants.py` (retry + edición de persona) | test |
 | RF-17 | `tests/api/test_audit.py` | test |
 | RF-18 | `tests/api/test_templates.py` (incluye `test_preview_draws_simulated_qr_in_qr_placement`, T-243), `tests/integration/test_template_version_service.py`, `tests/integration/test_rendering_service.py` | test |
-| RF-19 | `tests/api/test_auth.py` | test |
+| RF-19 | `tests/api/test_auth.py`; sesión y revocación: `tests/api/test_auth_session.py`, `frontend/tests/unit/lib/session.test.ts`, `frontend/tests/unit/lib/auth.test.tsx` | test |
 | RF-20 | `tests/integration/test_public_rate_limit.py` | test |
 | RF-21 | `tests/integration/test_public_privacy.py` | test |
 | RF-22 | `tests/integration/test_email_sending.py`, `tests/api/test_email_settings.py`, `tests/api/test_email_logs.py` | test |

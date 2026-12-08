@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { apiBaseUrl } from "@/lib/config";
+import { fetchWithSession } from "@/lib/session";
 
 /**
  * Schema de lectura: lo que devuelve GET /api/v1/theme-settings (admin)
@@ -34,7 +35,7 @@ export type ThemeSettingsWrite = z.infer<typeof ThemeSettingsWriteSchema>;
  * Retorna la configuración actual del tema.
  */
 export async function getThemeSettings(): Promise<ThemeSettingsRead> {
-  const response = await fetch(`${apiBaseUrl()}/theme-settings`);
+  const response = await fetchWithSession(`${apiBaseUrl()}/theme-settings`);
   if (!response.ok) {
     throw new Error(`Failed to fetch theme settings: ${response.statusText}`);
   }
@@ -67,7 +68,7 @@ export async function getPublicThemeSettings(): Promise<ThemeSettingsRead> {
 export async function updateThemeSettings(
   payload: ThemeSettingsWrite
 ): Promise<ThemeSettingsRead> {
-  const response = await fetch(`${apiBaseUrl()}/theme-settings`, {
+  const response = await fetchWithSession(`${apiBaseUrl()}/theme-settings`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

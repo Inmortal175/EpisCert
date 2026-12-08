@@ -48,3 +48,6 @@
 ## [2026-12-08] update | Cierre de pendientes (iteraciones 40 a 45)
 - INV-13 e INV-14 en `fuentes/invariantes`; auditoría inmutable en `conceptos/auditoria` y `entidades/audit-log`.
 - Hallazgos resueltos retirados de `sintesis/inconsistencias-detectadas`, `sintesis/seguridad-y-privacidad`, `conceptos/cifrado-de-credenciales` y `conceptos/branding-y-tema`.
+
+## [2026-12-08] update | Sesión de 12 h revocable (iteración 46)
+- `conceptos/autenticacion-jwt` reescrita en su política; entidad nueva `entidades/revoked-session`. Conteo: 22 modelos.

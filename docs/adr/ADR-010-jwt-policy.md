@@ -1,6 +1,6 @@
 # ADR-010 — Política de tokens JWT
 
-**Estado**: Aceptado
+**Estado**: Aceptado (actualizado el 2026-12-08: plazos, revocación por sesión)
 **Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend
 **Requisitos afectados**: RF-19, RNF-21, RNF-22, RNF-28, RNF-29
@@ -17,8 +17,8 @@ Debemos definir la política de emisión, expiración, rotación y revocación d
 ### Expiración
 | Token | Vida útil | Motivo |
 |---|---|---|
-| `access` | **15 min** | Ventana de exposición corta en caso de robo. |
-| `refresh` | **7 días** | Balance entre UX y seguridad. |
+| `access` | **30 min** | Se renueva solo mientras la sesión siga viva. |
+| `refresh` | **12 horas desde el login** | Una jornada de trabajo; renovar no la extiende. |
 
 ### Rotación (RTR — Refresh Token Rotation)
 - Cada uso del `refresh` **invalida** el anterior y **emite uno nuevo**.
@@ -28,11 +28,12 @@ Debemos definir la política de emisión, expiración, rotación y revocación d
 - Si un refresh **ya usado** se presenta otra vez → se asume robo.
 - Se invalidan **todos** los refresh del usuario.
 - Se registra `AuditLog(action="refresh_reuse_detected")`.
-- Se emite alerta al Administrador.
+- Alerta al Administrador: pendiente (hoy solo queda en la auditoría).
 
 ### Revocación
-- **Logout** → blacklist del access y refresh actuales.
-- **Cambio de password** → blacklist de todos los refresh del usuario.
+- **Logout** → se revoca la sesión (claim `sid`) en la tabla `revoked_session` de PostgreSQL y se pone el refresh en blacklist. Ningún token de esa sesión vuelve a valer.
+- No se usa Redis para revocar: perder o expulsar una entrada reactivaría un token.
+- **Cambio de password** → dejan de valer access y refresh (`CHECK_REVOKE_TOKEN`).
 - **Sospecha de compromiso** → revocación manual desde panel de admin (fase 2).
 
 ### Algoritmo de firma
@@ -72,8 +73,9 @@ Debemos definir la política de emisión, expiración, rotación y revocación d
 
 ```python
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(hours=12),
+    "CHECK_REVOKE_TOKEN": True,
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "ALGORITHM": "HS256",
