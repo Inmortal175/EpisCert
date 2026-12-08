@@ -1,12 +1,22 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "e1" }),
 }));
 
+const mounts = vi.fn();
+
 vi.mock("@/components/admin/enrollments/issue-panel", () => ({
-  IssuePanel: () => <div data-testid="issue-panel" />,
+  IssuePanel: function IssuePanelStub({ onChanged }: { onChanged: () => void }) {
+    useEffect(() => mounts(), []);
+    return (
+      <button data-testid="issue-panel" onClick={onChanged}>
+        refrescar
+      </button>
+    );
+  },
 }));
 
 vi.mock("@/lib/api/resources", () => ({
@@ -40,5 +50,17 @@ describe("EnrollmentIssuePage", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("issue-panel")).toBeInTheDocument();
+  });
+
+  // RN-09.15: el sondeo no puede desmontar el panel (pierde el estado).
+  it("conserva el panel montado mientras refresca", async () => {
+    renderWithIntl(<EnrollmentIssuePage />);
+    const panel = await screen.findByTestId("issue-panel");
+    retrieveMock.mockReturnValue(new Promise(() => {})); // refresco en vuelo
+    fireEvent.click(panel);
+
+    await waitFor(() => expect(retrieveMock).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId("issue-panel")).toBeInTheDocument();
+    expect(mounts).toHaveBeenCalledTimes(1);
   });
 });

@@ -26,8 +26,9 @@ export default function EnrollmentIssuePage() {
     { label: t("title") },
   ];
 
-  if (enrollment.isLoading) return <LoadingState />;
-  if (enrollment.error || !enrollment.data) {
+  // Solo en la primera carga: al refrescar (sondeo) el panel sigue montado.
+  if (enrollment.isLoading && !enrollment.data) return <LoadingState />;
+  if (!enrollment.data) {
     return (
       <ErrorState
         message={enrollment.error ?? undefined}

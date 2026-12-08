@@ -91,6 +91,8 @@ export function IssuePanel({
       const response = await issue.mutate(enrollmentId);
       // 202: el avance se lee de la promoción; no hay resultado todavía.
       setResult(isAsync(response) ? null : response);
+      // Un lote pequeño puede terminar antes del primer sondeo.
+      if (isAsync(response)) setWasIssuing(true);
       onChanged?.();
     } catch {
       setResult(null);

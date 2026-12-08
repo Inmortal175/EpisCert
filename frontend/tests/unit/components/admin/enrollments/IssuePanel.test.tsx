@@ -241,4 +241,21 @@ describe("IssuePanel — emisión asíncrona (RN-09.17)", () => {
     expect(screen.queryByText("La emisión parece detenida")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reanudar" })).not.toBeInTheDocument();
   });
+
+  // RN-09.15: un lote pequeño puede terminar antes del primer sondeo.
+  it("confirma la emisión asíncrona que termina antes de verse en curso", async () => {
+    vi.useRealTimers();
+    issueMock.mockResolvedValue({ mode: "async", enrollment_id: "e1", total: 5 });
+    const view = renderWithIntl(<IssuePanel enrollmentId="e1" status="ready" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Emitir certificados" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Emitir certificados" }),
+    );
+    await waitFor(() => expect(issueMock).toHaveBeenCalled());
+    view.rerender(withIntl(<IssuePanel enrollmentId="e1" status="issued" />));
+
+    expect(await screen.findByText("Emisión completada.")).toBeInTheDocument();
+  });
 });
