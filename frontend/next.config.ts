@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { securityHeaders } from "./lib/security-headers";
+
 const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 // Base path público de la app (p. ej. `/cert`). Vacío = raíz del dominio.
@@ -28,6 +30,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   env: {
     NEXT_PUBLIC_API_URL: `${basePath}/api/v1`,
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders(process.env.NODE_ENV === "production"),
+      },
+    ];
   },
   async rewrites() {
     return [

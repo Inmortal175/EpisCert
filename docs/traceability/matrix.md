@@ -72,7 +72,7 @@ Tipos de evidencia:
 | RNF-20 | `docs/compliance/` (mapeo ISO 27001) | inspect |
 | RNF-21 | `tests/api/test_auth.py` | test |
 | RNF-22 | `tests/api/test_auth.py` | test |
-| RNF-23 | `frontend/lib/auth.tsx`, `tests/unit/lib/auth.test.tsx` | unit-fe |
+| RNF-23 | `frontend/lib/auth.tsx`, `tests/unit/lib/auth.test.tsx`, `tests/api/test_auth.py` (path de cookies con `APP_BASE_PATH`, T-238) | unit-fe, test |
 | RNF-24 | `tests/integration/test_public_privacy.py` | test |
 | RNF-25 | `tests/integration/test_public_rate_limit.py` | test |
 | RNF-26 | Alertas de anomalías (operación) | inspect |
@@ -84,7 +84,7 @@ Tipos de evidencia:
 | RNF-32 | `tests/api/test_assets.py` | test |
 | RNF-33 | `tests/integration/test_excel_ingestion.py` | test |
 | RNF-34 | `tests/unit/test_local_filesystem_storage.py` | test |
-| RNF-35 | `tests/unit/test_prod_settings.py` | test |
+| RNF-35 | `tests/unit/test_prod_settings.py`, `frontend/tests/unit/lib/security-headers.test.ts` (cabeceras del HTML, T-239) | test, unit-fe |
 | RNF-36 | Cifrado de PDFs sensibles (no implementado v1) | gap |
 | RNF-37 | Retención de datos (operación) | inspect |
 | RNF-38 | `tests/integration/test_uuid_v7.py` | test |

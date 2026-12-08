@@ -28,21 +28,33 @@ ACCESS_PATH = "/api"
 REFRESH_PATH = "/api/v1/auth"
 
 
+def _cookie_paths() -> tuple[str, str]:
+    """Paths de las cookies bajo el base path público (RNF-23, T-238).
+
+    El navegador llama a `${APP_BASE_PATH}/api/v1/*`; si el path de la cookie
+    no lleva el prefijo, no se envía y la sesión no funciona.
+    """
+    prefix = settings.APP_BASE_PATH
+    return prefix + ACCESS_PATH, prefix + REFRESH_PATH
+
+
 def _set_auth_cookies(response, access: str, refresh: str) -> None:
     secure = settings.AUTH_COOKIE_SECURE
+    access_path, refresh_path = _cookie_paths()
     response.set_cookie(
         ACCESS_COOKIE, access, max_age=ACCESS_MAX_AGE, httponly=True,
-        secure=secure, samesite="Strict", path=ACCESS_PATH,
+        secure=secure, samesite="Strict", path=access_path,
     )
     response.set_cookie(
         REFRESH_COOKIE, refresh, max_age=REFRESH_MAX_AGE, httponly=True,
-        secure=secure, samesite="Strict", path=REFRESH_PATH,
+        secure=secure, samesite="Strict", path=refresh_path,
     )
 
 
 def _clear_auth_cookies(response) -> None:
-    response.delete_cookie(ACCESS_COOKIE, path=ACCESS_PATH)
-    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_PATH)
+    access_path, refresh_path = _cookie_paths()
+    response.delete_cookie(ACCESS_COOKIE, path=access_path)
+    response.delete_cookie(REFRESH_COOKIE, path=refresh_path)
 
 
 class LoginView(APIView):

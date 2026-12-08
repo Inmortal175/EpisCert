@@ -93,8 +93,8 @@ def test_index_when_built_lists_every_page():
 def test_requirements_when_built_are_referenced_in_wiki():
     spec = _read(DOCS / "spec" / "03-requirements.md")
     ids = set(REQUIREMENT_ID.findall(spec))
-    # RF-24 no está declarado en la spec (ver sintesis/inconsistencias-detectadas): 23 + 1 + 45 = 69.
-    assert len(ids) == 69, f"se esperaban RF-01..23, RF-25 y RNF-01..45, hay {len(ids)}"
+    # RF-24 se declaró en la spec en 84b6baa (personalización visual): 25 + 45 = 70.
+    assert len(ids) == 70, f"se esperaban RF-01..25 y RNF-01..45, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"RF/RNF sin mención en la wiki: {faltantes}"
 

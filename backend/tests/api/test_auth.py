@@ -45,6 +45,31 @@ def test_login_success_sets_httponly_cookies(client, user):
     assert refresh["samesite"] == "Strict"
 
 
+@pytest.mark.rnf("RNF-23")
+def test_login_without_base_path_sets_root_cookie_paths(client, user, settings):
+    settings.APP_BASE_PATH = ""
+    response = _login(client)
+    assert response.cookies["access_token"]["path"] == "/api"
+    assert response.cookies["refresh_token"]["path"] == "/api/v1/auth"
+
+
+@pytest.mark.rnf("RNF-23")
+def test_login_with_base_path_prefixes_cookie_paths(client, user, settings):
+    settings.APP_BASE_PATH = "/cert"
+    response = _login(client)
+    assert response.cookies["access_token"]["path"] == "/cert/api"
+    assert response.cookies["refresh_token"]["path"] == "/cert/api/v1/auth"
+
+
+@pytest.mark.rnf("RNF-23")
+def test_logout_with_base_path_clears_prefixed_cookie_paths(client, user, settings):
+    settings.APP_BASE_PATH = "/cert"
+    _login(client)
+    response = client.post("/api/v1/auth/logout", {}, format="json")
+    assert response.cookies["access_token"]["path"] == "/cert/api"
+    assert response.cookies["refresh_token"]["path"] == "/cert/api/v1/auth"
+
+
 def test_login_wrong_password_returns_problem_json(client, user):
     response = _login(client, password="wrong")
     assert response.status_code == 401

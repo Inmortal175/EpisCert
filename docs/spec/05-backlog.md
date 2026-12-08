@@ -508,3 +508,11 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 - **T-237 (secretos obligatorios en producción)**: `prod.py` rechaza el
   arranque sin `SECRET_KEY`, `JWT_SIGNING_KEY` o `DJANGO_FERNET_KEY`. Estado `done`;
   prueba `test_prod_settings.py` ejecutada y en verde.
+- **T-238 (cookies de auth bajo base path)**: las cookies `access_token` y
+  `refresh_token` usaban `path=/api` fijo; bajo `/cert` el navegador no las enviaba
+  y el login fallaba (detectado con Playwright contra el stack `:prod`). El path se
+  deriva de `APP_BASE_PATH` (RNF-23). Estado `done`.
+- **T-239 (cabeceras de seguridad en HTML)**: las páginas servidas por Next no
+  llevaban `nosniff`/`X-Frame-Options`/`Referrer-Policy`. Se añaden en
+  `next.config.ts`; HSTS solo en build de producción (RNF-35). CSP pendiente.
+  Estado `done`.

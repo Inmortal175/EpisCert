@@ -162,6 +162,9 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 CORS_ALLOW_CREDENTIALS = True
 
 AUTH_COOKIE_SECURE = env_bool("AUTH_COOKIE_SECURE", False)
+# Base path público de la app (p. ej. `/cert`); vacío = raíz. Prefija el path de
+# las cookies de auth (RNF-23, T-238). Mismo valor que usa el build del frontend.
+APP_BASE_PATH = (env("APP_BASE_PATH", "") or "").rstrip("/")
 
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",

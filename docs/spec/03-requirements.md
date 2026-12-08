@@ -605,7 +605,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 | Campo | Valor |
 |---|---|
 | **Categoría** | Security — Confidentiality |
-| **Métrica** | Tokens en cookie `httpOnly` + `Secure` + `SameSite=Strict`. Cero uso de `localStorage`/`sessionStorage`. |
+| **Métrica** | Tokens en cookie `httpOnly` + `Secure` + `SameSite=Strict`. Cero uso de `localStorage`/`sessionStorage`. El `path` de las cookies incluye `APP_BASE_PATH` (p. ej. `/cert/api` y `/cert/api/v1/auth`); sin base path son `/api` y `/api/v1/auth`. Si no lo incluye, el navegador no envía la cookie bajo el base path y el login falla (T-238). |
 | **Verificación** | Test E2E con Playwright que inspecciona cookies y storage. |
 | **Controles ISO 27001** | A.8.5, A.8.24 |
 | **Trazabilidad** | RF-19, RN-19.8, ADR-009 |
@@ -738,7 +738,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 |---|---|
 | **Categoría** | Security — Web |
 | **Métrica** | Todas las respuestas incluyen: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy` estricta, `Referrer-Policy: no-referrer`. |
-| **Verificación** | Test de headers en cada respuesta. |
+| **Verificación** | Test de headers en cada respuesta. Las páginas HTML las sirve Next.js (no Django): `next.config.ts` aplica `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer` a todas las rutas, y `Strict-Transport-Security` solo en el build de producción (T-239). CSP estricta: pendiente. |
 | **Controles ISO 27001** | A.8.20, A.8.24 |
 | **Trazabilidad** | RF-19, RF-20 |
 | **Prioridad** | MUST |

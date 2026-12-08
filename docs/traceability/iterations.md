@@ -836,3 +836,19 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   - Frontend: `vitest` 286/286 pasan (75 archivos). `tsc --noEmit` OK. `eslint` 0 errores (8 warnings). `next build` OK.
 - **Fuera de alcance en esta iteración:** despliegue real en el servidor (requiere `.env.prod` con secretos del operador).
 - **Limpieza:** `frontend_tests.log` (log generado) se quita del control de versiones. `.claude/settings.local.json` y `.arena/` no se commitean.
+
+## Iteración: Login y cabeceras bajo `/cert` (T-238, T-239)
+
+- **Origen:** prueba E2E con Playwright contra el stack `:prod` detrás de un edge TLS local (`https://localhost:8443/cert`).
+- **Hallazgos:**
+  - T-238: las cookies `access_token`/`refresh_token` tenían `path=/api` y `/api/v1/auth` fijos. Bajo `/cert` el navegador no las enviaba a `/cert/api/v1/*`: `auth/me` devolvía 401 y el login fallaba para todos.
+  - T-239: las páginas HTML (servidas por Next, no por Django) no llevaban `X-Content-Type-Options`, `X-Frame-Options` ni `Referrer-Policy`.
+- **Spec:** `03-requirements.md` (RNF-23: path de cookies con `APP_BASE_PATH`; RNF-35: cabeceras del HTML en `next.config.ts`).
+- **Tests (rojo → verde):** `tests/api/test_auth.py` (3 tests nuevos de path de cookies; 2 en rojo antes del fix), `frontend/tests/unit/lib/security-headers.test.ts` (rojo: módulo inexistente).
+- **Implementación:** `APP_BASE_PATH` en `config/settings/base.py`; `_cookie_paths()` en `apps/api/views/auth.py`; `frontend/lib/security-headers.ts` conectado en `next.config.ts` (HSTS solo en build de producción).
+- **Verificación (Docker):**
+  - Backend: `pytest` 484/484, cobertura 92%. `ruff` limpio. `lint-imports` 4/4.
+  - Corrección: `test_llm_wiki.py::test_requirements_when_built_are_referenced_in_wiki` esperaba 69 requisitos; la spec tiene 70 desde que RF-24 se declaró en `84b6baa`. Se actualiza el conteo (la wiki ya mencionaba RF-24).
+  - Frontend: `vitest` 288/288. `tsc --noEmit` OK. `eslint` OK en los archivos tocados.
+  - Producción: imágenes reconstruidas; Playwright 6/6 (home, login, verificación, cabeceras, login por formulario y recorrido de 10 rutas admin sin 401 ni 5xx).
+- **Pendiente:** CSP estricta (RNF-35). El suite `frontend/tests/e2e` asume raíz y `localhost:3000`; no corre contra `/cert`.
