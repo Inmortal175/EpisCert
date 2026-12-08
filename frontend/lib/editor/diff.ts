@@ -14,6 +14,11 @@ function placementEquals(a: EditorPlacement, b: EditorPlacement): boolean {
     a.w_ratio === b.w_ratio &&
     a.h_ratio === b.h_ratio &&
     a.z_index === b.z_index &&
+    (a.rotation ?? 0) === (b.rotation ?? 0) &&
+    a.field_definition_id === b.field_definition_id &&
+    a.asset_id === b.asset_id &&
+    (a.only_if_presigned_false ?? false) ===
+      (b.only_if_presigned_false ?? false) &&
     JSON.stringify(a.paragraph_format ?? null) ===
       JSON.stringify(b.paragraph_format ?? null)
   );

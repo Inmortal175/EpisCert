@@ -415,6 +415,7 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-223 | Corrección del envío de correo por promoción: botón montado, cuota por ventana, PDF obligatorio, 429 con resultado parcial, `Retry-After` por ventana, `force` por esquema, auditoría de cambio de correo | RF-22, RF-03 | done | — |
 | T-224 | Aviso visible de cambio de correo en la importación de Excel (`email_changes` en la respuesta de carga, mismo hecho auditado como `person_email_updated`) | RF-04, RN-04.12 | done | T-223 |
 | T-255 | Corregir las consultas del servidor de Next (tema y nombre): usaban una ruta relativa y siempre caían al valor por defecto | RF-24, RF-25, RN-25.21 | done | T-222 |
+| T-256 | Guardar cambios de giro, "solo si no está presellado", imagen o campo aunque sean la única modificación del placement | RF-06, RN-06.14 | done | — |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

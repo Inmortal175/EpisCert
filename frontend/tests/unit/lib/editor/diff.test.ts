@@ -53,4 +53,26 @@ describe("diffPlacements", () => {
     expect(result.toUpdate).toHaveLength(0);
     expect(result.toDelete).toHaveLength(0);
   });
+
+  // RN-06.14
+  it.each<[string, Partial<EditorPlacement>]>([
+    ["rotation", { rotation: 90 }],
+    ["only_if_presigned_false", { only_if_presigned_false: true }],
+    ["asset_id", { asset_id: "a2" }],
+    ["field_definition_id", { field_definition_id: "f2" }],
+  ])("detecta un cambio solo de %s", (_name, change) => {
+    const result = diffPlacements(
+      [placement({ id: "p1" })],
+      [placement({ id: "p1", ...change })],
+    );
+    expect(result.toUpdate).toHaveLength(1);
+  });
+
+  it("trata la ausencia de giro igual que 0", () => {
+    const result = diffPlacements(
+      [placement({ id: "p1" })],
+      [placement({ id: "p1", rotation: 0, only_if_presigned_false: false })],
+    );
+    expect(result.toUpdate).toHaveLength(0);
+  });
 });

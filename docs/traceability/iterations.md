@@ -963,3 +963,9 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Tests (rojo → verde):** integración (cambio, correo igual, archivo repetido), API y formulario.
 - **Implementación:** `EmailChange` en `IngestionReport`, vista de carga, contrato OpenAPI, `types.d.ts` y aviso en `ExcelUploadForm`.
 - **Verificación (Docker):** suite backend en verde, `ruff`, `lint-imports` 4/4, schema válido; `vitest` 331/331 y `tsc` sin errores.
+
+## Iteración 42: el editor no guardaba algunos cambios (T-256)
+
+- **Defecto:** `diffPlacements` no comparaba `rotation`, `only_if_presigned_false`, `asset_id` ni `field_definition_id`.
+- **Spec:** RN-06.14. **Tests:** 4 casos en rojo en `diff.test.ts`, luego verdes.
+- **Verificación (Docker):** `vitest` 336/336 y `tsc` sin errores. El backend ya aplicaba esos campos en el `PATCH`.
