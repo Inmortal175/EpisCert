@@ -7,6 +7,7 @@ through standard `X-RateLimit-*` headers.
 import math
 from typing import Any
 
+from django.utils.crypto import salted_hmac
 from rest_framework.throttling import SimpleRateThrottle
 
 
@@ -24,7 +25,8 @@ class PublicDniThrottle(SimpleRateThrottle):
         dni = request.query_params.get("dni")
         if not dni:
             return None
-        return f"throttle:public_dni:{dni}"
+        digest = salted_hmac("public-dni-throttle", dni, algorithm="sha256")
+        return f"throttle:public_dni:{digest.hexdigest()}"
 
 
 class RateLimitHeadersMixin:

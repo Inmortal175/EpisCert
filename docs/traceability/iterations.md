@@ -969,3 +969,11 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Defecto:** `diffPlacements` no comparaba `rotation`, `only_if_presigned_false`, `asset_id` ni `field_definition_id`.
 - **Spec:** RN-06.14. **Tests:** 4 casos en rojo en `diff.test.ts`, luego verdes.
 - **Verificación (Docker):** `vitest` 336/336 y `tsc` sin errores. El backend ya aplicaba esos campos en el `PATCH`.
+
+## Iteración 43: endurecimiento de la verificación pública (T-257)
+
+- **Spec:** RN-11.3 (HMAC) y RN-11.5 / RN-12.5 (duración mínima).
+- **Tests (rojo → verde):** `tests/api/test_public_hardening.py`.
+- **Implementación:** `salted_hmac` en `PublicDniThrottle`, `MinimumResponseTimeMixin` en las tres vistas públicas.
+- **Costo conocido:** con gunicorn síncrono, la espera ocupa un worker: con 100 ms el techo es de unas 10 consultas públicas por segundo por worker. Ajustable o desactivable por variable.
+- **Verificación (Docker):** suite backend en verde, `ruff`, `lint-imports` 4/4.

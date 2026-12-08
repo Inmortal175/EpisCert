@@ -120,6 +120,9 @@ VERIFICATION_CACHE_TTL = int(env("VERIFICATION_CACHE_TTL", "3600"))
 # Resultados negativos (DNI o token inexistente): TTL corto para acotar memoria
 # ante enumeración.
 VERIFICATION_CACHE_NEGATIVE_TTL = int(env("VERIFICATION_CACHE_NEGATIVE_TTL", "300"))
+# Duración mínima de las respuestas públicas (RN-11.5). 0 desactiva. Ocupa un
+# worker de gunicorn durante la espera.
+PUBLIC_MIN_RESPONSE_MS = int(env("PUBLIC_MIN_RESPONSE_MS", "100"))
 
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/2")

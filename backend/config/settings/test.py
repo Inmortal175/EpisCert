@@ -15,6 +15,9 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 CELERY_TASK_ALWAYS_EAGER = True
 
+# Sin esperas en tests; el comportamiento se prueba con un reloj simulado.
+PUBLIC_MIN_RESPONSE_MS = 0
+
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 STORAGE_BACKEND = "filesystem"

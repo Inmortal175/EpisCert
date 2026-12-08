@@ -23,12 +23,13 @@ from apps.api.throttling import (
     PublicIPThrottle,
     RateLimitHeadersMixin,
 )
+from apps.api.timing import MinimumResponseTimeMixin
 from apps.application.verification import VerificationService
 
 DNI_PATTERN = re.compile(r"^\d{8}$")
 
 
-class PublicVerifyByDniView(RateLimitHeadersMixin, APIView):
+class PublicVerifyByDniView(MinimumResponseTimeMixin, RateLimitHeadersMixin, APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
     throttle_classes = [PublicIPThrottle, PublicDniThrottle]
@@ -57,7 +58,7 @@ class PublicVerifyByDniView(RateLimitHeadersMixin, APIView):
         return Response(serializer.data)
 
 
-class PublicVerifyByTokenView(RateLimitHeadersMixin, APIView):
+class PublicVerifyByTokenView(MinimumResponseTimeMixin, RateLimitHeadersMixin, APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
     throttle_classes = [PublicIPThrottle]
@@ -72,7 +73,7 @@ class PublicVerifyByTokenView(RateLimitHeadersMixin, APIView):
         return Response(CertificateViewSerializer(certificate).data)
 
 
-class PublicCertificateDownloadView(RateLimitHeadersMixin, APIView):
+class PublicCertificateDownloadView(MinimumResponseTimeMixin, RateLimitHeadersMixin, APIView):
     permission_classes = [AllowAny]
     authentication_classes: list = []
     throttle_classes = [PublicIPThrottle]
