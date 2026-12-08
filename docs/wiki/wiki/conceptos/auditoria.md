@@ -38,10 +38,8 @@ Las acciones citadas en la spec y en los ADR incluyen:
 
 ## Inmutabilidad
 
-El glosario la define como registro inmutable. La spec **no** declara un invariante
-numerado para `AuditLog`. La inmutabilidad con trigger está verificada solo para
-`EmailLog` (INV-10) y para placements publicados (INV-01). Para `AuditLog` no se verificó
-un trigger en esta pasada. Ver [[sintesis/inconsistencias-detectadas]].
+Invariante INV-14: un trigger (`trg_audit_log_immutable`) rechaza `UPDATE` y `DELETE` con
+`audit_log_immutable`.
 
 ## Relacionado
 - [[entidades/audit-log]] · [[conceptos/anti-enumeracion-y-rate-limit]] · [[conceptos/revocacion]]

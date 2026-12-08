@@ -40,12 +40,10 @@ antes de guardarlo.
 | `GET` `/public/theme-settings` | Lectura pública para el layout SSR. |
 | `GET` `/public/theme-settings/logo` | Logo público. |
 
-**Nota**: estos endpoints existen en `backend/apps/api/urls.py` pero no están en el
-contrato OpenAPI. Ver [[fuentes/contrato-openapi]].
 
-## Pendiente de spec
-ADR-024 cita **RF-24**, **INV-13** y **US-11**, que no están declarados en la
-especificación. Ver [[sintesis/inconsistencias-detectadas]].
+## Trazabilidad
+
+RF-24, INV-13 y US-11.
 
 ## Relacionado
 - [[entidades/theme-settings]] · [[entidades/asset]]

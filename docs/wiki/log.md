@@ -44,3 +44,7 @@
 ## [2026-12-08] update | Emisión asíncrona y caché de verificación (iteración 39, cierre)
 - `conceptos/emision-por-lote`: umbral de emisión asíncrona, `202`, avance por `GET /enrollments/{id}`, reanudar y worker obligatorio (ADR-026).
 - `fuentes/adr-indice`: ADR-026.
+
+## [2026-12-08] update | Cierre de pendientes (iteraciones 40 a 45)
+- INV-13 e INV-14 en `fuentes/invariantes`; auditoría inmutable en `conceptos/auditoria` y `entidades/audit-log`.
+- Hallazgos resueltos retirados de `sintesis/inconsistencias-detectadas`, `sintesis/seguridad-y-privacidad`, `conceptos/cifrado-de-credenciales` y `conceptos/branding-y-tema`.

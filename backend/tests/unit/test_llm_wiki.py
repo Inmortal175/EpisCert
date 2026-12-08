@@ -101,7 +101,7 @@ def test_requirements_when_built_are_referenced_in_wiki():
 
 def test_invariants_when_built_are_referenced_in_wiki():
     ids = set(INVARIANT_ID.findall(_read(DOCS / "spec" / "01-invariants.md")))
-    assert len(ids) == 12, f"se esperaban INV-01..INV-12, hay {len(ids)}"
+    assert len(ids) == 14, f"se esperaban INV-01..INV-14, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"INV sin mención en la wiki: {faltantes}"
 

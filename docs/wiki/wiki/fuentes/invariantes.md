@@ -5,7 +5,7 @@ tags: [invariantes, reglas-de-negocio, base-de-datos]
 source: ["docs/spec/01-invariants.md"]
 ---
 
-# Invariantes del sistema (INV-01 a INV-12)
+# Invariantes del sistema (INV-01 a INV-14)
 
 Fuente: `docs/spec/01-invariants.md`. Cada invariante es una regla que **debe
 cumplirse siempre**, y se hace cumplir en la base de datos, en el dominio o en
@@ -25,6 +25,8 @@ ambos. El resumen de la fuente marca el estado de cada una.
 | INV-10 | `EmailLog` es inmutable (insert-only) | Trigger + repositorio sin updates. Ver [[conceptos/envio-de-email]]. |
 | INV-11 | `CertificateType.code` único y autogenerado | `UNIQUE` + secuencia por año. Ver [[conceptos/codigos-autogenerados]]. |
 | INV-12 | `EmailSettings` es singleton con credencial cifrada | `UNIQUE`/`CHECK` (`id = 1`) + cifrado Fernet. Ver [[conceptos/cifrado-de-credenciales]]. |
+| INV-13 | Tema visual único, con color válido y legible | `CHECK` (`id = 1`) + validador. Ver [[conceptos/branding-y-tema]]. |
+| INV-14 | `AuditLog` es inmutable | Trigger de base de datos. Ver [[conceptos/auditoria]]. |
 
 ## Notas de lectura
 
@@ -33,8 +35,6 @@ ambos. El resumen de la fuente marca el estado de cada una.
   [[fuentes/matriz-trazabilidad]].
 - INV-02 queda como "obsoleta" en la fuente; la wiki la marca igual para que el
   número no se reutilice.
-- INV-13 se cita en ADR-024 y en el backlog, pero **no está declarada** en esta
-  fuente. Ver [[sintesis/inconsistencias-detectadas]].
 
 ## Relacionado
 - [[fuentes/requisitos-funcionales]] — RF que sostienen estas reglas.

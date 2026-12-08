@@ -22,13 +22,10 @@ RNF-40), con Fernet (ADR-021).
 `EmailSettings` tiene una sola fila: `id = SmallIntegerField(primary_key=True, default=1)`
 y `CheckConstraint(id = 1)` (`ck_email_settings_singleton`).
 
-## Riesgo abierto (verificado en código)
+## Claves por defecto
 
-`backend/config/settings/base.py` define una clave de desarrollo por defecto
-(`DEV_DEFAULT_FERNET_KEY`) que se usa si `DJANGO_FERNET_KEY` no está definida. El mismo
-archivo define `SECRET_KEY = "insecure-dev-key"` por defecto. `prod.py` no falla al
-arrancar si esas variables faltan. Hay que garantizar en el despliegue que las variables
-estén definidas. Ver [[sintesis/seguridad-y-privacidad]] y [[sintesis/inconsistencias-detectadas]].
+`base.py` define claves de desarrollo por defecto, pero `prod.py` no arranca sin
+`SECRET_KEY`, `JWT_SIGNING_KEY` y `DJANGO_FERNET_KEY` (T-237).
 
 ## Relacionado
 - [[entidades/email-settings]] · [[conceptos/envio-de-email]] · [[conceptos/autenticacion-jwt]]

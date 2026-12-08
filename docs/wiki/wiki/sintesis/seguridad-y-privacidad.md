@@ -32,18 +32,14 @@ endpoint público los devuelve** (RNF-06). La respuesta pública se arma campo p
 | Trazabilidad | Auditoría de cada acción y de cada consulta pública (RNF-09, RNF-25). | [[conceptos/auditoria]] |
 | Correo | Límite de envíos por minuto y por día (RNF-39). Registro insert-only (RNF-41). | [[conceptos/envio-de-email]] |
 | Transporte | TLS en producción (`SECURE_SSL_REDIRECT`, HSTS 6 meses, cookies `Secure`). | [[sintesis/configuracion-y-operacion]] |
-| Cabeceras | `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. | [[sintesis/configuracion-y-operacion]] |
+| Cabeceras | `Content-Security-Policy` con nonce, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`. | [[sintesis/configuracion-y-operacion]] |
 | Cumplimiento | Mapeo ISO 27001 (RNF-20). | [[fuentes/cumplimiento-iso-27001]] |
 
 ## Riesgos abiertos (verificados en código)
 
-1. **Valores por defecto inseguros**. `base.py` define `SECRET_KEY = "insecure-dev-key"` y
-   una clave Fernet de desarrollo. `prod.py` **no** rechaza su uso si las variables faltan.
-   Mitigación: definir `SECRET_KEY`, `JWT_SIGNING_KEY` y `DJANGO_FERNET_KEY` en el despliegue.
-2. **Cifrado de PDFs sensibles no implementado** (RNF-36, gap declarado en la matriz).
-3. **Duración del access token**: la configuración (30 min) es mayor que la de ADR-010 (15 min).
+1. **Cifrado de PDFs sensibles no implementado** (RNF-36, gap declarado en la matriz).
+2. **Duración del access token**: la configuración (30 min) es mayor que la de ADR-010 (15 min).
    Ver [[sintesis/inconsistencias-detectadas]].
-4. **Inmutabilidad de `AuditLog`** no verificada con trigger. Ver [[conceptos/auditoria]].
 
 ## Relacionado
 - [[fuentes/requisitos-no-funcionales]] · [[fuentes/adr-indice]] · [[sintesis/estado-del-proyecto]]

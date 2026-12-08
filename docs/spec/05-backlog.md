@@ -420,6 +420,8 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-258 | CSP estricta con nonce por petición en las páginas de Next | RNF-35 | done | — |
 | T-259 | E2E ejecutables bajo base path (`PLAYWRIGHT_BASE_URL`), guardia de CSP y E2E de emisión; pruebas desactualizadas corregidas | RF-09, RNF-35 | done | T-258 |
 | T-260 | La pantalla de emisión desmontaba el panel en cada sondeo (sin aviso de detenida ni de éxito) | RF-09, RN-09.15, RN-09.17 | done | T-259 |
+| T-261 | Declarar INV-13, US-11 y US-12; auditoría inmutable por trigger (INV-14, migración 0018); wiki al día | INV-13, INV-14, RF-14 | done | — |
+| T-262 | Carga de 1.000 filas y benchmark con 1, 2 y 4 workers (`backend/scripts/bench_issuance.py`) | RNF-01, RNF-15 | done | T-259 |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

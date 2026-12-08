@@ -393,6 +393,40 @@ Característica: Configuración SMTP única y segura
 
 ---
 
+## INV-13 — Tema visual único y legible
+
+**Justificación**: RF-24, ADR-024. Una sola configuración visual, con color válido y texto legible sobre él.
+
+```gherkin
+# language: es
+Característica: Tema visual único
+  Escenario: Solo existe una configuración
+    Cuando se intenta crear una segunda fila de ThemeSettings
+    Entonces la base de datos la rechaza
+
+  Escenario: El color primario es válido y legible
+    Cuando el administrador guarda un color que no es "#RRGGBB"
+    Entonces el sistema lo rechaza
+    Y el color del texto sobre el primario se calcula por luminancia
+```
+
+---
+
+## INV-14 — AuditLog inmutable
+
+**Justificación**: RF-14, RNF-09, ISO 27001 A.8.15. Un registro de auditoría no se modifica ni se borra.
+
+```gherkin
+# language: es
+Característica: Auditoría inmutable
+  Escenario: No se puede alterar un registro
+    Dado un registro de auditoría existente
+    Cuando se intenta actualizarlo o borrarlo
+    Entonces la base de datos rechaza la operación con "audit_log_immutable"
+```
+
+---
+
 ## Resumen de invariantes
 
 | ID | Descripción | Capa de enforcement | Test |
@@ -409,3 +443,5 @@ Característica: Configuración SMTP única y segura
 | INV-10 | EmailLog inmutable | DB trigger + repo insert-only | ✅ |
 | INV-11 | CertificateType.code único y autogenerado | DB UNIQUE + service (secuencia) | ✅ |
 | INV-12 | EmailSettings singleton + password cifrado | DB unique + cifrado Fernet | ✅ |
+| INV-13 | Tema visual único y legible | DB CHECK + validador | ✅ |
+| INV-14 | AuditLog inmutable | DB trigger | ✅ |

@@ -1180,6 +1180,35 @@ Característica: Envío de certificados por email
 
 ---
 
+## US-11 — Personalizar la apariencia
+
+**Actor**: Administrador
+
+### Flujo principal
+1. El Administrador abre la configuración de identidad visual.
+2. Elige el color primario y, si quiere, sube un logo.
+3. El sistema valida el color y lo aplica a las páginas del panel y públicas.
+
+### Trazabilidad
+RF-24, INV-13
+
+---
+
+## US-12 — Configurar la identidad institucional
+
+**Actor**: Administrador
+
+### Flujo principal
+1. El Administrador abre `/admin/settings/institution`.
+2. Define nombre de la entidad, autor de los PDF, correo y datos de contacto.
+3. Revisa la vista previa del correo y guarda.
+4. El sistema usa esos datos en certificados, correos, pie y título.
+
+### Trazabilidad
+RF-25
+
+---
+
 ## Resumen de trazabilidad UC ↔ US ↔ Invariantes
 
 | UC | US | Invariantes | Prioridad |
@@ -1194,6 +1223,8 @@ Característica: Envío de certificados por email
 | UC-08 | US-05 | — | **Alta** |
 | UC-09 | US-06 | INV-07 | **Alta** |
 | UC-10 | US-10 | INV-10 | Media |
+| — | US-11 | INV-13 | Baja |
+| — | US-12 | — | Media |
 
 **Orden de implementación (TDD)**:
 1. US-09 (tipos) — desbloquea todo.

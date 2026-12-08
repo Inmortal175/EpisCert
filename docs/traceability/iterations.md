@@ -984,3 +984,19 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **E2E (T-259):** rutas relativas a `PLAYWRIGHT_BASE_URL`; toda prueba falla ante una violación de CSP. Había pruebas desactualizadas (código de tipo autogenerado, selectores ambiguos, punto de arrastre fuera de la ventana, escritura antes de cargar el formulario).
 - **Defecto hallado por el E2E (T-260):** cada sondeo desmontaba `IssuePanel`; no se veía "Emisión completada." y la detección de lote detenido no podía dispararse. Además un lote que terminaba antes del primer sondeo no se confirmaba. Dos tests unitarios en rojo y luego en verde.
 - **Verificación (producción local reconstruida, base aislada `cert_e2e`, worker real, `ISSUANCE_ASYNC_THRESHOLD=2`):** Playwright 34/34 bajo `https://localhost:8443/cert`; `vitest` 341/341.
+
+## Iteración 45: auditoría inmutable y rendimiento (T-261, T-262)
+
+- **Spec:** INV-13 e INV-14, US-11 y US-12.
+- **Auditoría (rojo → verde):** `test_audit_log_immutable.py`; migración `0018_auditlog_immutable`. Suite backend en verde, `verify_traceability` 84/84.
+- **Rendimiento** (producción local, 12 CPU y 8 GB en Docker, base aislada, plantilla mínima de una página con un texto y el QR):
+
+| Workers | Lotes x filas | Tiempo | Certificados/s |
+|---|---|---|---|
+| 1 | 1 x 1.000 | 58 s | 17,2 |
+| 1 | 4 x 1.250 | 257 s | 19,5 |
+| 2 | 4 x 1.250 | 142 s | 35,1 |
+| 4 | 4 x 1.250 | 87 s | 57,3 |
+
+- **RNF-01:** cumple (58 s frente a 10 min). Una plantilla real con imágenes grandes será más lenta.
+- **RNF-15:** escala 1,8x con 2 workers y 2,9x con 4; no es lineal con 4. Cada promoción es una sola tarea: más workers aceleran varias promociones a la vez, no un lote único.

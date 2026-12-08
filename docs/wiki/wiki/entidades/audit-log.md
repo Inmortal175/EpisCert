@@ -26,8 +26,7 @@ flujos. Ver [[conceptos/auditoria]].
 
 `GET /audit-logs` con filtros (RF-17) y `GET /audit-logs/{id}`. Interfaz: `/admin/audit`.
 
-**Pendiente**: el glosario la describe como inmutable, pero no hay trigger verificado para
-esta tabla (sí lo hay para `EmailLog`). Ver [[sintesis/inconsistencias-detectadas]].
+Es inmutable (INV-14): la base de datos rechaza `UPDATE` y `DELETE`.
 
 ## Relacionado
 - [[conceptos/auditoria]] · [[entidades/email-log]]

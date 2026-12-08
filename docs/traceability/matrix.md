@@ -50,7 +50,9 @@ Tipos de evidencia:
 | INV-10 | `tests/integration/test_email_log.py` | test |
 | INV-11 | `tests/integration/test_code_sequence.py` | test |
 | INV-12 | `tests/integration/test_email_settings.py` | test |
-| RNF-01 | `docs/spec/04-performance.md` (presupuesto de emisión); emisión asíncrona por umbral (ADR-026): `tests/integration/test_issuance_async.py`, `tests/integration/test_issuance_task.py`. Sin test de carga de 1.000 filas (gap) | inspect, test |
+| INV-13 | `tests/api/test_theme_settings.py`, `frontend/tests/unit/lib/theme/contrast.test.ts` | test |
+| INV-14 | `tests/integration/test_audit_log_immutable.py` | test |
+| RNF-01 | `docs/spec/04-performance.md` (presupuesto de emisión); emisión asíncrona por umbral (ADR-026): `tests/integration/test_issuance_async.py`, `tests/integration/test_issuance_task.py`. Carga de 1.000 filas: 58 s con 1 worker (`scripts/bench_issuance.py`, iteración 45) | inspect, test |
 | RNF-02 | `docs/spec/04-performance.md` (presupuesto de verificación); caché de verificación y `ETag` (ADR-026): `tests/unit/test_verification_cache_adapter.py`, `tests/integration/test_verification_cache.py`, `tests/api/test_download_etag.py` | inspect, test |
 | RNF-03 | `tests/integration/test_render_determinism.py` | test |
 | RNF-04 | Operación (healthchecks de Docker Compose) | inspect |
@@ -64,7 +66,7 @@ Tipos de evidencia:
 | RNF-12 | `tests/e2e/home-public.spec.ts` | e2e |
 | RNF-13 | `tests/architecture/test_layers.py`, `make lint`, cobertura ≥85% | ci |
 | RNF-14 | `tests/unit/test_local_filesystem_storage.py` | test |
-| RNF-15 | `docker-compose.dev.yml` (worker Celery, fase 2; activado por ADR-026, T-252): `tests/integration/test_issuance_task.py` (reintentos, bloqueo, visibility_timeout). Sin benchmark de escalado 1/2/4 workers (gap) | inspect, test |
+| RNF-15 | `docker-compose.dev.yml` (worker Celery, fase 2; activado por ADR-026, T-252): `tests/integration/test_issuance_task.py` (reintentos, bloqueo, visibility_timeout). Benchmark de 5.000 certificados en 4 lotes con 1/2/4 workers (iteración 45): escala 1,8x y 2,9x, por debajo de lo lineal con 4 | inspect, test |
 | RNF-16 | Compatibilidad de navegadores (manual) | inspect |
 | RNF-17 | `frontend/messages/es-PE.json`, `tests/unit/**` | unit-fe |
 | RNF-18 | `docker-compose.dev.yml` (healthchecks) | inspect |

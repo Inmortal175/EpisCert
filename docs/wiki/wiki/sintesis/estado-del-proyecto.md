@@ -35,14 +35,11 @@ recalcularon en esta pasada; revisar `make test` y `make fe-test-coverage` para 
 | RNF-26 alertas de anomalías | `inspect`, operación | [[fuentes/matriz-trazabilidad]] |
 | RNF-37 retención de datos | `inspect`, operación | [[fuentes/matriz-trazabilidad]] |
 | Adaptador S3 (ADR-006) | no implementado | [[conceptos/almacenamiento-de-archivos]] |
-| Celery (ADR-008) | fase 2; servicio `worker` opcional | [[conceptos/emision-por-lote]] |
-| Revisión visual del z-index de búsqueda | pendiente de revisión en navegador (iteración 33) | [[fuentes/registro-iteraciones]] |
 | Mejoras opcionales de tipos de certificado | lista en `IMPROVEMENTS.md` | [[fuentes/readme-agents-y-mejoras]] |
 
 ## Trazabilidad
 
-- RF-01 a RF-23 y RNF-01 a RNF-45 tienen fila en la matriz. Los RF/RNF/INV declarados deben tener fila: `make verify` lo comprueba.
-- Requisitos referenciados fuera de la spec (RF-24, INV-13, US-11): ver [[sintesis/inconsistencias-detectadas]].
+- RF-01 a RF-25, RNF-01 a RNF-45 e INV-01 a INV-14 tienen fila en la matriz. Los RF/RNF/INV declarados deben tener fila: `make verify` lo comprueba.
 
 ## Relacionado
 - [[conceptos/sdd-tdd-y-trazabilidad]] · [[fuentes/registro-iteraciones]] · [[sintesis/inconsistencias-detectadas]]

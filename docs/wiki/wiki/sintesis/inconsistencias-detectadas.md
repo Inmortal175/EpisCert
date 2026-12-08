@@ -21,34 +21,12 @@ para decidir. La wiki registra lo que el código hace hoy.
 - **Decisión pendiente**: cambiar la configuración a 15 min o actualizar el ADR a 30 min.
 - Páginas afectadas: [[conceptos/autenticacion-jwt]], [[fuentes/adr-indice]].
 
-### 2. Identificadores referenciados y no declarados
+### Resueltas el 2026-12-08
 
-- **RF-24**, **INV-13** y **US-11** aparecen en `ADR-024`, en `docs/spec/05-backlog.md` (por ejemplo T-202 y T-210 a T-212) y en `docs/traceability/iterations.md`.
-- **Ninguno está declarado** en `03-requirements.md`, `01-invariants.md` ni `02-use-cases.md`.
-- **Impacto**: `make verify` no detecta el problema, porque solo compara los IDs declarados con la matriz. La trazabilidad del branding queda sin requisito formal.
-- **Decisión pendiente**: declarar RF-24, INV-13 y US-11 en la spec (con su fila en la matriz) o renombrar las referencias.
-- Páginas afectadas: [[conceptos/branding-y-tema]], [[fuentes/requisitos-funcionales]], [[fuentes/invariantes]].
-
-### 3. Endpoints de tema fuera del contrato OpenAPI
-
-- `/theme-settings`, `/public/theme-settings` y `/public/theme-settings/logo` existen en `backend/apps/api/urls.py`.
-- No aparecen en `docs/api/openapi.yaml` ni en `openapi.generated.yaml`.
-- **Impacto**: el frontend no puede generar sus tipos desde el contrato, y `make api-diff` no los vigila.
-- Páginas afectadas: [[fuentes/contrato-openapi]], [[sintesis/referencia-api]].
-
-### 4. Valores por defecto inseguros en producción
-
-- `base.py` define `SECRET_KEY = "insecure-dev-key"` y `DEV_DEFAULT_FERNET_KEY` como respaldo.
-- `prod.py` define `DEBUG = False` y cookies seguras, pero no verifica que las variables estén definidas.
-- **Impacto**: un despliegue sin variables usaría claves públicas.
-- Páginas afectadas: [[conceptos/cifrado-de-credenciales]], [[sintesis/seguridad-y-privacidad]].
-
-### 5. Inmutabilidad de AuditLog sin verificar
-
-- El **glosario** define `AuditLog` como "registro inmutable".
-- La spec no tiene un invariante numerado para ello. Solo existe el trigger de `EmailLog` (INV-10) y de placements publicados (INV-01).
-- **Pendiente**: confirmar si `audit_log` tiene protección en base de datos; si no, decidir si se agrega.
-- Páginas afectadas: [[conceptos/auditoria]], [[entidades/audit-log]].
+- RF-24, INV-13 y US-11 (y US-12) ya están declarados en la spec.
+- Los endpoints de tema están en `docs/api/openapi.yaml`.
+- `prod.py` rechaza el arranque sin las claves obligatorias (T-237).
+- `AuditLog` es inmutable por trigger (INV-14).
 
 ## Riesgos de implementación (no contradicciones)
 
@@ -57,7 +35,7 @@ para decidir. La wiki registra lo que el código hace hoy.
 
 ## Consistente (revisado y sin discrepancia)
 
-- **ADR-008** dice que Celery es fase 2. En Compose, el servicio `worker` tiene el perfil `celery`, así que no corre por defecto. Coherente.
+- **ADR-008** quedó activado por ADR-026: el `worker` de Compose es obligatorio. Coherente.
 - **ADR-009** dice cookies `httpOnly`. `backend/apps/api/authentication.py` y `views/auth.py` las usan. Coherente.
 - **ADR-011** fija 60/min por IP y 10/min por DNI. Coinciden con `base.py`. Coherente.
 - **ADR-022** fija el `active_version` como puntero. El modelo `CertificateType` lo tiene. Coherente.
