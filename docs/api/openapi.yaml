@@ -1790,6 +1790,18 @@ components:
         error_rows: { type: integer }
         skipped_rows: { type: integer, default: 0 }
         errors_csv_url: { type: string, nullable: true }
+        email_changes:
+          type: array
+          description: Correos sustituidos por esta carga (RN-04.12).
+          items:
+            type: object
+            required: [source_row, dni, full_name, previous, new]
+            properties:
+              source_row: { type: integer }
+              dni: { type: string }
+              full_name: { type: string }
+              previous: { type: string }
+              new: { type: string }
 
     ParticipantWrite:
       type: object

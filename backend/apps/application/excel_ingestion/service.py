@@ -16,7 +16,7 @@ from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
 
 from .parser import is_valid_xlsx, read_rows
-from .report import IngestionReport
+from .report import EmailChange, IngestionReport
 from .resolver import PersonResolver
 from .template import build_template
 
@@ -107,6 +107,7 @@ class ExcelIngestionService:
         email_key = self._field_key(definitions, "email", default="email")
 
         ok_rows = error_rows = skipped_rows = 0
+        email_changes: list[EmailChange] = []
         for source_row, row in enumerate(rows, start=1):
             try:
                 status = self._process_row(
@@ -119,6 +120,7 @@ class ExcelIngestionService:
                     name_key=name_key,
                     email_key=email_key,
                     required=required,
+                    email_changes=email_changes,
                 )
             except Exception:  # noqa: BLE001 - isolate per-row failures (RN-04.4)
                 logger.exception("excel row %s failed unexpectedly", source_row)
@@ -152,6 +154,7 @@ class ExcelIngestionService:
             ok_rows=ok_rows,
             error_rows=error_rows,
             skipped_rows=skipped_rows,
+            email_changes=tuple(email_changes),
         )
 
     def _process_row(
@@ -166,6 +169,7 @@ class ExcelIngestionService:
         name_key: str,
         email_key: str,
         required: list,
+        email_changes: list[EmailChange],
     ) -> str:
         row_data = self._extract_row_data(row, mapping)
 
@@ -200,6 +204,15 @@ class ExcelIngestionService:
                 entity_type="Person",
                 entity_id=person.id,
                 metadata={"previous": previous_email, "new": person.email},
+            )
+            email_changes.append(
+                EmailChange(
+                    source_row=source_row,
+                    dni=dni,
+                    full_name=person.full_name,
+                    previous=previous_email,
+                    new=person.email,
+                )
             )
 
         missing = self._first_missing_required(required, row_data)

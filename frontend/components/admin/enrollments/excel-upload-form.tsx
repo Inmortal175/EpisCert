@@ -230,6 +230,27 @@ export function ExcelUploadForm({
                 </dd>
               </div>
             </dl>
+            {report.email_changes?.length ? (
+              <Alert>
+                <AlertDescription>
+                  <p className="font-medium">
+                    {t("emailChanges", { count: report.email_changes.length })}
+                  </p>
+                  <ul className="mt-2 max-h-40 list-disc overflow-y-auto pl-4">
+                    {report.email_changes.map((change) => (
+                      <li key={change.source_row} className="break-all">
+                        {t("emailChange", {
+                          name: change.full_name,
+                          dni: change.dni,
+                          previous: change.previous || t("noEmail"),
+                          next: change.new,
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {report.errors_csv_url ? (
               <Button asChild variant="outline" size="sm">
                 <a

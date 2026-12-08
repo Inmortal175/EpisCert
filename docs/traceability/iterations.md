@@ -956,3 +956,10 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Tests (rojo → verde):** `server-api.test.ts`, `layout.test.tsx` (reescrito: el anterior solo probaba el mock), `Footer.test.tsx`, `admin-nav.test.tsx`.
 - **Implementación:** `lib/public/server-api.ts`, `generateMetadata`, `Footer`, ítem de navegación.
 - **Verificación (stack dev):** `vitest` 330/330, `tsc` y `eslint` sin errores; la home responde con el nombre configurado en `<title>` y `--primary` configurado.
+
+## Iteración 41: aviso de cambio de correo en la carga Excel (T-224)
+
+- **Spec:** RN-04.12. La lista viaja en la respuesta de la carga (`email_changes`) en lugar de consultar la auditoría: es el mismo hecho y no necesita otro endpoint.
+- **Tests (rojo → verde):** integración (cambio, correo igual, archivo repetido), API y formulario.
+- **Implementación:** `EmailChange` en `IngestionReport`, vista de carga, contrato OpenAPI, `types.d.ts` y aviso en `ExcelUploadForm`.
+- **Verificación (Docker):** suite backend en verde, `ruff`, `lint-imports` 4/4, schema válido; `vitest` 331/331 y `tsc` sin errores.

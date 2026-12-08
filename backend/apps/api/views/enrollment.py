@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import uuid
+from dataclasses import asdict
 
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -128,6 +129,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
                 "error_rows": report.error_rows,
                 "skipped_rows": report.skipped_rows,
                 "errors_csv_url": errors_csv_url,
+                "email_changes": [asdict(change) for change in report.email_changes],
             },
             status=status.HTTP_202_ACCEPTED,
         )

@@ -94,4 +94,38 @@ describe("ExcelUploadForm", () => {
       screen.queryByRole("button", { name: "Procesar archivo" }),
     ).not.toBeInTheDocument();
   });
+
+  // RN-04.12
+  it("avisa los cambios de correo que hizo la carga", async () => {
+    uploadMock.mockResolvedValue({
+      batch_id: "b1",
+      total_rows: 1,
+      ok_rows: 1,
+      error_rows: 0,
+      skipped_rows: 0,
+      errors_csv_url: null,
+      email_changes: [
+        {
+          source_row: 1,
+          dni: "12345678",
+          full_name: "Ana",
+          previous: "old@example.com",
+          new: "new@example.com",
+        },
+      ],
+    });
+    render();
+
+    const input = await screen.findByLabelText("Archivo Excel (.xlsx)");
+    fireEvent.change(input, {
+      target: { files: [new File(["x"], "data.xlsx")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Procesar archivo" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Se actualizaron correos (1)");
+    expect(alert).toHaveTextContent(
+      "Ana (DNI 12345678): old@example.com → new@example.com",
+    );
+  });
 });

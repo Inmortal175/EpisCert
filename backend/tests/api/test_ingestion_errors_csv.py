@@ -103,3 +103,32 @@ def test_errors_csv_unknown_batch_returns_404(auth_client):
         "00000000-0000-0000-0000-000000000000/errors.csv"
     )
     assert response.status_code == 404
+
+
+def test_upload_lists_email_changes(auth_client):
+    from apps.persistence.models import Person
+
+    ctype = _ctype()
+    enrollment = Enrollment.objects.create(certificate_type=ctype, name="Promo")
+    Person.objects.create(dni="12345678", full_name="Ana", email="old@example.com")
+    upload = SimpleUploadedFile(
+        "data.xlsx",
+        _xlsx([["12345678", "Ana", "18", "new@example.com"]]),
+        content_type="application/vnd.ms-excel",
+    )
+
+    response = auth_client.post(
+        f"/api/v1/enrollments/{enrollment.id}/upload",
+        {"file": upload, "mapping": json.dumps({**MAPPING, "D": "email"})},
+        format="multipart",
+    )
+
+    assert response.json()["email_changes"] == [
+        {
+            "source_row": 1,
+            "dni": "12345678",
+            "full_name": "Ana",
+            "previous": "old@example.com",
+            "new": "new@example.com",
+        }
+    ]

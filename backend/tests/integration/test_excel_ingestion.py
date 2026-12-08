@@ -267,3 +267,29 @@ def test_ingest_blocked_while_issuing(setup):
             file_bytes=b"not an xlsx",
             mapping=MAPPING,
         )
+
+
+@pytest.mark.rf("RF-04")
+def test_ingest_when_email_changes_reports_previous_and_new(setup):
+    from apps.persistence.models import Person
+
+    Person.objects.create(dni="12345678", full_name="Juan Pérez", email="old@example.com")
+    Person.objects.create(dni="87654321", full_name="María Quispe", email="same@example.com")
+    data = make_xlsx(
+        ["DNI", "Nombre", "Nota", "Correo"],
+        [
+            ["12345678", "Juan Pérez", "18", "new@example.com"],
+            ["87654321", "María Quispe", "19", "same@example.com"],
+        ],
+    )
+    service = ExcelIngestionService()
+    mapping = {**MAPPING, "D": "email"}
+
+    report = service.ingest(enrollment=setup["enrollment"], file_bytes=data, mapping=mapping)
+    repeated = service.ingest(enrollment=setup["enrollment"], file_bytes=data, mapping=mapping)
+
+    assert [(c.source_row, c.dni, c.previous, c.new) for c in report.email_changes] == [
+        (1, "12345678", "old@example.com", "new@example.com")
+    ]
+    assert report.email_changes[0].full_name == "Juan Pérez"
+    assert repeated.email_changes == ()

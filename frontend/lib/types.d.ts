@@ -3162,6 +3162,14 @@ export interface components {
             /** @default 0 */
             skipped_rows: number;
             errors_csv_url?: string | null;
+            /** @description Correos sustituidos por esta carga (RN-04.12). */
+            email_changes?: {
+                source_row: number;
+                dni: string;
+                full_name: string;
+                previous: string;
+                new: string;
+            }[];
         };
         ParticipantWrite: {
             /** @description Mapa `field_key` → valor del participante. */
