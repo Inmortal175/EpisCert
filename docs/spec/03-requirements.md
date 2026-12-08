@@ -738,7 +738,7 @@ Si una regla no puede expresarse como test, no es una regla: es una intención.
 |---|---|
 | **Categoría** | Security — Web |
 | **Métrica** | Todas las respuestas incluyen: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy` estricta, `Referrer-Policy: no-referrer`. |
-| **Verificación** | Test de headers en cada respuesta. Las páginas HTML las sirve Next.js (no Django): `next.config.ts` aplica `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer` a todas las rutas, y `Strict-Transport-Security` solo en el build de producción (T-239). CSP estricta: pendiente. |
+| **Verificación** | Test de headers en cada respuesta. Las páginas HTML las sirve Next.js (no Django): `next.config.ts` aplica `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer` a todas las rutas, y `Strict-Transport-Security` solo en el build de producción (T-239). CSP: `middleware.ts` envía una política con nonce por petición (`script-src` sin `unsafe-inline`; `object-src 'none'`, `frame-ancestors 'none'`, `base-uri` y `form-action` propios). `style-src` admite `unsafe-inline` (tema dinámico y editor) y `unsafe-eval` solo existe en desarrollo (`tests/unit/lib/csp.test.ts`, T-258). |
 | **Controles ISO 27001** | A.8.20, A.8.24 |
 | **Trazabilidad** | RF-19, RF-20 |
 | **Prioridad** | MUST |
