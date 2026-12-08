@@ -16,7 +16,7 @@ import {
   Undo2,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   Select,
   SelectContent,
@@ -33,6 +33,7 @@ import {
   alignTop,
   type Box,
 } from "@/lib/editor/tools";
+import { behaviorOf } from "@/lib/editor/placement-kinds";
 import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
 
 const ALIGNMENTS = [
@@ -76,13 +77,13 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
   const needsSelection = readOnly || !hasSelection;
   const canUndo = !readOnly && historyIndex > 0;
   const canRedo = !readOnly && historyIndex < historyLength - 1;
-  // INV-09 / T-123: solo se puede duplicar ImagePlacements.
+  // INV-09 / T-123 / T-243: la regla de duplicado vive en behaviorOf.
   const selectedPlacements = placements.filter((placement) =>
     selectedKeys.includes(placement.key),
   );
   const canDuplicate =
     selectedPlacements.length > 0 &&
-    selectedPlacements.every((placement) => placement.kind === "image");
+    selectedPlacements.every((placement) => behaviorOf(placement.kind).canDuplicate);
 
   function duplicateSelected() {
     selectedKeys.forEach((key) => duplicatePlacement(key));
@@ -113,84 +114,55 @@ export function EditorToolbar({ readOnly = false }: { readOnly?: boolean }) {
       aria-label={t("toolbar")}
       className="flex flex-wrap items-center gap-1 rounded-md border bg-background p-1"
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("undo")}
-        disabled={!canUndo}
-        onClick={undo}
-      >
+      <IconButton label={t("undo")} disabled={!canUndo} onClick={undo}>
         <Undo2 className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("redo")}
-        disabled={!canRedo}
-        onClick={redo}
-      >
+      </IconButton>
+      <IconButton label={t("redo")} disabled={!canRedo} onClick={redo}>
         <Redo2 className="h-4 w-4" />
-      </Button>
+      </IconButton>
 
       <Separator />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("duplicate")}
+      <IconButton
+        label={t("duplicate")}
         disabled={!canDuplicate || readOnly}
         onClick={duplicateSelected}
       >
         <Copy className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("bringToFront")}
+      </IconButton>
+      <IconButton
+        label={t("bringToFront")}
         disabled={needsSelection}
         onClick={bringSelectedToFront}
       >
         <ArrowUpToLine className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("sendToBack")}
+      </IconButton>
+      <IconButton
+        label={t("sendToBack")}
         disabled={needsSelection}
         onClick={sendSelectedToBack}
       >
         <ArrowDownToLine className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={t("deletePlacement")}
+      </IconButton>
+      <IconButton
+        label={t("deletePlacement")}
         disabled={needsSelection}
         onClick={removeSelected}
       >
         <Trash2 className="h-4 w-4" />
-      </Button>
+      </IconButton>
 
       <Separator />
 
       {ALIGNMENTS.map(({ labelKey, apply, Icon }) => (
-        <Button
+        <IconButton
           key={labelKey}
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t(labelKey)}
+          label={t(labelKey)}
           disabled={needsSelection}
           onClick={() => alignSelected(apply)}
         >
           <Icon className="h-4 w-4" />
-        </Button>
+        </IconButton>
       ))}
 
       <Separator />

@@ -8,10 +8,14 @@ from pypdf import PdfReader
 
 from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
+from apps.domain.qr.generator import QrGenerator
 from apps.domain.rendering import RenderingService
+from apps.domain.rendering.qr_injector import inject_qr
 from apps.domain.validation import PlacementValidator
 
 PDF_MAGIC = b"%PDF-"
+# RN-18.2: token de muestra del QR simulado de la vista previa.
+PREVIEW_QR_TOKEN = "VISTA-PREVIA"
 
 
 class TemplateVersionService:
@@ -26,7 +30,11 @@ class TemplateVersionService:
         unit_of_work: Any | None = None,
         storage: Any | None = None,
         rendering_service: Any | None = None,
+        qr_generator: Any | None = None,
+        public_base_url: str | None = None,
     ) -> None:
+        self._qr = qr_generator or QrGenerator()
+        self._public_base_url = public_base_url
         self._template_versions = template_version_repository or get_repository(
             "template_version"
         )
@@ -187,14 +195,29 @@ class TemplateVersionService:
         if template_version is None:
             raise DomainError("not_found")
         snapshot = {"values": sample_data or {}}
-        image_placements = [
-            image
-            for image in template_version.image_placements.all()
-            if image.asset.kind != "qr"
-        ]
-        return self._render_preview(
+        all_images = list(template_version.image_placements.all())
+        image_placements = [image for image in all_images if image.asset.kind != "qr"]
+        pdf_bytes = self._render_preview(
             template_version, snapshot, image_placements
         )
+        qr_placement = next(
+            (image for image in all_images if image.asset.kind == "qr"), None
+        )
+        if qr_placement is None:
+            return pdf_bytes
+        # RN-18.2: QR simulado con el mismo generador que la emisión.
+        return inject_qr(
+            pdf_bytes,
+            self._qr.generate(f"{self._preview_base_url()}/verify/{PREVIEW_QR_TOKEN}"),
+            qr_placement,
+            template_version.width_pt,
+            template_version.height_pt,
+        )
+
+    def _preview_base_url(self) -> str:
+        if self._public_base_url is None:
+            self._public_base_url = get_repository("public_base_url")
+        return self._public_base_url
 
     def _render_preview(
         self,

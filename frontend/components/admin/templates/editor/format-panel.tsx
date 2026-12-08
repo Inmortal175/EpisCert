@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { QrPropertiesPanel } from "@/components/admin/templates/editor/qr-properties-panel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -73,6 +74,15 @@ export function FormatPanel({ readOnly = false }: { readOnly?: boolean }) {
   const updatePlacement = useTemplateEditorStore(
     (state) => state.updatePlacement,
   );
+  const pdfSize = useTemplateEditorStore((state) => state.pdfSize);
+
+  // RN-06.13: cada tipo de objeto muestra su propio panel de propiedades.
+  const qr = placements.find(
+    (placement) => placement.key === selectedId && placement.kind === "qr",
+  );
+  if (qr && pdfSize) {
+    return <QrPropertiesPanel placement={qr} page={pdfSize} readOnly={readOnly} />;
+  }
 
   const selected = placements.find(
     (placement) => placement.key === selectedId && placement.kind === "field",

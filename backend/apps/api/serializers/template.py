@@ -160,12 +160,15 @@ class ImagePlacementWriteSerializer(serializers.Serializer):
 
 class ImagePlacementReadSerializer(serializers.ModelSerializer):
     asset_id = serializers.UUIDField(read_only=True)
+    # RN-06.13: el editor distingue el QR (asset kind=qr) de una imagen normal.
+    asset_kind = serializers.CharField(source="asset.kind", read_only=True)
 
     class Meta:
         model = ImagePlacement
         fields = [
             "id",
             "asset_id",
+            "asset_kind",
             "page",
             "x_ratio",
             "y_ratio",

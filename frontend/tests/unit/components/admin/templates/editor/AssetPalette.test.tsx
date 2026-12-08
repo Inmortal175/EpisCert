@@ -91,3 +91,26 @@ describe("AssetPalette", () => {
     expect(useTemplateEditorStore.getState().selectedKeys).toEqual([firstKey]);
   });
 });
+
+// RN-06.13 / T-243: el QR se agrega como tipo propio y cuadrado.
+describe("AssetPalette: QR como objeto propio", () => {
+  it("agrega el QR con kind qr y lado cuadrado en puntos", async () => {
+    useTemplateEditorStore.getState().setPdfSize({ width: 595, height: 842 });
+    renderWithIntl(<AssetPalette />);
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar QR" }));
+    await waitFor(() =>
+      expect(useTemplateEditorStore.getState().placements).toHaveLength(1),
+    );
+    const qr = useTemplateEditorStore.getState().placements[0];
+    expect(qr.kind).toBe("qr");
+    expect(qr.w_ratio * 595).toBeCloseTo(qr.h_ratio * 842, 1);
+  });
+
+  it("el botón Subir imagen muestra su tooltip", async () => {
+    renderWithIntl(<AssetPalette />);
+    await screen.findByRole("button", { name: "Agregar QR" });
+    expect(
+      screen.getAllByRole("tooltip", { hidden: true }).map((t) => t.textContent),
+    ).toContain("Subir imagen");
+  });
+});

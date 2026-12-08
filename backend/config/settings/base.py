@@ -114,9 +114,27 @@ CACHES = {
     }
 }
 
+# Caché de verificación pública (RN-11.11, ADR-026). Red de seguridad: la
+# invalidación real ocurre por cambios del administrador.
+VERIFICATION_CACHE_TTL = int(env("VERIFICATION_CACHE_TTL", "3600"))
+# Resultados negativos (DNI o token inexistente): TTL corto para acotar memoria
+# ante enumeración.
+VERIFICATION_CACHE_NEGATIVE_TTL = int(env("VERIFICATION_CACHE_NEGATIVE_TTL", "300"))
+
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/1")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/2")
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
+
+# Emisión asíncrona (RN-09.12, ADR-026).
+# Lotes con más filas pendientes que este umbral se emiten en segundo plano.
+ISSUANCE_ASYNC_THRESHOLD = int(env("ISSUANCE_ASYNC_THRESHOLD", "100"))
+# Duración máxima esperada de un lote: TTL del bloqueo por promoción y
+# `visibility_timeout` del broker (debe superarla, o Redis reentrega la tarea
+# mientras sigue corriendo).
+ISSUANCE_TASK_MAX_SECONDS = int(env("ISSUANCE_TASK_MAX_SECONDS", "43200"))
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": ISSUANCE_TASK_MAX_SECONDS,
+}
 
 # Public verification rate limits (RF-20, ADR-011).
 RATE_LIMIT_VERIFY_PER_IP = env("RATE_LIMIT_VERIFY_PER_IP", "60/min")

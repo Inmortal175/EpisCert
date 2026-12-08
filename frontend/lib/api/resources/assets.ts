@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { apiBaseUrl } from "@/lib/config";
 import type { components } from "@/lib/types";
 
 export type Asset = components["schemas"]["AssetRead"];
@@ -16,7 +17,7 @@ export async function listAssets(kind?: AssetKind): Promise<Asset[]> {
 }
 
 export function assetContentUrl(id: string): string {
-  return `/api/v1/assets/${id}/content`;
+  return `${apiBaseUrl()}/assets/${id}/content`;
 }
 
 export async function uploadAsset(kind: AssetKind, file: File): Promise<Asset> {

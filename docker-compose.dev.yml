@@ -94,7 +94,6 @@ services:
       redis:
         condition: service_healthy
     command: celery -A config worker -l info
-    profiles: ["celery"]
     restart: unless-stopped
 
   mailhog:

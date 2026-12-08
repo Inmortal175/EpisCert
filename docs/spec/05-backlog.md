@@ -439,6 +439,26 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-232 | Vista previa con selector Escritorio/Móvil y altura suficiente para el pie | RF-25, RN-25.18 | done | T-228 |
 | T-233 | Verificación en navegador de ambas vistas y registro de trazabilidad | RF-25 | done | T-230..T-232 |
 
+## Iteración 39 — Cola de emisión y caché de verificación (cerrada)
+
+Decisión en ADR-026: Celery (no Kafka) para emitir lotes grandes; caché de
+verificación en Redis invalidado solo por cambios del administrador; `ETag`/`304`
+en descargas; los PDFs **no** van a Redis.
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-244 | Spec: RN-09.12..RN-09.17, RN-11.11..RN-11.14, RN-12.7, RN-15.6, RN-15.7; ADR-026; ADR-008 actualizado; checklist de `04-performance.md`; wiki (índice de ADR) | RF-09, RF-11, RF-12, RF-15, RNF-02 | done | — |
+| T-245 | `ETag`/`304` en descargas pública y de admin, sin leer el storage en `304` | RF-15, RN-15.6 | done | T-244 |
+| T-246 | Puerto `verification_cache` + adaptador Redis (clave HMAC, generación, fail-open con `WARNING`) | RF-11, RN-11.11, RN-11.14 | done | T-244 |
+| T-247 | `VerificationService` usa el caché en DNI y token; auditoría, throttles, `scan_count` y expiración siguen por request | RF-11, RF-12, RN-11.13, RN-12.7, RNF-25 | done | T-246 |
+| T-248 | Invalidación por generación tras commit: emitir, re-renderizar, revocar, editar tipo/plantilla/persona | RF-11, RN-11.12, RF-13 | done | T-246 |
+| T-249 | Puerto `issuance_queue` + `IssuanceService` decide sincrónico/asíncrono por `ISSUANCE_ASYNC_THRESHOLD`; procesamiento por fila e idempotente | RF-09, RN-09.12, RN-09.13, RN-09.15, INV-06 | done | T-244 |
+| T-250 | Tarea Celery `issue_enrollment_batch` (adaptador delgado, `acks_late`, reintentos con backoff, máx. 3) + `202` en `POST /enrollments/{id}/issue` y OpenAPI | RF-09, RN-09.12, RN-09.14, RN-09.16 | done | T-249 |
+| T-251 | UI: "Emisión en curso" con avance y sondeo cada 3 s; botón deshabilitado en `issuing`; "parece detenida" + Reanudar tras 2 min sin avance (cliente, sin migración) | RF-09, RN-09.17 | done | T-250 |
+| T-252 | Operación: worker obligatorio en dev (`make up`) y prod; `WEB_CONCURRENCY` y `ISSUANCE_ASYNC_THRESHOLD` en `.env.prod.example`; `docs/deploy/produccion.md` | RNF-15, ADR-026 | done | T-250 |
+| T-253 | Verificación de punta a punta en el stack `:prod` y registro de trazabilidad | RF-09, RF-11, RF-15 | done | T-245..T-252 |
+| T-254 | Defecto hallado en la verificación E2E: `redis>=5.0,<6` chocaba con `kombu` (exige redis-py ≥ 6.1) y el worker no arrancaba; pin a `redis>=6.1,<7` | RNF-15, ADR-026 | done | T-252 |
+
 ## Backlog post-MVP
 
 | ID | Tarea | Origen | Estado | Deps |
@@ -516,3 +536,16 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
   llevaban `nosniff`/`X-Frame-Options`/`Referrer-Policy`. Se añaden en
   `next.config.ts`; HSTS solo en build de producción (RNF-35). CSP pendiente.
   Estado `done`.
+- **T-240 (assets estáticos bajo base path)**: el worker de pdf.js
+  (`/pdf.worker.min.mjs`) y el logo de respaldo (`/logo.svg`) se pedían en la
+  raíz del dominio; bajo `/cert` daban 404 y el editor de plantillas y el visor
+  de PDF no renderizaban. Toda ruta a `public/` pasa por `assetPath()`, que
+  antepone el base path derivado de `NEXT_PUBLIC_API_URL`. Estado `done`.
+- **T-241 (eliminar objetos del editor)**: botón "Eliminar" por objeto en el
+  panel "Objetos" (RN-06.11). El borrado existía (papelera y Supr) pero exigía
+  seleccionar en el lienzo y no era descubrible. Estado `done`.
+- **T-242 (tooltips en botones de ícono)**: componente `IconButton` con tooltip
+  accesible, sin dependencias nuevas (RN-06.12). Estado `done`.
+- **T-243 (QR como objeto propio)**: tipo `qr` en el editor con comportamiento
+  propio por tipo (strategy), `asset_kind` en `ImagePlacementRead` y QR simulado
+  en la vista previa (RN-06.13, RN-18.2). Estado `done`.

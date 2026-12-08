@@ -56,3 +56,56 @@ describe("ObjectsPanel", () => {
     expect(useTemplateEditorStore.getState().selectedKeys).toEqual(["k1"]);
   });
 });
+
+// RN-06.11 / T-241 y RN-06.12 / T-242.
+describe("ObjectsPanel: eliminar y tooltips", () => {
+  it("cada objeto tiene su botón Eliminar, sin seleccionarlo antes", () => {
+    seed();
+    renderWithIntl(<ObjectsPanel fieldLabels={{ f1: "Nombre" }} />);
+    const deletes = screen.getAllByRole("button", { name: "Eliminar" });
+    expect(deletes).toHaveLength(2);
+
+    fireEvent.click(deletes[0]);
+
+    const keys = useTemplateEditorStore.getState().placements.map((p) => p.key);
+    expect(keys).toEqual(["k1"]);
+  });
+
+  it("el botón Eliminar se deshabilita en versiones publicadas", () => {
+    seed();
+    renderWithIntl(<ObjectsPanel readOnly />);
+    for (const button of screen.getAllByRole("button", { name: "Eliminar" })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it("los botones de ícono muestran tooltip con su acción", () => {
+    seed();
+    renderWithIntl(<ObjectsPanel />);
+    const tooltips = screen.getAllByRole("tooltip", { hidden: true }).map((t) => t.textContent);
+    expect(tooltips).toEqual(
+      expect.arrayContaining(["Eliminar", "Traer al frente", "Enviar al fondo"]),
+    );
+  });
+
+  it("el QR se lista como QR, no como Imagen", () => {
+    useTemplateEditorStore.getState().initialize({
+      templateVersionId: "v1",
+      placements: [
+        {
+          key: "q",
+          kind: "qr",
+          page: 1,
+          x_ratio: 0.7,
+          y_ratio: 0.7,
+          w_ratio: 0.1,
+          h_ratio: 0.07,
+          z_index: 0,
+          asset_id: "qr1",
+        },
+      ],
+    });
+    renderWithIntl(<ObjectsPanel />);
+    expect(screen.getByRole("button", { name: "QR" })).toBeInTheDocument();
+  });
+});

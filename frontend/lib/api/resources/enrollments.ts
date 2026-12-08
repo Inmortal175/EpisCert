@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { apiBaseUrl } from "@/lib/config";
 import type { components } from "@/lib/types";
 
 export type Enrollment = components["schemas"]["EnrollmentRead"];
@@ -13,6 +14,7 @@ export type PersonEnrollmentList =
   components["schemas"]["PersonEnrollmentList"];
 export type IngestionReport = components["schemas"]["IngestionReport"];
 export type BatchResult = components["schemas"]["BatchResult"];
+export type IssueAccepted = components["schemas"]["IssueAccepted"];
 
 export interface ListEnrollmentsParams {
   page?: number;
@@ -123,11 +125,11 @@ export function enrollmentErrorsCsvUrl(
   id: string,
   batchId: string,
 ): string {
-  return `/api/v1/enrollments/${id}/batches/${batchId}/errors.csv`;
+  return `${apiBaseUrl()}/enrollments/${id}/batches/${batchId}/errors.csv`;
 }
 
 export function enrollmentTemplateUrl(id: string): string {
-  return `/api/v1/enrollments/${id}/template.xlsx`;
+  return `${apiBaseUrl()}/enrollments/${id}/template.xlsx`;
 }
 
 export async function addEnrollmentParticipant(
@@ -148,11 +150,14 @@ export async function markEnrollmentReady(id: string): Promise<Enrollment> {
   return data as Enrollment;
 }
 
-export async function issueEnrollment(id: string): Promise<BatchResult> {
+// 200: lote pequeño emitido en la misma petición; 202: encolado (RN-09.12).
+export async function issueEnrollment(
+  id: string,
+): Promise<BatchResult | IssueAccepted> {
   const { data } = await apiClient.POST("/enrollments/{id}/issue", {
     params: { path: { id } },
   });
-  return data as BatchResult;
+  return data as BatchResult | IssueAccepted;
 }
 
 export async function retryPersonEnrollment(

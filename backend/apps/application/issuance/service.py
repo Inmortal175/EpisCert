@@ -16,10 +16,20 @@ from apps.domain.qr.token import generate_token
 from apps.domain.rendering import RenderingService
 from apps.domain.rendering.qr_injector import inject_qr
 
-from .batch import BatchResult
+from .batch import BatchResult, IssueOutcome
 from .snapshot import SnapshotBuilder
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_ASYNC_THRESHOLD = 100
+
+
+def _registered(name: str, default: Any) -> Any:
+    """Return a value registered by an outer layer, or `default` if absent."""
+    try:
+        return get_repository(name)
+    except RuntimeError:
+        return default
 
 
 class IssuanceService:
@@ -41,6 +51,9 @@ class IssuanceService:
         audit_log_repository: Any | None = None,
         public_base_url: str | None = None,
         institution_repository: Any | None = None,
+        issuance_queue: Any | None = None,
+        async_threshold: int | None = None,
+        infrastructure_errors: tuple[type[BaseException], ...] | None = None,
     ) -> None:
         self._certificates = certificate_repository or get_repository("certificate")
         self._tokens = token_repository or get_repository("verification_token")
@@ -62,6 +75,19 @@ class IssuanceService:
         self._audit = audit_log_repository or get_repository("audit_log")
         self._public_base_url = public_base_url or get_repository("public_base_url")
         self._institution = institution_repository or get_repository("institution_settings")
+        self._queue = issuance_queue
+        # int, or a zero-arg callable registered by the infrastructure layer.
+        self._async_threshold = (
+            async_threshold
+            if async_threshold is not None
+            else _registered("issuance_async_threshold", DEFAULT_ASYNC_THRESHOLD)
+        )
+        # Errors of the environment (DB/storage down), not of one row's data
+        # (RN-09.16): they propagate so the worker retries instead of marking
+        # the row as `error`.
+        self._infrastructure_errors = infrastructure_errors or _registered(
+            "infrastructure_errors", (OSError,)
+        )
 
     def issue(self, person_enrollment: Any, template_version: Any) -> Any:
         enrollment = person_enrollment.enrollment
@@ -138,6 +164,142 @@ class IssuanceService:
                 errors=errors,
                 skipped=skipped,
                 error_details=error_details,
+            )
+
+    def request_issue(self, enrollment_id: Any) -> IssueOutcome:
+        """Issue now (small batch) or hand the batch to the worker (RN-09.12)."""
+        enrollment = self._enrollments.get(enrollment_id)
+        if enrollment is None:
+            raise DomainError("not_found")
+
+        pending = self._person_enrollments.count_for_enrollment(
+            enrollment_id, "pending"
+        )
+        if enrollment.status == "ready" and pending <= self._threshold():
+            return IssueOutcome(
+                mode="sync",
+                enrollment_id=enrollment_id,
+                batch=self.issue_batch(enrollment_id),
+            )
+        return self._enqueue(enrollment_id)
+
+    def _threshold(self) -> int:
+        value = self._async_threshold
+        return value() if callable(value) else value
+
+    def _enqueue(self, enrollment_id: Any) -> IssueOutcome:
+        with self._uow.atomic():
+            enrollment = self._enrollments.get_for_update(enrollment_id)
+            if enrollment is None:
+                raise DomainError("not_found")
+            # `issuing` is accepted to resume an interrupted batch (RN-09.15).
+            if enrollment.status not in ("ready", "issuing"):
+                raise DomainError("enrollment_not_ready")
+            if (
+                self._template_versions.get_published_for_certificate_type(
+                    enrollment.certificate_type_id
+                )
+                is None
+            ):
+                raise DomainError("no_published_template")
+
+            total = self._person_enrollments.count_for_enrollment(
+                enrollment_id, "pending"
+            )
+            if enrollment.status == "ready":
+                self._enrollments.set_status(enrollment, "issuing")
+            # After commit: the worker must see `issuing` when it starts.
+            self._uow.on_commit(lambda: self._queue_port().enqueue(enrollment_id))
+        return IssueOutcome(mode="async", enrollment_id=enrollment_id, total=total)
+
+    def _queue_port(self) -> Any:
+        if self._queue is None:
+            self._queue = get_repository("issuance_queue")
+        return self._queue
+
+    def process_enrollment(self, enrollment_id: Any) -> BatchResult:
+        """Worker body: issue every pending row, one transaction per row.
+
+        Idempotent and resumable (INV-06, RN-09.13): rows are locked and
+        re-checked inside their own transaction, so a duplicated or retried run
+        never duplicates a certificate nor flags an issued row as `error`.
+        Domain errors are isolated per row (RN-09.2); infrastructure errors
+        propagate so the task is retried (RN-09.16).
+        """
+        enrollment = self._enrollments.get(enrollment_id)
+        if enrollment is None:
+            raise DomainError("not_found")
+        if enrollment.status == "issued":
+            return BatchResult(enrollment_id=enrollment_id, issued=0, errors=0, skipped=0)
+        if enrollment.status != "issuing":
+            raise DomainError("enrollment_not_issuing")
+
+        template_version = self._template_versions.get_published_for_certificate_type(
+            enrollment.certificate_type_id
+        )
+        if template_version is None:
+            raise DomainError("no_published_template")
+
+        issued = errors = skipped = 0
+        error_details: list[dict] = []
+        for listed in self._person_enrollments.list_pending(enrollment_id):
+            outcome, detail = self._issue_row(listed, template_version)
+            if outcome == "issued":
+                issued += 1
+            elif outcome == "skipped":
+                skipped += 1
+            else:
+                errors += 1
+                error_details.append(detail)
+
+        self._close_async(enrollment_id, issued, errors, skipped)
+        return BatchResult(
+            enrollment_id=enrollment_id,
+            issued=issued,
+            errors=errors,
+            skipped=skipped,
+            error_details=error_details,
+        )
+
+    def _issue_row(self, listed: Any, template_version: Any) -> tuple[str, dict | None]:
+        try:
+            with self._uow.atomic():
+                row = self._person_enrollments.get_for_update(listed.id)
+                if row is None or row.status != "pending":
+                    return "skipped", None
+                if self._certificates.get_by_person_enrollment(row.id) is not None:
+                    return "skipped", None
+                self._render_and_persist(row, template_version)
+                return "issued", None
+        except self._infrastructure_errors:
+            raise
+        except Exception as exc:  # noqa: BLE001 - isolate per-row failures (RN-09.2)
+            logger.exception("issuance failed for person_enrollment %s", listed.id)
+            self._mark_failure(listed, exc)
+            return "error", {
+                "person_enrollment_id": str(listed.id),
+                "error_code": getattr(exc, "code", "error"),
+                "error_message": str(exc),
+            }
+
+    def _close_async(self, enrollment_id: Any, issued: int, errors: int, skipped: int) -> None:
+        with self._uow.atomic():
+            enrollment = self._enrollments.get_for_update(enrollment_id)
+            if enrollment is None or enrollment.status != "issuing":
+                return  # closed by another run
+            if self._person_enrollments.count_for_enrollment(enrollment_id, "pending"):
+                return  # rows added meanwhile: a resume will pick them up
+            self._enrollments.set_status(enrollment, "issued")
+            self._audit.create(
+                action="enrollment_issued",
+                entity_type="Enrollment",
+                entity_id=enrollment.id,
+                metadata={
+                    "issued": issued,
+                    "errors": errors,
+                    "skipped": skipped,
+                    "mode": "async",
+                },
             )
 
     def rerender(self, certificate: Any) -> Any:

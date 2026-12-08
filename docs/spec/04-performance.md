@@ -16,9 +16,9 @@ Checklist accionable para cumplir RNF-01, RNF-02, RNF-03.
 
 ### Fase 2 (cuando haga falta)
 
-- [ ] Caché de PDFs emitidos (son inmutables): `Cache-Control: max-age=31536000, immutable`.
-- [ ] Caché Redis de queries de verificación (TTL 60s).
-- [ ] Celery para emisión de lotes > 100 filas.
+- [ ] Descargas con `ETag: "{pdf_sha256}"` + `Cache-Control: private, no-cache` y `304` (RN-15.6, ADR-026). No `immutable`: el re-render (RN-09.10) cambia el PDF.
+- [ ] Caché Redis de verificación, invalidado por generación tras cambios del admin; TTL 24 h como red de seguridad (RN-11.11..RN-11.14, RN-12.7, ADR-026).
+- [ ] Celery para emisión de lotes > `ISSUANCE_ASYNC_THRESHOLD` (100) filas (RN-09.12..RN-09.17, ADR-026).
 - [ ] PgBouncer si las conexiones superan 100.
 
 ## Frontend (Next.js)
@@ -36,12 +36,12 @@ Checklist accionable para cumplir RNF-01, RNF-02, RNF-03.
 ### Fase 1
 
 - [ ] Cloudflare delante del proxy.
-- [ ] Cache de `/public/verify/*` con `Cache-Control: max-age=60`.
+- [x] ~~Cache de `/public/verify/*` con `Cache-Control: max-age=60`~~ — descartado: un caché HTTP compartido salta la auditoría (RNF-25) y `scan_count` (ADR-026).
 - [ ] Redis para sesiones + throttling.
 
 ### Fase 2
 
-- [ ] CDN para PDFs estáticos.
+- [ ] CDN o `X-Accel-Redirect` para PDFs, solo si una medición lo justifica (ADR-026).
 - [ ] Read replica de Postgres si la lectura domina.
 
 ## Medición continua

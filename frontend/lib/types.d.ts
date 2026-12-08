@@ -1938,6 +1938,13 @@ export interface paths {
          * Emitir certificados por lote
          * @description Idempotente por PersonEnrollment (INV-06).
          *     Los errores por fila se aíslan (no abortan el lote).
+         *
+         *     Si las filas `pending` son más que `ISSUANCE_ASYNC_THRESHOLD` (100 por
+         *     defecto), el lote se emite en segundo plano: responde `202` y la
+         *     promoción queda en `issuing`; el avance se lee con
+         *     `GET /enrollments/{id}` (`status` y `counts`). Sobre una promoción en
+         *     `issuing` reencola el lote (reanudar), sin duplicar certificados
+         *     (RN-09.12..RN-09.15, ADR-026).
          */
         post: {
             parameters: {
@@ -1950,13 +1957,24 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Emisión completada */
+                /** @description Emisión completada (lote pequeño, sincrónica) */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["BatchResult"];
+                    };
+                };
+                /** @description Lote encolado; se emite en segundo plano */
+                202: {
+                    headers: {
+                        /** @description URL de la promoción, para consultar el avance. */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssueAccepted"];
                     };
                 };
                 /** @description Guards fallan */
@@ -2068,11 +2086,19 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** Descargar PDF */
+        /**
+         * Descargar PDF
+         * @description Responde con `ETag: "{pdf_sha256}"` y `Cache-Control: private, no-cache`.
+         *     Con `If-None-Match` igual al ETag vigente responde `304` sin cuerpo
+         *     (RN-15.6).
+         */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description ETag del PDF que el cliente ya tiene (RN-15.6). */
+                    "If-None-Match"?: components["parameters"]["IfNoneMatchPdf"];
+                };
                 path: {
                     id: components["parameters"]["PathId"];
                 };
@@ -2083,12 +2109,15 @@ export interface paths {
                 /** @description PDF */
                 200: {
                     headers: {
+                        ETag: components["headers"]["PdfETag"];
+                        "Cache-Control": components["headers"]["PdfCacheControl"];
                         [name: string]: unknown;
                     };
                     content: {
                         "application/pdf": string;
                     };
                 };
+                304: components["responses"]["PdfNotModified"];
                 404: components["responses"]["NotFound"];
             };
         };
@@ -2263,12 +2292,18 @@ export interface paths {
          * Descargar el PDF del certificado por token QR
          * @description Permite al interesado descargar su certificado con el token opaco del
          *     QR, sin sesión de administrador (RF-15, RN-15.3). Los certificados
-         *     revocados también se pueden descargar (RN-15.5).
+         *     revocados también se pueden descargar (RN-15.5). Responde con
+         *     `ETag: "{pdf_sha256}"` y `Cache-Control: private, no-cache`; con
+         *     `If-None-Match` igual al ETag vigente responde `304` sin cuerpo, pero
+         *     igual valida el token, cuenta el escaneo y audita (RN-15.6).
          */
         get: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description ETag del PDF que el cliente ya tiene (RN-15.6). */
+                    "If-None-Match"?: components["parameters"]["IfNoneMatchPdf"];
+                };
                 path: {
                     token: string;
                 };
@@ -2279,12 +2314,15 @@ export interface paths {
                 /** @description PDF */
                 200: {
                     headers: {
+                        ETag: components["headers"]["PdfETag"];
+                        "Cache-Control": components["headers"]["PdfCacheControl"];
                         [name: string]: unknown;
                     };
                     content: {
                         "application/pdf": string;
                     };
                 };
+                304: components["responses"]["PdfNotModified"];
                 /** @description Token no encontrado */
                 404: {
                     headers: {
@@ -3258,6 +3296,7 @@ export interface components {
         ImagePlacementRead: components["schemas"]["ImagePlacementWrite"] & {
             /** Format: uuid */
             id?: string;
+            readonly asset_kind?: components["schemas"]["AssetReadKind"];
         };
         PlacementBundle: {
             field_placements?: components["schemas"]["FieldPlacementRead"][];
@@ -3275,6 +3314,16 @@ export interface components {
                 error_code?: string;
                 error_message?: string;
             }[];
+        };
+        IssueAccepted: {
+            /** Format: uuid */
+            enrollment_id: string;
+            /** @enum {string} */
+            status: "issuing";
+            /** @enum {string} */
+            mode: "async";
+            /** @description Filas pendientes al encolar. */
+            total: number;
         };
         CertificateRead: {
             /** Format: uuid */
@@ -3457,6 +3506,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description El PDF no cambió; sin cuerpo (RN-15.6). */
+        PdfNotModified: {
+            headers: {
+                ETag: components["headers"]["PdfETag"];
+                "Cache-Control": components["headers"]["PdfCacheControl"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description Request inválido */
         BadRequest: {
             headers: {
@@ -3520,9 +3578,16 @@ export interface components {
         PathId: string;
         Page: number;
         PageSize: number;
+        /** @description ETag del PDF que el cliente ya tiene (RN-15.6). */
+        IfNoneMatchPdf: string;
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Hash SHA-256 del PDF entre comillas (`"{pdf_sha256}"`). */
+        PdfETag: string;
+        /** @description Siempre `private, no-cache` (el navegador revalida cada vez, RN-15.6). */
+        PdfCacheControl: "private, no-cache";
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;

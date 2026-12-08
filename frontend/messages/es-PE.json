@@ -310,6 +310,16 @@
     "objectsEmpty": "Aún no hay objetos en el lienzo.",
     "objectField": "Campo",
     "objectImage": "Imagen",
+    "objectQr": "QR",
+    "deleteObject": "Eliminar",
+    "qrProps": {
+      "title": "Propiedades del QR",
+      "side": "Lado del QR (cm)",
+      "positionX": "Posición X (cm)",
+      "positionY": "Posición Y (cm)",
+      "note": "En la vista previa se muestra un QR de ejemplo. Al emitir, cada certificado recibe un QR con la URL de verificación de cada certificado.",
+      "tooSmall": "El lado es menor al mínimo recomendado ({min} cm): puede no leerse con el celular."
+    },
     "deletePlacement": "Eliminar placement",
     "selectPlacement": "Seleccione un placement para editarlo.",
     "unsaved": "Cambios sin guardar",
@@ -490,7 +500,14 @@
       "skipped": "Omitidos",
       "resultTitle": "Resultado de la emisión",
       "ready": "La promoción está lista para emitir.",
-      "success": "Emisión completada."
+      "success": "Emisión completada.",
+      "inProgress": "Emisión en curso",
+      "inProgressHint": "Los certificados se generan en segundo plano. Puede salir de esta página; el avance se actualiza solo.",
+      "progress": "{done} de {total}",
+      "progressLabel": "Avance de la emisión",
+      "stalled": "La emisión parece detenida",
+      "stalledHint": "No hay avance desde hace 2 minutos. Puede que el proceso en segundo plano esté detenido. Reanudar es seguro: no duplica certificados.",
+      "resume": "Reanudar"
     }
   },
   "Certificates": {

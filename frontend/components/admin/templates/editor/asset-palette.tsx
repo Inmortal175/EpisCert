@@ -7,6 +7,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { useApiMutation, useApiQuery } from "@/lib/api/hooks";
 import {
@@ -18,9 +19,12 @@ import {
   type AssetKind,
   type AssetReadKind,
 } from "@/lib/api/resources";
+import { DEFAULT_QR_SIDE_CM, qrBoxForSide } from "@/lib/editor/placement-kinds";
 import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
 
 const KINDS: AssetKind[] = ["signature", "seal", "logo"];
+/** Página por defecto (A4 en puntos) si el PDF aún no cargó su tamaño. */
+const A4_PT = { width: 595, height: 842 };
 
 const KIND_LABEL_KEY: Record<AssetReadKind, string> = {
   signature: "kindSignature",
@@ -38,6 +42,7 @@ export function AssetPalette({ readOnly = false }: { readOnly?: boolean }) {
   const placements = useTemplateEditorStore((state) => state.placements);
   const select = useTemplateEditorStore((state) => state.select);
   const page = useTemplateEditorStore((state) => state.page);
+  const pdfSize = useTemplateEditorStore((state) => state.pdfSize);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [kind, setKind] = useState<AssetKind>("signature");
   // El QR se gestiona con el botón dedicado (asset singleton); no se lista
@@ -74,12 +79,25 @@ export function AssetPalette({ readOnly = false }: { readOnly?: boolean }) {
   async function addQr() {
     try {
       const asset = await ensureQr.mutate();
-      const existing = placements.find((item) => item.asset_id === asset.id);
+      const existing = placements.find(
+        (item) => item.kind === "qr" || item.asset_id === asset.id,
+      );
       if (existing) {
         select(existing.key);
         return;
       }
-      addAsset(asset);
+      // RN-06.13: el QR es un tipo propio y siempre cuadrado en puntos del PDF.
+      const size = qrBoxForSide(DEFAULT_QR_SIDE_CM, pdfSize ?? A4_PT);
+      addPlacement({
+        kind: "qr",
+        page,
+        x_ratio: Math.max(0, 0.9 - size.w_ratio),
+        y_ratio: Math.max(0, 0.9 - size.h_ratio),
+        ...size,
+        z_index: 0,
+        asset_id: asset.id,
+        only_if_presigned_false: false,
+      });
     } catch {
       /* error mostrado vía ensureQr.error */
     }
@@ -117,15 +135,15 @@ export function AssetPalette({ readOnly = false }: { readOnly?: boolean }) {
             <span className="block text-xs text-muted-foreground">
               {t("uploadAsset")}
             </span>
-            <Button
-              type="button"
+            <IconButton
+              label={t("uploadAsset")}
               variant="outline"
               size="sm"
               disabled={readOnly || upload.isLoading}
               onClick={() => fileRef.current?.click()}
             >
               <Upload className="h-4 w-4" />
-            </Button>
+            </IconButton>
             <Input
               ref={fileRef}
               type="file"

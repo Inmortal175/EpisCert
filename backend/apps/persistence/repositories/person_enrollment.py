@@ -86,6 +86,14 @@ class DjangoPersonEnrollmentRepository:
             .first()
         )
 
+    def get_for_update(self, person_enrollment_id) -> PersonEnrollment | None:
+        return (
+            PersonEnrollment.objects.select_for_update(of=("self",))
+            .select_related("person", "enrollment__certificate_type")
+            .filter(id=person_enrollment_id)
+            .first()
+        )
+
     def mark_pending(self, person_enrollment: PersonEnrollment) -> None:
         person_enrollment.status = PersonEnrollmentStatus.PENDING
         person_enrollment.error_message = ""

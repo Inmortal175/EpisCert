@@ -52,6 +52,14 @@ Internet → edge (nginx existente, puertos 80/443)
    docker exec nginx_edge nginx -t && docker exec nginx_edge nginx -s reload
    ```
 
+## Emisión en segundo plano y caché (ADR-026)
+
+- El contenedor `cert_worker` es **obligatorio**: `make prod-deploy` y `make prod-up` lo arrancan. Sin él, un lote con más de `ISSUANCE_ASYNC_THRESHOLD` filas queda en estado `issuing`; la pantalla de emisión avisa "La emisión parece detenida" tras 2 minutos sin avance y ofrece **Reanudar** (no duplica certificados).
+- Verificar el worker: `docker logs cert_worker --tail 50` debe mostrar `celery@... ready`.
+- Redis tiene `maxmemory` (`REDIS_MAXMEMORY`) con política `volatile-lru`: solo se expulsan claves con TTL (caché), nunca la cola.
+- El caché de verificación se renueva solo cuando el administrador emite, revoca, re-renderiza o edita datos; los TTL son una red de seguridad.
+- Si se cambia `ISSUANCE_TASK_MAX_SECONDS`, reiniciar `backend` y `worker`.
+
 ## Operación
 
 | Acción | Comando |

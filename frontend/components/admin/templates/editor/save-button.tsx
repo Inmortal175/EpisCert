@@ -13,6 +13,7 @@ import {
   updatePlacement,
 } from "@/lib/api/resources";
 import { diffPlacements } from "@/lib/editor/diff";
+import { behaviorOf } from "@/lib/editor/placement-kinds";
 import {
   toFieldPlacementWrite,
   toImagePlacementWrite,
@@ -54,7 +55,7 @@ export function SaveButton({
       const created: { key: string; id: string }[] = [];
       for (const placement of toCreate) {
         const read =
-          placement.kind === "field"
+          behaviorOf(placement.kind).persistedAs === "field"
             ? await createFieldPlacement(
                 templateVersionId,
                 toFieldPlacementWrite(placement),

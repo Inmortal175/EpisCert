@@ -14,6 +14,7 @@ from apps.application.verification import (
     CertificateView,
     VerificationService,
 )
+from apps.domain.cache import NullVerificationCache
 from apps.domain.exceptions import DomainError
 
 ISSUED_AT = datetime(2026, 1, 15, 10, 30, tzinfo=UTC)
@@ -87,6 +88,9 @@ def make_certificate(
     template = SimpleNamespace(certificate_type=certificate_type)
     template_version = SimpleNamespace(template=template)
     return SimpleNamespace(
+        id="certificate-1",
+        pdf_uri="file:///certificates/certificate-1.pdf",
+        pdf_sha256="1" * 64,
         template_version=template_version,
         verification_token=SimpleNamespace(token=token),
         revocation=revocation,
@@ -112,6 +116,7 @@ def build_service(
         certificate_repository=FakeCertificateRepository(certificates),
         verification_token_repository=FakeVerificationTokenRepository(token),
         audit_log_repository=audit or FakeAuditLogRepository(),
+        verification_cache=NullVerificationCache(),
     )
 
 

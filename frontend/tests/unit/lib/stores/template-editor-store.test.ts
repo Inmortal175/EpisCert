@@ -90,3 +90,27 @@ describe("template-editor-store", () => {
     expect(state.dirty).toBe(false);
   });
 });
+
+describe("template-editor-store: QR", () => {
+  it("duplicatePlacement no duplica el QR (uno por versión)", () => {
+    const store = useTemplateEditorStore.getState();
+    store.initialize({
+      templateVersionId: "v1",
+      placements: [
+        {
+          key: "q",
+          kind: "qr",
+          page: 1,
+          x_ratio: 0.7,
+          y_ratio: 0.7,
+          w_ratio: 0.1,
+          h_ratio: 0.07,
+          z_index: 0,
+          asset_id: "qr1",
+        },
+      ],
+    });
+    useTemplateEditorStore.getState().duplicatePlacement("q");
+    expect(useTemplateEditorStore.getState().placements).toHaveLength(1);
+  });
+});

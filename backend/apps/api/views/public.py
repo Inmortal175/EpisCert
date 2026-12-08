@@ -5,7 +5,6 @@ uniform responses, field whitelisting and auditing (ADR-011).
 """
 import re
 
-from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.exceptions import ValidationError
@@ -14,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.api.net import client_ip
+from apps.api.pdf_download import pdf_download_response
 from apps.api.serializers.public import (
     CertificateListSerializer,
     CertificateViewSerializer,
@@ -23,7 +23,6 @@ from apps.api.throttling import (
     PublicIPThrottle,
     RateLimitHeadersMixin,
 )
-from apps.application.registry import get_repository
 from apps.application.verification import VerificationService
 
 DNI_PATTERN = re.compile(r"^\d{8}$")
@@ -90,9 +89,9 @@ class PublicCertificateDownloadView(RateLimitHeadersMixin, APIView):
         document = VerificationService().document_by_token(
             token, ip=client_ip(request)
         )
-        data = get_repository("storage").get(document.pdf_uri)
-        response = HttpResponse(data, content_type="application/pdf")
-        response["Content-Disposition"] = (
-            f'attachment; filename="certificate-{document.certificate_id}.pdf"'
+        return pdf_download_response(
+            request,
+            pdf_uri=document.pdf_uri,
+            pdf_sha256=document.pdf_sha256,
+            filename=f"certificate-{document.certificate_id}.pdf",
         )
-        return response

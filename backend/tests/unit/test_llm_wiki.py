@@ -108,7 +108,7 @@ def test_invariants_when_built_are_referenced_in_wiki():
 
 def test_adrs_when_built_are_referenced_in_wiki():
     ids = {p.stem[:7] for p in (DOCS / "adr").glob("ADR-*.md")}
-    assert len(ids) == 25, f"se esperaban 25 ADR, hay {len(ids)}"
+    assert len(ids) == 26, f"se esperaban 26 ADR, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"ADR sin mención en la wiki: {faltantes}"
 

@@ -95,3 +95,53 @@ describe("FormatPanel", () => {
     expect(format?.underline).toBe(true);
   });
 });
+
+// RN-06.13 / T-243: el QR tiene su propio panel de propiedades.
+describe("FormatPanel: propiedades del QR", () => {
+  function seedQr(wRatio: number) {
+    useTemplateEditorStore.getState().initialize({
+      templateVersionId: "v1",
+      pdfSize: { width: 595, height: 842 },
+      placements: [
+        {
+          key: "q",
+          kind: "qr",
+          page: 1,
+          x_ratio: 0.7,
+          y_ratio: 0.7,
+          w_ratio: wRatio,
+          h_ratio: (wRatio * 595) / 842,
+          z_index: 0,
+          asset_id: "qr1",
+        },
+      ],
+    });
+    useTemplateEditorStore.getState().select("q");
+  }
+
+  it("muestra el lado en cm y la nota de la URL de verificación", () => {
+    seedQr((2.5 * 72) / 2.54 / 595);
+    renderWithIntl(<FormatPanel />);
+    expect(screen.getByLabelText("Lado del QR (cm)")).toHaveValue(2.5);
+    expect(
+      screen.getByText(/URL de verificación de cada certificado/),
+    ).toBeInTheDocument();
+  });
+
+  it("cambiar el lado mantiene el QR cuadrado", () => {
+    seedQr((2.5 * 72) / 2.54 / 595);
+    renderWithIntl(<FormatPanel />);
+    fireEvent.change(screen.getByLabelText("Lado del QR (cm)"), {
+      target: { value: "4" },
+    });
+    const qr = useTemplateEditorStore.getState().placements[0];
+    expect(qr.w_ratio * 595).toBeCloseTo((4 * 72) / 2.54, 1);
+    expect(qr.h_ratio * 842).toBeCloseTo((4 * 72) / 2.54, 1);
+  });
+
+  it("avisa si el QR es menor al tamaño mínimo recomendado", () => {
+    seedQr((1.5 * 72) / 2.54 / 595);
+    renderWithIntl(<FormatPanel />);
+    expect(screen.getByRole("status")).toHaveTextContent(/mínimo recomendado/);
+  });
+});

@@ -1,6 +1,6 @@
 # ADR-008 — Emisión sincrónica en fase 1, Celery en fase 2
 
-**Estado**: Aceptado
+**Estado**: Aceptado — fase 2 activada y precisada por ADR-026 (2026-12-08)
 **Fecha**: 2026-10-04
 **Decisores**: Arquitecto, Dev backend
 **Requisitos afectados**: RF-09, INV-06, RNF-01, RNF-15, OBJ-03
@@ -74,9 +74,10 @@ ya declara `celery` y `redis`, y `backend/config/celery.py` existe.
   transición de estado.
 - **Aislamiento de errores (RN-09.2)**: un fallo por fila marca
   `error` y no aborta el lote.
-- **Worker dormido hasta fase 2**: el contenedor `worker` está definido en
-  `docker-compose.dev.yml` bajo el perfil `celery` (no arranca por
-  defecto). El broker/result backend usan Redis (DB 2/3).
+- **Worker**: el contenedor `worker` está definido en `docker-compose.dev.yml`
+  y `docker-compose.prod.yml`. Estuvo dormido bajo el perfil `celery` hasta la
+  fase 2; desde ADR-026 arranca siempre (`make up`, `make prod-up`). El
+  broker/result backend usan Redis (DB 1/2).
 
 ## Consecuencias
 

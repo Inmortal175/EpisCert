@@ -6,3 +6,6 @@ class DjangoUnitOfWork:
 
     def atomic(self):
         return transaction.atomic()
+
+    def on_commit(self, callback) -> None:
+        transaction.on_commit(callback)

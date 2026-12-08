@@ -507,3 +507,48 @@ def test_activate_draft_returns_409(auth_client):
 
     assert response.status_code == 409
     assert response.json()["code"] == "version_not_published"
+
+
+def _qr_placement(version):
+    from apps.persistence.models import Asset, ImagePlacement
+
+    asset = Asset.objects.create(
+        kind="qr", uri="qr://singleton", sha256="0" * 64, mime="image/png"
+    )
+    return ImagePlacement.objects.create(
+        template_version=version, asset=asset, page=1,
+        x_ratio=0.7, y_ratio=0.7, w_ratio=0.2, h_ratio=0.14,
+    )
+
+
+@pytest.mark.rf("RF-06")
+def test_placements_list_exposes_asset_kind_for_image_placements(auth_client):
+    data = _template_with_version()
+    _qr_placement(data["version"])
+    response = auth_client.get(
+        f"/api/v1/template-versions/{data['version'].id}/placements"
+    )
+    assert response.status_code == 200
+    images = response.json()["image_placements"]
+    assert [image["asset_kind"] for image in images] == ["qr"]
+
+
+@pytest.mark.rf("RF-18")
+def test_preview_draws_simulated_qr_in_qr_placement(auth_client):
+    data = _template_with_version()
+    placement = FieldPlacement.objects.create(
+        template_version=data["version"], field_definition=data["field"], page=1,
+        x_ratio=0.1, y_ratio=0.2, w_ratio=0.4, h_ratio=0.05,
+    )
+    ParagraphFormat.objects.create(field_placement=placement)
+    _qr_placement(data["version"])
+
+    response = auth_client.post(
+        f"/api/v1/template-versions/{data['version'].id}/preview",
+        {"sample_data": {"nombre": "Juan"}},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    page = PdfReader(BytesIO(response.content)).pages[0]
+    assert len(page.images) == 1, "la vista previa debe incluir el QR simulado"

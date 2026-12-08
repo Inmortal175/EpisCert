@@ -1,22 +1,27 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowDownToLine, ArrowUpToLine } from "lucide-react";
+import { ArrowDownToLine, ArrowUpToLine, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { IconButton } from "@/components/ui/icon-button";
+import { behaviorOf } from "@/lib/editor/placement-kinds";
 import { shortId } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
+import {
+  useTemplateEditorStore,
+  type EditorPlacement,
+} from "@/lib/stores/template-editor-store";
 
 /**
  * Lista accesible de objetos del lienzo (equivalente al "object list" del
- * Konva Canvas Editor). Permite seleccionar y reordenar capas.
+ * Konva Canvas Editor). Permite seleccionar, reordenar capas y eliminar cada
+ * objeto directamente, sin seleccionarlo antes en el lienzo (RN-06.11, T-241).
  */
 export function ObjectsPanel({
   fieldLabels = {},
@@ -31,17 +36,18 @@ export function ObjectsPanel({
   const select = useTemplateEditorStore((state) => state.select);
   const bringToFront = useTemplateEditorStore((state) => state.bringToFront);
   const sendToBack = useTemplateEditorStore((state) => state.sendToBack);
+  const removePlacement = useTemplateEditorStore((state) => state.removePlacement);
 
   const ordered = [...placements].sort((a, b) => b.z_index - a.z_index);
 
-  function label(kind: string, fieldId?: string, key?: string) {
-    if (kind === "image") {
-      return t("objectImage");
+  function label(placement: EditorPlacement) {
+    if (placement.kind === "field" && placement.field_definition_id) {
+      return (
+        fieldLabels[placement.field_definition_id] ??
+        shortId(placement.field_definition_id)
+      );
     }
-    if (fieldId) {
-      return fieldLabels[fieldId] ?? shortId(fieldId);
-    }
-    return key ? shortId(key) : t("objectField");
+    return t(behaviorOf(placement.kind).labelKey);
   }
 
   return (
@@ -59,7 +65,7 @@ export function ObjectsPanel({
               <div
                 key={placement.key}
                 className={cn(
-                  "flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-sm",
+                  "flex items-center justify-between gap-1 rounded-md border px-2 py-1 text-sm",
                   isSelected && "border-primary bg-accent",
                 )}
               >
@@ -68,32 +74,33 @@ export function ObjectsPanel({
                   className="flex-1 truncate text-left"
                   onClick={() => select(placement.key)}
                 >
-                  {label(
-                    placement.kind,
-                    placement.field_definition_id,
-                    placement.key,
-                  )}
+                  {label(placement)}
                 </button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("bringToFront")}
+                <IconButton
+                  label={t("bringToFront")}
+                  side="top"
                   disabled={readOnly}
                   onClick={() => bringToFront(placement.key)}
                 >
                   <ArrowUpToLine className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("sendToBack")}
+                </IconButton>
+                <IconButton
+                  label={t("sendToBack")}
+                  side="top"
                   disabled={readOnly}
                   onClick={() => sendToBack(placement.key)}
                 >
                   <ArrowDownToLine className="h-4 w-4" />
-                </Button>
+                </IconButton>
+                <IconButton
+                  label={t("deleteObject")}
+                  side="top"
+                  disabled={readOnly}
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => removePlacement(placement.key)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </IconButton>
               </div>
             );
           })

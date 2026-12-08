@@ -45,6 +45,7 @@ export default function EnrollmentIssuePage() {
       <IssuePanel
         enrollmentId={id}
         status={enrollment.data.status}
+        counts={enrollment.data.counts}
         onChanged={enrollment.refetch}
       />
     </div>

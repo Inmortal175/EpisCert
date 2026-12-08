@@ -11,6 +11,7 @@ import {
   paragraphFormatSchema,
   type ParagraphFormatValues,
 } from "@/lib/validation";
+import { behaviorOf } from "@/lib/editor/placement-kinds";
 import type { EditorPlacement } from "@/lib/stores/template-editor-store";
 
 function normalizeParagraphFormat(
@@ -53,7 +54,8 @@ export function fromImagePlacementRead(
   return {
     key: placement.id ?? crypto.randomUUID(),
     id: placement.id,
-    kind: "image",
+    // RN-06.13: el QR es un tipo propio del editor aunque se guarde como imagen.
+    kind: placement.asset_kind === "qr" ? "qr" : "image",
     page: placement.page,
     x_ratio: Number(placement.x_ratio),
     y_ratio: Number(placement.y_ratio),
@@ -101,7 +103,7 @@ export function toImagePlacementWrite(
 }
 
 export function toWritePayload(placement: EditorPlacement): PlacementWrite {
-  return placement.kind === "field"
+  return behaviorOf(placement.kind).persistedAs === "field"
     ? toFieldPlacementWrite(placement)
     : toImagePlacementWrite(placement);
 }

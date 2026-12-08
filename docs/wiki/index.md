@@ -17,7 +17,7 @@ Resumen de cada fuente de la especificación, el código y la trazabilidad.
 | [[fuentes/requisitos-no-funcionales]] | RNF-01 a RNF-45 por categoría ISO 25010. |
 | [[fuentes/rendimiento]] | Metas de rendimiento de emisión y verificación. |
 | [[fuentes/backlog]] | Tareas T-NNN, iteraciones y estado. |
-| [[fuentes/adr-indice]] | ADR-001 a ADR-025 con la decisión de cada uno. |
+| [[fuentes/adr-indice]] | ADR-001 a ADR-026 con la decisión de cada uno. |
 | [[fuentes/contrato-openapi]] | Contrato OpenAPI oficial y runtime, y sus comandos. |
 | [[fuentes/diagramas]] | 17 diagramas PlantUML y a qué página corresponde cada uno. |
 | [[fuentes/matriz-trazabilidad]] | Qué prueba cubre cada requisito; tipos de evidencia y gaps. |

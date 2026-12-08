@@ -6,10 +6,15 @@ import { Image as KonvaImage, Group, Rect, Text, Transformer } from "react-konva
 import type Konva from "konva";
 
 import { assetContentUrl } from "@/lib/api/resources";
+import { withBasePath } from "@/lib/config";
 import { boxToKonva, konvaToBox } from "@/lib/editor/coordinates";
+import { behaviorOf } from "@/lib/editor/placement-kinds";
 import { snapToGrid, snapToObjects } from "@/lib/editor/tools";
 import { shortId } from "@/lib/format";
-import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
+import {
+  useTemplateEditorStore,
+  type EditorPlacement,
+} from "@/lib/stores/template-editor-store";
 import { DEFAULT_PARAGRAPH_FORMAT } from "@/lib/validation";
 
 const DEFAULT_NUDGE = 0.01;
@@ -75,6 +80,26 @@ function useAssetImages(placements: { kind: string; asset_id?: string }[]) {
   return images;
 }
 
+/** Imagen del QR simulado que se dibuja en el lienzo (RN-06.13, T-243). */
+function useQrPlaceholder(enabled: boolean): HTMLImageElement | undefined {
+  const [image, setImage] = useState<HTMLImageElement | undefined>(undefined);
+  useEffect(() => {
+    if (!enabled || image) {
+      return;
+    }
+    let active = true;
+    const element = new window.Image();
+    element.onload = () => {
+      if (active) setImage(element);
+    };
+    element.src = withBasePath("/qr-placeholder.svg");
+    return () => {
+      active = false;
+    };
+  }, [enabled, image]);
+  return image;
+}
+
 export function PlacementsLayer({
   fieldLabels,
   readOnly = false,
@@ -103,6 +128,11 @@ export function PlacementsLayer({
   const rectRefs = useRef<Record<string, Konva.Node | null>>({});
   const transformerRef = useRef<Konva.Transformer | null>(null);
   const images = useAssetImages(placements);
+  const qrImage = useQrPlaceholder(placements.some((p) => p.kind === "qr"));
+  // El Transformer conserva la proporción si la selección incluye un QR.
+  const keepRatio = placements.some(
+    (p) => selectedKeys.includes(p.key) && behaviorOf(p.kind).keepRatio,
+  );
 
   useEffect(() => {
     const transformer = transformerRef.current;
@@ -114,7 +144,7 @@ export function PlacementsLayer({
       .filter((node): node is Konva.Node => Boolean(node));
     transformer.nodes(nodes);
     transformer.getLayer()?.batchDraw();
-  }, [selectedKeys, placements, page, zoom, images]);
+  }, [selectedKeys, placements, page, zoom, images, qrImage]);
 
   useEffect(() => {
     if (readOnly) {
@@ -186,9 +216,12 @@ export function PlacementsLayer({
     return null;
   }
 
-  const label = (placementId: string | undefined, kind: string) => {
+  const label = (placementId: string | undefined, kind: EditorPlacement["kind"]) => {
     if (kind === "image") {
       return "IMG";
+    }
+    if (kind === "qr") {
+      return "QR";
     }
     if (placementId) {
       return fieldLabels[placementId] ?? shortId(placementId);
@@ -207,9 +240,11 @@ export function PlacementsLayer({
         const box = boxToKonva(placement, pdfSize, 1);
         const isSelected = selectedKeys.includes(placement.key);
         const image =
-          placement.kind === "image" && placement.asset_id
-            ? images[placement.asset_id]
-            : undefined;
+          placement.kind === "qr"
+            ? qrImage
+            : placement.kind === "image" && placement.asset_id
+              ? images[placement.asset_id]
+              : undefined;
         const format = placement.paragraph_format ?? DEFAULT_PARAGRAPH_FORMAT;
         const rawText = `${format.prefix}${label(
           placement.field_definition_id,
@@ -347,6 +382,12 @@ export function PlacementsLayer({
         <Transformer
           ref={transformerRef}
           rotateEnabled
+          keepRatio={keepRatio}
+          enabledAnchors={
+            keepRatio
+              ? ["top-left", "top-right", "bottom-left", "bottom-right"]
+              : undefined
+          }
           rotationSnaps={[0, 90, 180, 270]}
           rotationSnapTolerance={5}
           boundBoxFunc={(oldBox, newBox) =>

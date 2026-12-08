@@ -4,9 +4,10 @@ import { create } from "zustand";
 
 import { roundRatio } from "@/lib/editor/coordinates";
 import { clamp } from "@/lib/editor/coordinates";
+import { behaviorOf, type PlacementKind } from "@/lib/editor/placement-kinds";
 import type { ParagraphFormatValues } from "@/lib/validation";
 
-export type PlacementKind = "field" | "image";
+export type { PlacementKind };
 
 export interface EditorPlacement {
   /** Clave local estable (independiente del id del servidor). */
@@ -187,8 +188,8 @@ export const useTemplateEditorStore = create<TemplateEditorState>((set) => ({
       const source = state.placements.find(
         (placement) => placement.key === key,
       );
-      // INV-09 / T-123: un FieldPlacement es único por versión, no se puede duplicar.
-      if (!source || source.kind !== "image") {
+      // INV-09 / T-123 / T-243: campos y QR son únicos por versión (ver behaviorOf).
+      if (!source || !behaviorOf(source.kind).canDuplicate) {
         return {};
       }
       const copy: EditorPlacement = {

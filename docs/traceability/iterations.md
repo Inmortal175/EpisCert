@@ -852,3 +852,99 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   - Frontend: `vitest` 288/288. `tsc --noEmit` OK. `eslint` OK en los archivos tocados.
   - Producción: imágenes reconstruidas; Playwright 6/6 (home, login, verificación, cabeceras, login por formulario y recorrido de 10 rutas admin sin 401 ni 5xx).
 - **Pendiente:** CSP estricta (RNF-35). El suite `frontend/tests/e2e` asume raíz y `localhost:3000`; no corre contra `/cert`.
+
+## Iteración: assets y URLs bajo `/cert` (T-240)
+
+- **Origen:** reporte del usuario: el PDF no cargaba en el editor de plantillas del stack `:prod`. Los logs del edge mostraban `GET /pdf.worker.min.mjs` → 404 (pedido en la raíz, sin `/cert`).
+- **Hallazgos (misma causa: rutas fijas a la raíz que Next no reescribe):**
+  - Worker de pdf.js en `pdf-canvas.tsx` (editor) y `pdf-viewer-dialog.tsx` (visor): el PDF no se renderizaba.
+  - Logo de respaldo `/logo.svg` en `admin-shell.tsx` y `home-search.tsx`.
+  - `app/verify/route.ts` redirigía con `new URL("/", request.url)`: tras el proxy devolvía `Location: https://0.0.0.0:3000/` (host interno del contenedor).
+  - URLs usadas directamente por el navegador: `assetContentUrl` (imágenes del editor, 404 detectado con Playwright), `enrollmentErrorsCsvUrl` y `enrollmentTemplateUrl` (descargas).
+- **Spec:** `03-requirements.md` RNF-42 (worker bajo `APP_BASE_PATH`); backlog T-240.
+- **Tests (rojo → verde):** `config.test.ts` (`withBasePath`), `pdf-canvas.test.tsx` y `PdfViewerDialog.test.tsx` (worker bajo `/cert`), `app/verify/route.test.ts` (redirección relativa `/cert`), `extra-resources.test.ts` (3 URLs directas bajo `/cert`). Todos en rojo antes del fix.
+- **Implementación:** `withBasePath()` en `lib/config.ts` (base path derivado de `NEXT_PUBLIC_API_URL`); las URLs directas usan `apiBaseUrl()`; `/verify` responde 301 con `Location` relativa.
+- **Fuera de alcance:** el backend también devuelve URLs sin base path (`AssetRead.url`, `Location` de enrollment, `logo_url` del tema). El frontend no usa las dos primeras y `logo_url` ya se resuelve bien; cambiarlas podría duplicar el prefijo. Indicador de zoom del editor muestra "1%" (cosmético, no investigado).
+- **Verificación (Docker):** `vitest` 296/296; `tsc --noEmit` OK; `eslint` OK en archivos tocados. Producción: imagen del frontend reconstruida; Playwright 8/8 (incluye editor con PDF real renderizado, worker 200, sin recursos 404, y `/cert/verify` → `/cert`).
+
+## Iteración: UX del editor — eliminar, tooltips y QR propio (T-241, T-242, T-243)
+
+- **Origen:** observaciones del usuario sobre el editor de plantillas: (1) "los objetos no se pueden eliminar", (2) la vista previa no muestra el QR, (3) los íconos no explican qué hacen.
+- **Diagnóstico (Playwright, stack `:prod`):** el borrado sí funcionaba (papelera de la barra y tecla Supr, persistido al guardar con `DELETE 204`), pero no era descubrible: exigía seleccionar antes en el lienzo, la papelera no tenía tooltip y el panel "Objetos" no tenía botón de eliminar. El backend excluía el QR de la vista previa a propósito, y el editor trataba el QR como una imagen sin archivo ("IMG").
+- **Incidente:** la reproducción del borrado se hizo sobre la plantilla del usuario ("test" v1) y eliminó sus 2 placements (firma y QR). Las pruebas siguientes usan plantillas propias creadas por el test ("Prueba E2E …").
+- **Spec:** RF-06 (RN-06.11 eliminar por objeto, RN-06.12 tooltips, RN-06.13 QR como tipo propio) y RF-18 (RN-18.2 QR simulado en la vista previa); backlog T-241..T-243. Contrato: `ImagePlacementRead.asset_kind` (solo lectura) en `docs/api/openapi.yaml`; `lib/types.d.ts` regenerado.
+- **Tests (rojo → verde):** backend `test_placements_list_exposes_asset_kind_for_image_placements` y `test_preview_draws_simulated_qr_in_qr_placement`; frontend `placement-kinds.test.ts` (strategy y geometría del QR), `payloads.test.ts` (qr ↔ image), `ObjectsPanel.test.tsx` (Eliminar por objeto, deshabilitado si está publicada, tooltips, etiqueta QR), `editor-toolbar.test.tsx` (tooltip por botón), `AssetPalette.test.tsx` (QR cuadrado, tooltip de subir), `format-panel.test.tsx` (lado en cm, cuadrado, aviso < 2 cm). 11 en rojo antes de implementar; el test de "no duplicar QR" ya pasaba y queda como protección.
+- **Implementación:** strategy `lib/editor/placement-kinds.ts` (`behaviorOf`: etiqueta, duplicable, proporción fija, tipo persistido) usada por store, toolbar, payloads, save-button y panel Objetos; `components/ui/icon-button.tsx` (tooltip sin dependencias nuevas); `QrPropertiesPanel` (lado y posición en cm); QR simulado en el lienzo (`public/qr-placeholder.svg`) con `keepRatio`; backend: `asset_kind` en el serializer y `TemplateVersionService.preview` inyecta un QR con `QrGenerator` + `inject_qr` y la URL `{PUBLIC_BASE_URL}/verify/VISTA-PREVIA`.
+- **Verificación (Docker):** backend `pytest` 486/486, cobertura 92%, `ruff` limpio, `lint-imports` 4/4, `spectacular --validate --fail-on-warn` OK. Frontend `vitest` 317/317, `tsc` OK, `eslint` OK. Producción: imágenes reconstruidas; Playwright 8/8 (smoke) + 1/1 (editor: QR propio, tooltip visible, eliminar desde Objetos, vista previa con imagen QR, QR reconocido tras recargar).
+- **Pendiente:** `make api-diff` reporta 190 errores de deriva entre `openapi.yaml` y el schema runtime en endpoints no tocados (assets, audit-logs…); es igual con el contrato anterior, `asset_kind` no agrega ninguno. Propiedades persistidas del QR (colores, corrección de errores) requieren cambio de modelo: fuera de alcance. `diffPlacements` no compara `rotation` (un giro sin mover no se guarda): no investigado.
+
+## Iteración 39: Cola de emisión y caché de verificación (T-244, spec)
+
+- **Origen:** pedido del usuario: evitar que los usuarios saturen el servidor; que lo que se pueda leer de caché se lea de caché y solo se renueve cuando el administrador hace cambios; evaluar una cola (Kafka) para descargas y Rust para acelerar.
+- **Análisis (código, 2026-12-08):**
+  - Los PDFs se generan una sola vez al emitir y se guardan en el storage; la descarga solo lee el archivo (~9 KB promedio sobre 200 PDFs). Redis no cacheaba nada de la verificación: solo se usaba para el rate limiting.
+  - El riesgo real de saturación es `issue_batch`, que emite todo el lote dentro de la request (bloquea un worker de gunicorn y choca con el timeout de 120 s de nginx).
+  - Kafka descartado: la arquitectura (ADR-008) define Celery con Redis, y una descarga no se puede encolar. Rust descartado: el trabajo pesado ya corre en librerías compiladas (`cryptography` en Rust; Pillow, psycopg y hashlib en C).
+  - PDFs en Redis descartado (duplica el storage y se pierde al reiniciar). Caché HTTP compartido de `/public/*` descartado (salta la auditoría RNF-25 y `scan_count`).
+- **Spec:** `03-requirements.md`: RN-09.12..RN-09.17 (emisión asíncrona por umbral, avance en `GET /enrollments/{id}`, reanudación, reintentos, UI), RN-11.11..RN-11.14 y RN-12.7 (caché de verificación con clave HMAC, invalidación por generación tras cambios del admin, auditoría y throttles siempre por request, fail-open), RN-15.6..RN-15.7 (`ETag`/`304`, PDFs fuera de Redis), RNF-02 (tácticas). Sin IDs de requisito nuevos (se mantienen 70).
+- **Decisión:** ADR-026; ADR-008 marcado como activado y precisado (sin endpoint de tareas ni tabla `IssuanceTask`: el avance durable ya está en `Enrollment`/`PersonEnrollment`).
+- **Docs derivados:** checklist de `04-performance.md`, backlog T-244..T-253, matriz (RNF-01, RNF-02, RNF-15), wiki (`fuentes/adr-indice`, `index.md`, `log.md`) y conteo de ADR en `test_llm_wiki.py` (25 → 26).
+- **Siguiente paso:** tests en rojo de T-245 (`ETag`/`304`), luego T-246..T-248 (caché) y T-249..T-251 (Celery).
+
+## Iteración 39 (cont.): `ETag`/`304` y caché de verificación (T-245..T-248)
+
+- **Revisión experta (agente revisor, solo lectura):** veredicto "aprobar con cambios". Se aplicaron antes de implementar el caché:
+  - Generación **aleatoria** (no contador): un `INCR` perdido o una clave expulsada no resucita entradas viejas.
+  - La generación se lee **antes** de consultar PostgreSQL (`get_or_load`), así que no hay carrera con un commit concurrente.
+  - La invalidación se reintenta 3 veces; si falla, se registra como `ERROR`.
+  - TTL de 1 h para positivos y 5 min para negativos, para acotar memoria ante enumeración.
+  - HMAC con clave derivada.
+  - Comparación débil `W/` en `If-None-Match`.
+  - `Cache-Control` documentado en OpenAPI.
+  - Deudas registradas en la spec: clave del throttle por DNI en claro (RN-11.3) y tiempo constante sin implementar (RN-11.5, RN-12.5).
+  - Hallazgos de Celery llevados a la spec (RN-09.13, RN-09.16, RN-09.17): bloqueo y nueva verificación por fila, errores de infraestructura propagados, lock por promoción, `visibility_timeout` explícito, detección de lote detenido.
+- **Tests (rojo → verde):**
+  - `tests/api/test_download_etag.py` (14): ETag fuerte, `304` sin leer el storage, `304` que cuenta escaneo y audita, `W/`, listas, `*`, revocado, `410` con ETag, sin hash.
+  - `tests/unit/test_verification_cache_adapter.py` (11): puerto, HMAC, generación aleatoria, generación perdida, carrera durante la carga, TTL negativo, fail-open, `ERROR` al no poder invalidar.
+  - `tests/integration/test_verification_cache.py` (16): sin `SELECT` en acierto (DNI, token, documento, negativos), auditoría y `scan_count` por request, expiración evaluada sobre el dato cacheado. Invalidación tras commit en revocación (DNI y token), certificado nuevo, renombre de tipo y re-render; sin invalidación antes del commit ni por `scan_count`; fail-open.
+- **Implementación:**
+  - `apps/api/pdf_download.py`.
+  - `apps/domain/cache/` (puerto `VerificationCache`, `NullVerificationCache`).
+  - `apps/infrastructure/cache/` (`RedisVerificationCache`, señales `post_save`/`post_delete` → `on_commit`).
+  - `VerificationService` con `get_or_load`.
+  - Settings `VERIFICATION_CACHE_TTL` (3600) y `VERIFICATION_CACHE_NEGATIVE_TTL` (300).
+  - `CertificateDocument.pdf_sha256`.
+  - Fakes de `test_verification_service.py` completados con `id`, `pdf_uri` y `pdf_sha256` (contrato del modelo) y caché nulo inyectado.
+- **Verificación (Docker, stack dev):** `pytest` 527/527; `ruff` limpio; `lint-imports` 4/4; `spectacular --validate --fail-on-warn` OK.
+- **Pendiente:** T-249..T-253 (Celery, UI de progreso, operación con `maxmemory volatile-lru` y worker obligatorio, verificación de punta a punta).
+
+## Iteración 39 (cierre): emisión asíncrona con Celery (T-249..T-254)
+
+- **Origen:** pedido del usuario: que las descargas y la emisión no saturen el servidor. Continuación de T-244..T-248 (caché y `ETag`).
+- **Spec (RN-09.12..RN-09.17, ADR-026):** lotes con más de `ISSUANCE_ASYNC_THRESHOLD` filas pendientes responden `202`; la tarea emite una transacción por fila con bloqueo y nueva verificación; errores de dominio aislados por fila, errores de infraestructura propagados para reintento (máx. 3, backoff); reanudar sobre `issuing`; el avance se lee de `GET /enrollments/{id}`. Detección de lote detenido **del cliente** (2 min sin avance), sin columna ni migración: reanudar es idempotente.
+- **Tests (rojo → verde):**
+  - `tests/integration/test_issuance_async.py` (14): sincrónico/asíncrono por umbral, encolado solo tras commit, guards, reanudar, procesamiento por fila, no duplica al repetir, fila emitida entretanto se omite sin `error`, error de fila aislado, fallo de infraestructura propaga y conserva el avance, reintento completa.
+  - `tests/integration/test_issuance_task.py` (8): resumen, bloqueo por promoción (se libera, no pisa el de otra corrida, se libera ante error), `acks_late`/reintentos/backoff, `visibility_timeout` explícito, adaptador de cola, registro.
+  - `tests/api/test_issue_async.py` (6): `202` con `Location`, encolado tras commit, `200` sincrónico, reanudar, `409` en borrador, progreso en el detalle.
+  - `frontend/tests/unit/components/admin/enrollments/IssuePanel.test.tsx` (+7): progreso y barra accesible, sondeo cada 3 s y su parada, "Emisión completada.", "parece detenida" + Reanudar, reinicio de la espera con avance.
+- **Implementación:**
+  - Puertos `apps/domain/queue/` (`IssuanceQueue`) y `UnitOfWork.on_commit`; `PersonEnrollmentRepository.get_for_update`.
+  - `IssuanceService.request_issue` y `process_enrollment`.
+  - `apps/infrastructure/celery/{tasks,queue}.py`.
+  - Registro de `issuance_queue`, `issuance_async_threshold` e `infrastructure_errors` en `InfrastructureConfig.ready`.
+  - Vista `issue` con `200`/`202`.
+  - Settings `ISSUANCE_ASYNC_THRESHOLD`, `ISSUANCE_TASK_MAX_SECONDS`, `CELERY_BROKER_TRANSPORT_OPTIONS`.
+  - UI `IssuePanel` y mensajes.
+  - OpenAPI (`202`, `IssueAccepted`) y `lib/types.d.ts` regenerado.
+- **Operación (T-252):** worker obligatorio (se quitó el perfil `celery` en dev y prod; `make up`, `make prod-up` y `make prod-deploy` lo arrancan); Redis de producción con `maxmemory` y `volatile-lru`; variables en `.env.prod.example` y `.env.example`; `docs/deploy/produccion.md`.
+- **Defecto hallado solo al ejecutar el worker real (T-254):** `redis>=5.0,<6` (redis-py 5.3.1) hacía que `kombu` fallara con `VersionMismatch` y el worker nunca arrancaba (ni dev ni prod). Los tests no lo detectan porque corren con `CELERY_TASK_ALWAYS_EAGER`. Pin a `redis>=6.1,<7` (instalado 6.4.0, celery 5.7.0); suite completa en verde con la versión nueva.
+- **Verificación (stack dev, worker real, Redis real):**
+  - Lote de 120 participantes: `POST /issue` → `202` con `Location`; el avance subió 0 → 38 → 77 → 117 → 120 y la promoción terminó en `issued` sin errores.
+  - Descarga pública: `200` (12 KB) con `ETag` y `Cache-Control: private, no-cache`; con `If-None-Match` → `304` de 0 bytes.
+  - Caché: consulta por DNI cacheada y, tras revocar el certificado, la misma consulta y la de token devuelven `revoked` de inmediato. Las claves de Redis no contienen el DNI.
+  - Datos de prueba borrados (certificados, participantes, promoción y 120 PDFs). Quedan el tipo "E2E Async" con su plantilla publicada (inmutable) y filas de auditoría (inmutables).
+- **Pendiente / deuda:**
+  - Sin test de carga de 1.000 filas ni benchmark de 1/2/4 workers (RNF-01, RNF-15).
+  - Sin Playwright de la pantalla de emisión en `:prod`.
+  - Clave del throttle por DNI en claro, y tiempo constante (RN-11.5, RN-12.5) sin implementar.
+  - `make prod-up` no se probó: el stack `:prod` local sigue detenido; debe reconstruirse (`make prod-build`) para incluir `redis>=6.1`.

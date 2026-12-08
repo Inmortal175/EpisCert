@@ -1,7 +1,7 @@
 """Configuración de Celery.
 
-El worker permanece dormido durante las fases 1-4 (emisión sincrónica).
-Se activa en fase 2 con `--profile celery`.
+Las tareas viven en `apps/infrastructure/celery/tasks.py` (emisión de lotes
+grandes, ADR-026). El worker arranca siempre con `make up` / `make prod-up`.
 """
 import os
 

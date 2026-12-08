@@ -37,3 +37,4 @@ class CertificateDocument:
     certificate_id: object
     pdf_uri: str
     status: str
+    pdf_sha256: str = ""

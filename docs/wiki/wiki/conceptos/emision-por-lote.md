@@ -2,7 +2,7 @@
 title: "Emisión de certificados por lote"
 type: concepto
 tags: [emision, issuance, lote, idempotencia, render]
-source: ["docs/spec/02-use-cases.md", "docs/adr/ADR-008-sync-issuance-celery-phase2.md", "backend/apps/application/issuance/service.py", "backend/apps/application/issuance/snapshot.py", "backend/apps/application/enrollment/participant_service.py"]
+source: ["docs/spec/02-use-cases.md", "docs/adr/ADR-008-sync-issuance-celery-phase2.md", "docs/adr/ADR-026-queue-and-verification-cache.md", "backend/apps/application/issuance/service.py", "backend/apps/application/issuance/snapshot.py", "backend/apps/application/enrollment/participant_service.py"]
 ---
 
 # Emisión de certificados por lote
@@ -34,7 +34,8 @@ Si el lote no tiene errores, el `Enrollment` pasa a `issued`.
 
 ## Decisiones
 
-- **Fase 1 sincrónica** (ADR-008): `POST /enrollments/{id}/issue` ejecuta `issue_batch` en el proceso web. Celery queda para la fase 2 y el servicio `worker` de Compose solo se activa con el perfil `celery`.
+- **Sincrónica o asíncrona por umbral** (ADR-008, ADR-026): `POST /enrollments/{id}/issue` llama a `IssuanceService.request_issue`. Con hasta `ISSUANCE_ASYNC_THRESHOLD` filas pendientes (100 por defecto) emite en la misma petición y responde `200`. Con más, pasa la promoción a `issuing`, encola la tarea Celery `issue_enrollment_batch` tras el commit y responde `202`. El `worker` de Compose es obligatorio.
+- **Emisión asíncrona**: la tarea (`process_enrollment`) emite una transacción por fila, con bloqueo y nueva verificación, así que repetirla no duplica certificados. Los errores de una fila quedan en `error`; los de infraestructura (base de datos o storage caídos) se reintentan hasta 3 veces. El avance se lee en `GET /enrollments/{id}` (`status` y `counts`). Sobre una promoción en `issuing`, `POST /issue` reanuda el lote. La pantalla de emisión muestra el avance, consulta cada 3 s y ofrece "Reanudar" tras 2 minutos sin avance.
 - **Reintento** (RF-16): `POST /enrollments/{id}/person-enrollments/{person_enrollment_id}/retry` vuelve a intentar una inscripción en `error`. `ParticipantService.retry` gestiona el caso.
 - **Regeneración** (iteración 22): el management command `rerender_certificates` regenera PDFs ya emitidos con el mismo snapshot.
 - **Agregar después de emitir** (iteración 20): se pueden agregar personas a una promoción ya emitida. Las nuevas inscripciones quedan `pending` y se emiten al volver a ejecutar la emisión (flujo de iteración 20; detalle no verificado en esta pasada).

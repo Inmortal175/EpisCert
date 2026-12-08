@@ -36,3 +36,11 @@
 
 ## [2026-10-09] update | Datos de contacto y vista previa del correo (iteración 37)
 - Wiki actualizada: endpoint `POST /institution-settings/preview` en `sintesis/referencia-api`, campos de contacto en `entidades/institution-settings`, vista previa en `sintesis/mapa-frontend`.
+
+## [2026-12-08] update | Cola de emisión y caché de verificación (iteración 39, spec)
+- ADR-026 añadido a `fuentes/adr-indice` (Celery en lugar de Kafka, caché de verificación invalidado por el admin, `ETag` en descargas, PDFs fuera de Redis). ADR-008 marcado como activado por ADR-026.
+- Conteo del test de integridad actualizado: 26 ADR.
+
+## [2026-12-08] update | Emisión asíncrona y caché de verificación (iteración 39, cierre)
+- `conceptos/emision-por-lote`: umbral de emisión asíncrona, `202`, avance por `GET /enrollments/{id}`, reanudar y worker obligatorio (ADR-026).
+- `fuentes/adr-indice`: ADR-026.

@@ -117,3 +117,18 @@ describe("EditorToolbar", () => {
     expect(updated?.z_index).toBe(6);
   });
 });
+
+// RN-06.12 / T-242: cada botón de ícono tiene tooltip con su acción.
+describe("EditorToolbar: tooltips", () => {
+  it("cada botón de ícono tiene un tooltip igual a su nombre accesible", () => {
+    renderWithIntl(<EditorToolbar />);
+    const toolbar = screen.getByRole("toolbar");
+    const iconButtons = Array.from(toolbar.querySelectorAll("button[aria-label]"))
+      .filter((button) => button.getAttribute("role") !== "combobox");
+    expect(iconButtons.length).toBeGreaterThanOrEqual(12);
+    const tooltipTexts = screen.getAllByRole("tooltip", { hidden: true }).map((t) => t.textContent);
+    for (const button of iconButtons) {
+      expect(tooltipTexts).toContain(button.getAttribute("aria-label"));
+    }
+  });
+});

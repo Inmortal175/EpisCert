@@ -1,5 +1,5 @@
 """Issuance application services."""
-from .batch import BatchResult
+from .batch import BatchResult, IssueOutcome
 from .service import IssuanceService
 
-__all__ = ["BatchResult", "IssuanceService"]
+__all__ = ["BatchResult", "IssuanceService", "IssueOutcome"]

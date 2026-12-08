@@ -99,3 +99,38 @@ describe("editor payloads", () => {
     expect(payload.kind).toBe("image");
   });
 });
+
+// RN-06.13 / T-243: el QR se lee como tipo propio y se persiste como imagen.
+describe("payloads del QR", () => {
+  const read = {
+    id: "p9",
+    kind: "image" as const,
+    asset_id: "qr1",
+    asset_kind: "qr" as const,
+    page: 1,
+    x_ratio: "0.7",
+    y_ratio: "0.7",
+    w_ratio: "0.1",
+    h_ratio: "0.07",
+    z_index: 2,
+    rotation: "0",
+    only_if_presigned_false: false,
+  };
+
+  it("fromImagePlacementRead mapea asset_kind=qr al tipo qr", () => {
+    expect(fromImagePlacementRead(read as never).kind).toBe("qr");
+  });
+
+  it("fromImagePlacementRead mantiene image para otros assets", () => {
+    expect(
+      fromImagePlacementRead({ ...read, asset_kind: "signature" } as never).kind,
+    ).toBe("image");
+  });
+
+  it("toWritePayload persiste el qr como image placement", () => {
+    const placement = fromImagePlacementRead(read as never);
+    const payload = toWritePayload(placement);
+    expect(payload.kind).toBe("image");
+    expect((payload as { asset_id: string }).asset_id).toBe("qr1");
+  });
+});

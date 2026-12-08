@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@/lib/api-client", () => ({
   apiClient: {
@@ -333,5 +333,30 @@ describe("assets resource", () => {
     ];
     expect(path).toBe("/assets");
     expect(init.body.get("kind")).toBe("logo");
+  });
+});
+
+// T-240: las URLs que el navegador usa directamente (img src, descargas) deben
+// llevar el base path; si no, bajo `/cert` apuntan a la raíz y dan 404.
+describe("URLs directas bajo base path", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("assetContentUrl incluye el base path", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "/cert/api/v1");
+    expect(assetContentUrl("a1")).toBe("/cert/api/v1/assets/a1/content");
+  });
+
+  it("enrollmentErrorsCsvUrl incluye el base path", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "/cert/api/v1");
+    expect(enrollmentErrorsCsvUrl("e1", "b1")).toBe(
+      "/cert/api/v1/enrollments/e1/batches/b1/errors.csv",
+    );
+  });
+
+  it("enrollmentTemplateUrl incluye el base path", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "/cert/api/v1");
+    expect(enrollmentTemplateUrl("e1")).toBe("/cert/api/v1/enrollments/e1/template.xlsx");
   });
 });

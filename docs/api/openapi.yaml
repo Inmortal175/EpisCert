@@ -969,13 +969,30 @@ paths:
       description: |
         Idempotente por PersonEnrollment (INV-06).
         Los errores por fila se aíslan (no abortan el lote).
+
+        Si las filas `pending` son más que `ISSUANCE_ASYNC_THRESHOLD` (100 por
+        defecto), el lote se emite en segundo plano: responde `202` y la
+        promoción queda en `issuing`; el avance se lee con
+        `GET /enrollments/{id}` (`status` y `counts`). Sobre una promoción en
+        `issuing` reencola el lote (reanudar), sin duplicar certificados
+        (RN-09.12..RN-09.15, ADR-026).
       responses:
         "200":
-          description: Emisión completada
+          description: Emisión completada (lote pequeño, sincrónica)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/BatchResult"
+        "202":
+          description: Lote encolado; se emite en segundo plano
+          headers:
+            Location:
+              description: URL de la promoción, para consultar el avance.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueAccepted"
         "409":
           description: Guards fallan
           content:
@@ -1030,12 +1047,22 @@ paths:
     get:
       tags: [certificates]
       summary: Descargar PDF
+      description: |
+        Responde con `ETag: "{pdf_sha256}"` y `Cache-Control: private, no-cache`.
+        Con `If-None-Match` igual al ETag vigente responde `304` sin cuerpo
+        (RN-15.6).
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatchPdf"
       responses:
         "200":
           description: PDF
+          headers:
+            ETag: { $ref: "#/components/headers/PdfETag" }
+            Cache-Control: { $ref: "#/components/headers/PdfCacheControl" }
           content:
             application/pdf:
               schema: { type: string, format: binary }
+        "304": { $ref: "#/components/responses/PdfNotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
 
   /certificates/{id}/revoke:
@@ -1130,7 +1157,10 @@ paths:
       description: |
         Permite al interesado descargar su certificado con el token opaco del
         QR, sin sesión de administrador (RF-15, RN-15.3). Los certificados
-        revocados también se pueden descargar (RN-15.5).
+        revocados también se pueden descargar (RN-15.5). Responde con
+        `ETag: "{pdf_sha256}"` y `Cache-Control: private, no-cache`; con
+        `If-None-Match` igual al ETag vigente responde `304` sin cuerpo, pero
+        igual valida el token, cuenta el escaneo y audita (RN-15.6).
       security: []
       parameters:
         - name: token
@@ -1140,12 +1170,17 @@ paths:
             type: string
             minLength: 40
             maxLength: 64
+        - $ref: "#/components/parameters/IfNoneMatchPdf"
       responses:
         "200":
           description: PDF
+          headers:
+            ETag: { $ref: "#/components/headers/PdfETag" }
+            Cache-Control: { $ref: "#/components/headers/PdfCacheControl" }
           content:
             application/pdf:
               schema: { type: string, format: binary }
+        "304": { $ref: "#/components/responses/PdfNotModified" }
         "404":
           description: Token no encontrado
           content:
@@ -1463,8 +1498,27 @@ components:
       name: page_size
       in: query
       schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IfNoneMatchPdf:
+      name: If-None-Match
+      in: header
+      required: false
+      description: ETag del PDF que el cliente ya tiene (RN-15.6).
+      schema: { type: string }
+
+  headers:
+    PdfETag:
+      description: Hash SHA-256 del PDF entre comillas (`"{pdf_sha256}"`).
+      schema: { type: string }
+    PdfCacheControl:
+      description: Siempre `private, no-cache` (el navegador revalida cada vez, RN-15.6).
+      schema: { type: string, enum: ["private, no-cache"] }
 
   responses:
+    PdfNotModified:
+      description: El PDF no cambió; sin cuerpo (RN-15.6).
+      headers:
+        ETag: { $ref: "#/components/headers/PdfETag" }
+        Cache-Control: { $ref: "#/components/headers/PdfCacheControl" }
     BadRequest:
       description: Request inválido
       content:
@@ -1894,6 +1948,10 @@ components:
         - type: object
           properties:
             id: { type: string, format: uuid }
+            # RN-06.13: permite al editor tratar el QR como un objeto propio.
+            asset_kind:
+              allOf: [{ $ref: "#/components/schemas/AssetReadKind" }]
+              readOnly: true
 
     PlacementBundle:
       type: object
@@ -1922,6 +1980,15 @@ components:
               person_enrollment_id: { type: string, format: uuid }
               error_code: { type: string }
               error_message: { type: string }
+
+    IssueAccepted:
+      type: object
+      required: [enrollment_id, status, mode, total]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        status: { type: string, enum: [issuing] }
+        mode: { type: string, enum: [async] }
+        total: { type: integer, description: Filas pendientes al encolar. }
 
     # ---------------- Certificate ----------------
     CertificateRead:

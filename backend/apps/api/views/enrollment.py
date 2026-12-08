@@ -292,7 +292,21 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="issue")
     def issue(self, request, pk=None):
-        result = IssuanceService().issue_batch(pk)
+        # RN-09.12: small batches issue inline (200); large ones are handed to
+        # the worker (202) and their progress is read from GET /enrollments/{id}.
+        outcome = IssuanceService().request_issue(pk)
+        if outcome.mode == "async":
+            return Response(
+                {
+                    "enrollment_id": str(outcome.enrollment_id),
+                    "status": "issuing",
+                    "mode": "async",
+                    "total": outcome.total,
+                },
+                status=status.HTTP_202_ACCEPTED,
+                headers={"Location": request.path.rsplit("/issue", 1)[0]},
+            )
+        result = outcome.batch
         return Response(
             {
                 "enrollment_id": str(result.enrollment_id),

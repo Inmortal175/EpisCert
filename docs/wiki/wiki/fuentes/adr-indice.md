@@ -1,13 +1,13 @@
 ---
-title: "Índice de decisiones de arquitectura (ADR-001 a ADR-025)"
+title: "Índice de decisiones de arquitectura (ADR-001 a ADR-026)"
 type: fuente
 tags: [adr, decisiones, arquitectura, indice]
 source: ["docs/adr/"]
 ---
 
-# Índice de decisiones de arquitectura (ADR-001 a ADR-025)
+# Índice de decisiones de arquitectura (ADR-001 a ADR-026)
 
-Fuente: carpeta `docs/adr/` con 24 ADR. Cada uno tiene contexto, opciones
+Fuente: carpeta `docs/adr/` con 26 ADR. Cada uno tiene contexto, opciones
 evaluadas, decisión, consecuencias y requisitos afectados. Esta página resume la
 decisión de cada uno y enlaza la explicación en la wiki.
 
@@ -33,7 +33,7 @@ decisión de cada uno y enlaza la explicación en la wiki.
 | ADR-004 | Token QR opaco con `secrets.token_urlsafe(32)`, no firmado y sin datos personales. | [[conceptos/token-qr-opaco]] |
 | ADR-005 | Motor de render: ReportLab (dibujo) + pypdf (composición), tras la interfaz `PdfComposer`. | [[conceptos/motor-de-render-reportlab-pypdf]] |
 | ADR-006 | `StorageAdapter`: filesystem en dev, S3 en prod. | [[conceptos/almacenamiento-de-archivos]] |
-| ADR-008 | Emisión sincrónica en la fase 1; Celery en la fase 2. | [[conceptos/emision-por-lote]] |
+| ADR-008 | Emisión sincrónica en la fase 1; Celery en la fase 2 (activada por ADR-026). | [[conceptos/emision-por-lote]] |
 | ADR-016 | QR como `ImagePlacement` cuyo `asset.kind == "qr"`. | [[conceptos/token-qr-opaco]] |
 
 ## Seguridad, autenticación y email
@@ -55,6 +55,7 @@ decisión de cada uno y enlaza la explicación en la wiki.
 | ADR-017 | Proxy same-origin: el navegador llama a `/api/v1/*` y Next reenvía al backend. | [[conceptos/same-origin-proxy]] |
 | ADR-024 | Branding (color + logo) con SSR inline en `layout.tsx`, timeout 300 ms y valor por defecto. Estado: Aceptado. | [[conceptos/branding-y-tema]] |
 | ADR-025 | Identidad institucional (nombre, autor del PDF, asunto y cuerpo del correo) como singleton en base de datos, con valores neutros y sin variables de entorno. | [[entidades/institution-settings]] |
+| ADR-026 | Celery (no Kafka) para lotes mayores que `ISSUANCE_ASYNC_THRESHOLD`, con `202` y avance en `GET /enrollments/{id}`; caché de verificación en Redis invalidado solo por cambios del administrador (clave HMAC, sin DNI en claro); `ETag`/`304` en descargas; los PDFs no van a Redis. | [[conceptos/emision-por-lote]] |
 
 ## Notas
 - ADR-024 cita RF-24, INV-13 y US-11, que **no están declarados** en la spec. Ver [[sintesis/inconsistencias-detectadas]].

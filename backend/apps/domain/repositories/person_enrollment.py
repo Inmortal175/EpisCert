@@ -45,6 +45,10 @@ class PersonEnrollmentRepository(Protocol):
         """Return a PersonEnrollment scoped to an Enrollment, or None."""
         ...
 
+    def get_for_update(self, person_enrollment_id: Any) -> Any | None:
+        """Return the PersonEnrollment locked with SELECT ... FOR UPDATE, or None."""
+        ...
+
     def mark_pending(self, person_enrollment: Any) -> None:
         """Revert a PersonEnrollment to pending and clear its error (RF-16)."""
         ...

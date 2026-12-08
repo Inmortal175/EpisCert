@@ -21,8 +21,8 @@ OASDIFF_VERSION := v1.11.7
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
-up: ## Levanta postgres, redis, backend y mailhog
-	$(COMPOSE) up -d postgres redis backend mailhog
+up: ## Levanta postgres, redis, backend, worker (emisión en segundo plano) y mailhog
+	$(COMPOSE) up -d postgres redis backend worker mailhog
 
 down: ## Baja el stack (conserva volúmenes)
 	$(COMPOSE) down
@@ -155,10 +155,10 @@ prod-migrate: ## Aplica migraciones de producción (contenedor efímero)
 	$(PROD_COMPOSE) run --rm migrate
 
 prod-deploy: prod-network prod-build prod-migrate ## Despliegue completo: red, build, migraciones y arranque
-	$(PROD_COMPOSE) up -d postgres redis backend frontend nginx
+	$(PROD_COMPOSE) up -d postgres redis backend worker frontend nginx
 
 prod-up: prod-network ## Arranca el stack sin reconstruir ni migrar
-	$(PROD_COMPOSE) up -d postgres redis backend frontend nginx
+	$(PROD_COMPOSE) up -d postgres redis backend worker frontend nginx
 
 prod-down: ## Baja el stack de producción (conserva volúmenes)
 	$(PROD_COMPOSE) down
