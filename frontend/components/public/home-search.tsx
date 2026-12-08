@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { withBasePath } from "@/lib/config";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatDateTime } from "@/lib/format";
 import {
@@ -155,7 +156,7 @@ export function HomeSearch({ themeSettings: initialThemeSettings }: HomeSearchPr
             src={
               logoUrl ??
               process.env.NEXT_PUBLIC_LOGO_URL ??
-              "/logo.svg"
+              withBasePath("/logo.svg")
             }
             alt={t("appName")}
             className="h-14 w-auto brightness-0 invert"

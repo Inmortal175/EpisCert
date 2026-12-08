@@ -14,3 +14,13 @@ export function apiBaseUrl(): string {
   }
   return value.replace(/\/$/, "");
 }
+
+/**
+ * Ruta (página o archivo de `public/`) bajo el base path (p. ej. `/cert/logo.svg`).
+ * Next no reescribe cadenas sueltas (`img src`, worker de pdf.js), así que se
+ * antepone el base path, derivado de `NEXT_PUBLIC_API_URL` (T-240).
+ */
+export function withBasePath(path: string): string {
+  const basePath = apiBaseUrl().replace(/\/api\/v1$/, "");
+  return `${basePath}${path}`;
+}

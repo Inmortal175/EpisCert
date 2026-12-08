@@ -85,6 +85,21 @@ describe("PdfCanvas", () => {
     );
   });
 
+  it("carga el worker de pdfjs bajo el base path (T-240)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "/cert/api/v1");
+    fetchMock.mockResolvedValue(new ArrayBuffer(0));
+
+    renderWithIntl(<PdfCanvas templateVersionId="v1" />);
+    await screen.findByTestId("pdf-stage");
+
+    await waitFor(() =>
+      expect(pdfjsMock.GlobalWorkerOptions.workerSrc).toBe(
+        "/cert/pdf.worker.min.mjs",
+      ),
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("aplica una sombra a la hoja (efecto tipo Canva)", async () => {
     fetchMock.mockResolvedValue(new ArrayBuffer(0));
 

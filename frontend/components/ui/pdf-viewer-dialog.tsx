@@ -12,8 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { withBasePath } from "@/lib/config";
 
-const WORKER_SRC = "/pdf.worker.min.mjs";
+const WORKER_FILE = "/pdf.worker.min.mjs";
 const RENDER_SCALE = 1.5;
 
 export function PdfViewerDialog({
@@ -44,7 +45,7 @@ export function PdfViewerDialog({
 
     async function load() {
       const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = WORKER_SRC;
+      pdfjs.GlobalWorkerOptions.workerSrc = withBasePath(WORKER_FILE);
       // pdfjs transfiere (detach) el ArrayBuffer al worker. Se pasa una copia
       // para preservar `src` (reabrir el diálogo / descargar seguirían
       // funcionando; evita DataCloneError "ArrayBuffer is already detached").

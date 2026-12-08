@@ -11,10 +11,11 @@ import { Image as KonvaImage, Layer, Stage } from "react-konva";
 
 import { ErrorState } from "@/components/data/error-state";
 import { fetchTemplateVersionPdf } from "@/lib/api/resources";
+import { withBasePath } from "@/lib/config";
 import { useTemplateEditorStore } from "@/lib/stores/template-editor-store";
 
 const RENDER_SCALE = 2;
-const WORKER_SRC = "/pdf.worker.min.mjs";
+const WORKER_FILE = "/pdf.worker.min.mjs";
 
 export function PdfCanvas({
   templateVersionId,
@@ -44,7 +45,7 @@ export function PdfCanvas({
       try {
         const data = await fetchTemplateVersionPdf(templateVersionId);
         const pdfjs = await import("pdfjs-dist");
-        pdfjs.GlobalWorkerOptions.workerSrc = WORKER_SRC;
+        pdfjs.GlobalWorkerOptions.workerSrc = withBasePath(WORKER_FILE);
 
         const document_ = await pdfjs.getDocument({ data }).promise;
         const pdfPage = await document_.getPage(page);

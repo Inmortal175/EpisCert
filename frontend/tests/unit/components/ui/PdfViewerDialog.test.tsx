@@ -54,6 +54,21 @@ describe("PdfViewerDialog", () => {
     );
   });
 
+  it("carga el worker de pdfjs bajo el base path (T-240)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "/cert/api/v1");
+    pdfjsMock.GlobalWorkerOptions.workerSrc = "";
+    renderWithIntl(
+      <PdfViewerDialog open onOpenChange={vi.fn()} src={new ArrayBuffer(0)} />,
+    );
+
+    await waitFor(() =>
+      expect(pdfjsMock.GlobalWorkerOptions.workerSrc).toBe(
+        "/cert/pdf.worker.min.mjs",
+      ),
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("se cierra con Escape", async () => {
     const onOpenChange = vi.fn();
     renderWithIntl(

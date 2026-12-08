@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { getPublicThemeSettings } from "@/lib/api/resources/theme";
+import { withBasePath } from "@/lib/config";
 
 interface AdminShellProps {
   children: ReactNode;
@@ -78,7 +79,7 @@ export function AdminShell({ children }: AdminShellProps) {
             src={
               logoUrl ??
               process.env.NEXT_PUBLIC_LOGO_URL ??
-              "/logo.svg"
+              withBasePath("/logo.svg")
             }
             alt={tCommon("appName")}
             data-testid="brand-logo"
@@ -108,7 +109,7 @@ export function AdminShell({ children }: AdminShellProps) {
                     src={
                       logoUrl ??
                       process.env.NEXT_PUBLIC_LOGO_URL ??
-                      "/logo.svg"
+                      withBasePath("/logo.svg")
                     }
                     alt={tCommon("appName")}
                     className="h-12 w-auto"
