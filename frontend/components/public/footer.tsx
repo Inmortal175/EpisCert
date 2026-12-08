@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { retrievePublicInstitution } from "@/lib/api/resources/institution";
+import { DEFAULT_ENTITY_NAME } from "@/lib/public/institution";
 
 // Enlace con área táctil ≥ 44px (RNF de accesibilidad) y foco visible
 const linkClass =
@@ -10,12 +14,28 @@ const linkClass =
 export function Footer() {
   const t = useTranslations("Footer");
   const year = new Date().getFullYear();
+  const [entityName, setEntityName] = useState(DEFAULT_ENTITY_NAME);
+
+  // RN-25.19: nombre público de la entidad; ante un fallo queda el default.
+  useEffect(() => {
+    let active = true;
+    retrievePublicInstitution()
+      .then((data) => {
+        if (active && data?.entity_name) {
+          setEntityName(data.entity_name);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <footer className="border-t bg-background px-4 py-8 text-sm text-muted-foreground sm:px-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1 text-center md:text-left">
-          <p className="font-medium text-foreground">{t("brandName")}</p>
+          <p className="font-medium text-foreground">{entityName}</p>
           <p>{t("description")}</p>
         </div>
 
@@ -36,7 +56,7 @@ export function Footer() {
       </div>
 
       <p className="mx-auto mt-6 max-w-5xl border-t pt-4 text-center text-xs">
-        {t("copyright", { year })}
+        {t("copyright", { year, name: entityName })}
       </p>
     </footer>
   );

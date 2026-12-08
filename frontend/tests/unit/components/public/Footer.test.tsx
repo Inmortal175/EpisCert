@@ -1,10 +1,33 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Footer } from "@/components/public/footer";
+import { retrievePublicInstitution } from "@/lib/api/resources/institution";
 import { renderWithIntl } from "@/tests/unit/test-utils";
 
+vi.mock("@/lib/api/resources/institution", () => ({
+  retrievePublicInstitution: vi.fn(),
+}));
+
 describe("Footer", () => {
+  beforeEach(() => {
+    vi.mocked(retrievePublicInstitution).mockRejectedValue(new Error("offline"));
+  });
+
+  // RN-25.19
+  it("muestra el nombre de la entidad en la identificación y los derechos", async () => {
+    vi.mocked(retrievePublicInstitution).mockResolvedValue({
+      entity_name: "Colegio X",
+    });
+    renderWithIntl(<Footer />);
+
+    const year = new Date().getFullYear();
+    expect(await screen.findByText("Colegio X")).toBeInTheDocument();
+    expect(
+      screen.getByText(`© ${year} Colegio X. Todos los derechos reservados.`),
+    ).toBeInTheDocument();
+  });
+
   it("tiene el enlace de acceso administrativo a /admin", () => {
     renderWithIntl(<Footer />);
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   Award,
+  Building2,
   GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
@@ -31,6 +32,11 @@ export const NAV_ITEMS: { href: string; labelKey: string; Icon: LucideIcon }[] =
   { href: "/admin/certificates", labelKey: "nav.certificates", Icon: Award },
   { href: "/admin/audit", labelKey: "nav.audit", Icon: ScrollText },
   { href: "/admin/settings", labelKey: "nav.settings", Icon: Settings },
+  {
+    href: "/admin/settings/institution",
+    labelKey: "nav.institution",
+    Icon: Building2,
+  },
 ];
 
 interface AdminNavProps {

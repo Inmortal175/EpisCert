@@ -48,12 +48,11 @@
     }
   },
   "Footer": {
-    "brandName": "Sistema de Generación de Certificados",
     "description": "Verifique la autenticidad de los certificados emitidos por el sistema.",
     "navLabel": "Enlaces del pie de página",
     "searchLink": "Buscar certificados",
     "adminLink": "Acceso administrativo",
-    "copyright": "© {year} Sistema de Generación de Certificados. Todos los derechos reservados."
+    "copyright": "© {year} {name}. Todos los derechos reservados."
   },
   "Emails": {
     "settingsTitle": "Configuración SMTP",
@@ -107,7 +106,8 @@
       "templates": "Plantillas",
       "certificates": "Certificados",
       "audit": "Auditoría",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "institution": "Identidad"
     }
   },
   "Dashboard": {

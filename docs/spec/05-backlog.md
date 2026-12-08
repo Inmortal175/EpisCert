@@ -411,9 +411,10 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-219 | Backend: API `GET/PUT /institution-settings` y `GET /public/institution-settings` | RF-25 | done | T-218 |
 | T-220 | Backend: metadatos del PDF parametrizados (composers, `inject_qr`, emisión) | RF-25, RNF-03 | done | T-218 |
 | T-221 | Backend: `EmailSendingService` usa asunto y cuerpo configurados; `from_name` en `From` | RF-25, RF-22 | done | T-218 |
-| T-222 | Frontend: `/admin/settings/institution` (identidad visual y textos), nombre público en pie y título. **Hecho**: página, formulario, enlace desde Configuración. **Pendiente**: nombre público en pie y título, enlace en la barra lateral | RF-25 | in_progress | T-219 |
+| T-222 | Frontend: `/admin/settings/institution` (identidad visual y textos), nombre público en pie y título, enlace en la barra lateral | RF-25, RN-25.19, RN-25.20 | done | T-219 |
 | T-223 | Corrección del envío de correo por promoción: botón montado, cuota por ventana, PDF obligatorio, 429 con resultado parcial, `Retry-After` por ventana, `force` por esquema, auditoría de cambio de correo | RF-22, RF-03 | done | — |
 | T-224 | Aviso visible de cambio de correo en la importación de Excel (lectura de la auditoría `person_email_updated`) | RF-03, RF-04 | pending | T-223 |
+| T-255 | Corregir las consultas del servidor de Next (tema y nombre): usaban una ruta relativa y siempre caían al valor por defecto | RF-24, RF-25, RN-25.21 | done | T-222 |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

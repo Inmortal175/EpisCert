@@ -948,3 +948,11 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
   - Sin Playwright de la pantalla de emisión en `:prod`.
   - Clave del throttle por DNI en claro, y tiempo constante (RN-11.5, RN-12.5) sin implementar.
   - `make prod-up` no se probó: el stack `:prod` local sigue detenido; debe reconstruirse (`make prod-build`) para incluir `redis>=6.1`.
+
+## Iteración 40: nombre de la entidad en pie y título (T-222, T-255)
+
+- **Spec:** RN-25.19 (pie y título), RN-25.20 (enlace "Identidad"), RN-25.21 (consultas del servidor).
+- **Defecto hallado (T-255):** el layout pedía el tema desde el servidor con una ruta relativa; el `fetch` fallaba en silencio y se usaba siempre el color por defecto.
+- **Tests (rojo → verde):** `server-api.test.ts`, `layout.test.tsx` (reescrito: el anterior solo probaba el mock), `Footer.test.tsx`, `admin-nav.test.tsx`.
+- **Implementación:** `lib/public/server-api.ts`, `generateMetadata`, `Footer`, ítem de navegación.
+- **Verificación (stack dev):** `vitest` 330/330, `tsc` y `eslint` sin errores; la home responde con el nombre configurado en `<title>` y `--primary` configurado.

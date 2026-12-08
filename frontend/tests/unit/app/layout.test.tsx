@@ -1,68 +1,50 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Mock de next-intl
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn(() => Promise.resolve("es-PE")),
   getMessages: vi.fn(() => Promise.resolve({})),
 }));
-
-// Mock de getPublicThemeSettings
-vi.mock("@/lib/api/resources/theme", () => ({
-  getPublicThemeSettings: vi.fn(),
+vi.mock("next/font/google", () => ({
+  Inter: () => ({ variable: "font-inter" }),
 }));
-
-// Mock de getForegroundColor
-vi.mock("@/lib/theme/contrast", () => ({
-  getForegroundColor: vi.fn((color: string) =>
-    color === "#000000" ? "#ffffff" : "#000000"
+vi.mock("next/headers", () => ({
+  headers: vi.fn(() =>
+    Promise.resolve(new Headers({ host: "certs.example.org" })),
   ),
 }));
+vi.mock("@/lib/public/server-api", () => ({
+  fetchPublicFromServer: vi.fn(),
+}));
+vi.mock("@/lib/auth", () => ({ AuthProvider: () => null }));
 
-import { getPublicThemeSettings } from "@/lib/api/resources/theme";
+import { generateMetadata } from "@/app/layout";
+import { fetchPublicFromServer } from "@/lib/public/server-api";
 
-describe("RootLayout", () => {
+describe("RootLayout generateMetadata", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("inyecta el color primario en el style cuando el fetch es exitoso", async () => {
-    // Arrancar: mock que devuelve un color
-    const mockThemeSettings = {
-      primary_color: "#ff0000",
-      logo_url: "/api/v1/public/theme-settings/logo",
-      logo_is_default: true,
-      updated_at: "2026-10-09T00:00:00Z",
-    };
+  // RN-25.19
+  it("uses_entity_name_as_tab_title", async () => {
+    vi.mocked(fetchPublicFromServer).mockResolvedValue({
+      entity_name: "Colegio X",
+    });
 
-    vi.mocked(getPublicThemeSettings).mockResolvedValueOnce(
-      mockThemeSettings
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toBe("Colegio X");
+    expect(fetchPublicFromServer).toHaveBeenCalledWith(
+      "/public/institution-settings",
+      "certs.example.org",
     );
-
-    // Cuando: inyectamos el color (simulando lo que hace layout.tsx)
-    // (En un test real necesitaríamos renderizar el componente con RSC)
-    // Por ahora, validamos que el mock está configurado correctamente
-
-    const theme = await getPublicThemeSettings();
-
-    // Entonces: el color debe estar en el resultado
-    expect(theme.primary_color).toBe("#ff0000");
   });
 
-  it("retorna el color default si el fetch falla", async () => {
-    // Arrancar: mock que rechaza
-    vi.mocked(getPublicThemeSettings).mockRejectedValueOnce(
-      new Error("Network error")
-    );
+  it("falls_back_to_default_title_when_backend_fails", async () => {
+    vi.mocked(fetchPublicFromServer).mockResolvedValue(null);
 
-    // Cuando: intentamos fetchear (caerá al catch)
-    // En el layout.tsx real, esto recae al default #2563eb
-    try {
-      await getPublicThemeSettings();
-    } catch {
-      // Esperado
-    }
+    const metadata = await generateMetadata();
 
-    // Entonces: verificamos que el mock fue llamado
-    expect(getPublicThemeSettings).toHaveBeenCalled();
+    expect(metadata.title).toBe("Sistema de Generación de Certificados");
   });
 });
