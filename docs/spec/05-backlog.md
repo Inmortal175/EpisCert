@@ -417,6 +417,9 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-255 | Corregir las consultas del servidor de Next (tema y nombre): usaban una ruta relativa y siempre caían al valor por defecto | RF-24, RF-25, RN-25.21 | done | T-222 |
 | T-256 | Guardar cambios de giro, "solo si no está presellado", imagen o campo aunque sean la única modificación del placement | RF-06, RN-06.14 | done | — |
 | T-257 | Clave del throttle por DNI con HMAC y duración mínima de las respuestas públicas (`PUBLIC_MIN_RESPONSE_MS`) | RF-11, RF-12, RN-11.3, RN-11.5, RN-12.5 | done | — |
+| T-258 | CSP estricta con nonce por petición en las páginas de Next | RNF-35 | done | — |
+| T-259 | E2E ejecutables bajo base path (`PLAYWRIGHT_BASE_URL`), guardia de CSP y E2E de emisión; pruebas desactualizadas corregidas | RF-09, RNF-35 | done | T-258 |
+| T-260 | La pantalla de emisión desmontaba el panel en cada sondeo (sin aviso de detenida ni de éxito) | RF-09, RN-09.15, RN-09.17 | done | T-259 |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

@@ -1,25 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, appPath } from "./base";
 
 import { AUTH_STATE } from "./auth-state";
 
 test.use({ storageState: AUTH_STATE });
 
 test("crea, edita y desactiva un tipo de certificado", async ({ page }) => {
-  const code = `E2E${Date.now()}`;
+  const code = `E2E${Date.now()}`; // sufijo único del nombre
   const name = `Certificado ${code}`;
   const editedName = `${name} editado`;
 
-  await page.goto("/admin/certificate-types");
+  await page.goto("./admin/certificate-types");
   await page.getByRole("link", { name: "Nuevo tipo" }).click();
   await page.waitForURL(
-    (url) => url.pathname === "/admin/certificate-types/new",
+    (url) => url.pathname === appPath("/admin/certificate-types/new"),
   );
 
-  await page.getByLabel("Código").fill(code);
   await page.getByLabel("Nombre").fill(name);
   await page.getByRole("button", { name: "Crear" }).click();
 
-  await page.waitForURL((url) => url.pathname === "/admin/certificate-types");
+  await page.waitForURL((url) => url.pathname.endsWith("/configure-fields"));
+  await page.goto("./admin/certificate-types");
   const row = page.getByRole("row", { name: new RegExp(code) });
   await expect(row).toBeVisible();
 
@@ -27,7 +27,7 @@ test("crea, edita y desactiva un tipo de certificado", async ({ page }) => {
   await page.getByLabel("Nombre").fill(editedName);
   await page.getByRole("button", { name: "Guardar" }).click();
 
-  await page.waitForURL((url) => url.pathname === "/admin/certificate-types");
+  await page.waitForURL((url) => url.pathname === appPath("/admin/certificate-types"));
   const editedRow = page.getByRole("row", { name: new RegExp(code) });
   await expect(editedRow).toContainText(editedName);
 
@@ -41,7 +41,7 @@ test("crea, edita y desactiva un tipo de certificado", async ({ page }) => {
 });
 
 test("valida el formulario de creación", async ({ page }) => {
-  await page.goto("/admin/certificate-types/new");
+  await page.goto("./admin/certificate-types/new");
 
   await page.getByRole("button", { name: "Crear" }).click();
 
@@ -51,9 +51,9 @@ test("valida el formulario de creación", async ({ page }) => {
 });
 
 test("filtra los tipos por estado", async ({ page }) => {
-  await page.goto("/admin/certificate-types");
+  await page.goto("./admin/certificate-types");
 
-  const combo = page.getByRole("combobox");
+  const combo = page.getByRole("combobox").filter({ hasText: /Todos|Solo/ });
   await combo.click();
   await page.getByRole("option", { name: "Solo inactivos" }).click();
 

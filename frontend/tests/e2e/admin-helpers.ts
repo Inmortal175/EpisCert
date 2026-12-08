@@ -16,7 +16,7 @@ export async function createCertificateType(
   request: APIRequestContext,
 ): Promise<string> {
   const code = uniqueCode("E2E");
-  const response = await request.post("/api/v1/certificate-types", {
+  const response = await request.post("./api/v1/certificate-types", {
     data: { name: `Tipo ${code}`, active: true },
   });
   const body = await response.json();
@@ -30,7 +30,7 @@ export async function createField(
   key = "nombre",
 ): Promise<void> {
   const response = await request.post(
-    `/api/v1/certificate-types/${certificateTypeId}/fields`,
+    `./api/v1/certificate-types/${certificateTypeId}/fields`,
     {
       data: {
         key,
@@ -50,7 +50,7 @@ export async function createTemplate(
   request: APIRequestContext,
   certificateTypeId: string,
 ): Promise<string> {
-  const response = await request.post("/api/v1/templates", {
+  const response = await request.post("./api/v1/templates", {
     data: {
       certificate_type_id: certificateTypeId,
       name: `Plantilla ${uniqueCode("P")}`,
@@ -67,7 +67,7 @@ export async function createTemplateVersion(
   templateId: string,
 ): Promise<string> {
   const response = await request.post(
-    `/api/v1/templates/${templateId}/versions`,
+    `./api/v1/templates/${templateId}/versions`,
     {
       multipart: {
         pdf: {
@@ -101,7 +101,7 @@ export async function selectDefaultPlacement(page: Page): Promise<void> {
 
 export async function fetchPlacements(page: Page, versionId: string) {
   const response = await page.request.get(
-    `/api/v1/template-versions/${versionId}/placements`,
+    `./api/v1/template-versions/${versionId}/placements`,
   );
   return await response.json();
 }

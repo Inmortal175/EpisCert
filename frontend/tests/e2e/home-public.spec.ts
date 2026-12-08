@@ -1,9 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, appPath } from "./base";
 
 test("la home pública busca por DNI y muestra el acceso admin", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   await expect(page.getByLabel("DNI")).toBeVisible();
   await page.getByLabel("DNI").fill("00000000");
@@ -15,5 +15,5 @@ test("la home pública busca por DNI y muestra el acceso admin", async ({
 
   await expect(
     page.getByRole("link", { name: "Acceso administrativo" }),
-  ).toHaveAttribute("href", "/admin");
+  ).toHaveAttribute("href", appPath("/admin"));
 });

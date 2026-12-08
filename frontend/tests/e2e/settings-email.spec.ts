@@ -1,15 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 
 import { AUTH_STATE } from "./auth-state";
 
 test.use({ storageState: AUTH_STATE });
 
 test("guarda y persiste la configuración SMTP", async ({ page }) => {
-  await page.goto("/admin/settings/email");
+  const loaded = page.waitForResponse((r) => r.url().endsWith("/email-settings"));
+  await page.goto("./admin/settings/email");
+  await loaded;
+  await page.waitForLoadState("networkidle");
 
   await page.getByLabel("Host").fill("smtp.gmail.com");
   await page.getByLabel("Usuario").fill("sender@example.com");
-  await page.getByLabel("Contraseña").fill("app-password");
+  await page.getByLabel("Contraseña", { exact: true }).fill("app-password");
   await page.getByLabel("Correo del remitente").fill("sender@example.com");
   await page.getByRole("button", { name: "Guardar" }).click();
 

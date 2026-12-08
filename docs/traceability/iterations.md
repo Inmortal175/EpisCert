@@ -977,3 +977,10 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Implementación:** `salted_hmac` en `PublicDniThrottle`, `MinimumResponseTimeMixin` en las tres vistas públicas.
 - **Costo conocido:** con gunicorn síncrono, la espera ocupa un worker: con 100 ms el techo es de unas 10 consultas públicas por segundo por worker. Ajustable o desactivable por variable.
 - **Verificación (Docker):** suite backend en verde, `ruff`, `lint-imports` 4/4.
+
+## Iteración 44: CSP, E2E bajo /cert y pantalla de emisión (T-258..T-260)
+
+- **CSP (T-258):** `lib/csp.ts` + `middleware.ts`, nonce por petición. Tests `csp.test.ts` (rojo → verde).
+- **E2E (T-259):** rutas relativas a `PLAYWRIGHT_BASE_URL`; toda prueba falla ante una violación de CSP. Había pruebas desactualizadas (código de tipo autogenerado, selectores ambiguos, punto de arrastre fuera de la ventana, escritura antes de cargar el formulario).
+- **Defecto hallado por el E2E (T-260):** cada sondeo desmontaba `IssuePanel`; no se veía "Emisión completada." y la detección de lote detenido no podía dispararse. Además un lote que terminaba antes del primer sondeo no se confirmaba. Dos tests unitarios en rojo y luego en verde.
+- **Verificación (producción local reconstruida, base aislada `cert_e2e`, worker real, `ISSUANCE_ASYNC_THRESHOLD=2`):** Playwright 34/34 bajo `https://localhost:8443/cert`; `vitest` 341/341.

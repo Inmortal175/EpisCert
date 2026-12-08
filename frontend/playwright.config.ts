@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+// Con PLAYWRIGHT_BASE_URL se prueba un stack ya levantado (p. ej. `:prod` en
+// `https://host/cert`); sin ella se levanta `npm run dev`.
+const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
+const baseURL = (externalBaseUrl ?? "http://localhost:3000").replace(/\/?$/, "/");
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -11,6 +14,8 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL,
+    // El edge local usa un certificado autofirmado.
+    ignoreHTTPSErrors: true,
     trace: "on-first-retry",
   },
   projects: [
@@ -19,10 +24,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm run dev",
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: externalBaseUrl
+    ? undefined
+    : {
+        command: "npm run dev",
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
 });

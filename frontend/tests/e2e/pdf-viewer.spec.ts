@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 
 import {
   createCertificateType,
@@ -14,7 +14,7 @@ test("abre el PDF en un modal y cierra con Esc", async ({ page }) => {
   const templateId = await createTemplate(page.request, certificateTypeId);
   await createTemplateVersion(page.request, templateId);
 
-  await page.goto(`/admin/templates/${templateId}`);
+  await page.goto(`./admin/templates/${templateId}`);
   await page.getByRole("button", { name: "Ver PDF" }).first().click();
 
   const dialog = page.getByRole("dialog");

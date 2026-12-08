@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, appPath, ADMIN_USER, ADMIN_PASSWORD } from "./base";
 
 test("usuario sin sesión es redirigido de /admin a /login", async ({
   page,
 }) => {
-  await page.goto("/admin");
+  await page.goto("./admin");
 
-  await page.waitForURL((url) => url.pathname === "/login");
+  await page.waitForURL((url) => url.pathname === appPath("/login"));
   await expect(
     page.getByRole("heading", { level: 1, name: "Iniciar sesión" }),
   ).toBeVisible();
@@ -14,17 +14,17 @@ test("usuario sin sesión es redirigido de /admin a /login", async ({
 test("la página de login muestra los campos del formulario", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("./login");
 
   await expect(page.getByLabel("Usuario")).toBeVisible();
-  await expect(page.getByLabel("Contraseña")).toBeVisible();
+  await expect(page.getByLabel("Contraseña", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ingresar" })).toBeVisible();
 });
 
 test("el formulario vacío muestra validación del lado del cliente", async ({
   page,
 }) => {
-  await page.goto("/login");
+  await page.goto("./login");
 
   await page.getByRole("button", { name: "Ingresar" }).click();
 
@@ -32,10 +32,10 @@ test("el formulario vacío muestra validación del lado del cliente", async ({
 });
 
 test("credenciales inválidas muestran un error", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("./login");
 
   await page.getByLabel("Usuario").fill(`sin-acceso-${Date.now()}`);
-  await page.getByLabel("Contraseña").fill("clave-incorrecta");
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave-incorrecta");
   await page.getByRole("button", { name: "Ingresar" }).click();
 
   await expect(
@@ -47,13 +47,13 @@ test("login válido entra a /admin y logout cierra la sesión", async ({
   page,
   context,
 }) => {
-  await page.goto("/login");
+  await page.goto("./login");
 
-  await page.getByLabel("Usuario").fill("admin");
-  await page.getByLabel("Contraseña").fill("admin123");
+  await page.getByLabel("Usuario").fill(ADMIN_USER);
+  await page.getByLabel("Contraseña", { exact: true }).fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Ingresar" }).click();
 
-  await page.waitForURL((url) => url.pathname === "/admin");
+  await page.waitForURL((url) => url.pathname === appPath("/admin"));
   await expect(
     page.getByRole("heading", { level: 1, name: "Panel de control" }),
   ).toBeVisible();
@@ -64,7 +64,7 @@ test("login válido entra a /admin y logout cierra la sesión", async ({
   ).toBe(true);
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
-  await page.waitForURL((url) => url.pathname === "/login");
+  await page.waitForURL((url) => url.pathname === appPath("/login"));
 
   const cookiesAfterLogout = await context.cookies();
   expect(

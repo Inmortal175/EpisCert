@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./base";
 
 import {
   canvasBox,
@@ -19,7 +21,7 @@ async function openEditor(page: Page): Promise<string> {
   const templateId = await createTemplate(page.request, certificateTypeId);
   const versionId = await createTemplateVersion(page.request, templateId);
 
-  await page.goto(`/admin/templates/${templateId}/versions/${versionId}`);
+  await page.goto(`./admin/templates/${templateId}/versions/${versionId}`);
   await canvasBox(page);
   await page.getByRole("button", { name: "Agregar" }).first().click();
   return versionId;

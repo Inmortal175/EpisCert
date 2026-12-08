@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+
+import { expect, test } from "./base";
 
 import { AUTH_STATE } from "./auth-state";
 
-test.use({ storageState: AUTH_STATE });
+// Ventana alta: el campo por defecto queda a ~720 px y debe ser visible para arrastrarlo.
+test.use({ storageState: AUTH_STATE, viewport: { width: 1280, height: 1100 } });
 
 const PDF_FIXTURE = path.resolve(
   process.cwd(),
@@ -20,7 +23,7 @@ async function createCertificateType(
   request: APIRequestContext,
 ): Promise<string> {
   const code = uniqueCode("EDT");
-  const response = await request.post("/api/v1/certificate-types", {
+  const response = await request.post("./api/v1/certificate-types", {
     data: { code, name: `Tipo ${code}`, active: true },
   });
   const body = await response.json();
@@ -33,7 +36,7 @@ async function createTemplate(
   request: APIRequestContext,
   certificateTypeId: string,
 ): Promise<string> {
-  const response = await request.post("/api/v1/templates", {
+  const response = await request.post("./api/v1/templates", {
     data: {
       certificate_type_id: certificateTypeId,
       name: `Plantilla ${uniqueCode("P")}`,
@@ -50,7 +53,7 @@ async function createVersion(
   templateId: string,
 ): Promise<string> {
   const response = await request.post(
-    `/api/v1/templates/${templateId}/versions`,
+    `./api/v1/templates/${templateId}/versions`,
     {
       multipart: {
         pdf: {
@@ -73,7 +76,7 @@ async function createField(
   key = "nombre",
 ): Promise<void> {
   const response = await request.post(
-    `/api/v1/certificate-types/${certificateTypeId}/fields`,
+    `./api/v1/certificate-types/${certificateTypeId}/fields`,
     {
       data: {
         key,
@@ -94,7 +97,7 @@ async function setupEditor(page: import("@playwright/test").Page) {
   await createField(page.request, certificateTypeId);
   const templateId = await createTemplate(page.request, certificateTypeId);
   const versionId = await createVersion(page.request, templateId);
-  await page.goto(`/admin/templates/${templateId}/versions/${versionId}`);
+  await page.goto(`./admin/templates/${templateId}/versions/${versionId}`);
   await expect(page.locator("canvas").first()).toBeVisible({
     timeout: 20_000,
   });
@@ -124,7 +127,7 @@ async function fetchPlacements(
   versionId: string,
 ) {
   const response = await page.request.get(
-    `/api/v1/template-versions/${versionId}/placements`,
+    `./api/v1/template-versions/${versionId}/placements`,
   );
   return await response.json();
 }
@@ -133,7 +136,7 @@ test("sube una versión y abre el editor", async ({ page }) => {
   const certificateTypeId = await createCertificateType(page.request);
   const templateId = await createTemplate(page.request, certificateTypeId);
 
-  await page.goto(`/admin/templates/${templateId}`);
+  await page.goto(`./admin/templates/${templateId}`);
   await page.getByRole("button", { name: "Nueva versión" }).click();
   await page.setInputFiles('input[type="file"]', PDF_FIXTURE);
   await expect(page.getByText(/sample\.pdf/)).toBeVisible();
@@ -150,7 +153,7 @@ test("renderiza el PDF en el editor", async ({ page }) => {
   const templateId = await createTemplate(page.request, certificateTypeId);
   const versionId = await createVersion(page.request, templateId);
 
-  await page.goto(`/admin/templates/${templateId}/versions/${versionId}`);
+  await page.goto(`./admin/templates/${templateId}/versions/${versionId}`);
 
   await expect(page.locator("canvas").first()).toBeVisible({
     timeout: 20_000,
