@@ -10,6 +10,7 @@ import { PageHeader, type Breadcrumb } from "@/components/admin/page-header";
 import { AddParticipantDialog } from "@/components/admin/enrollments/add-participant-dialog";
 import { EditEnrollmentDialog } from "@/components/admin/enrollments/edit-enrollment-dialog";
 import { ParticipantActions } from "@/components/admin/enrollments/participant-actions";
+import { OrderPanel } from "@/components/admin/signing/order-panel";
 import { SendEmailsButton } from "@/components/admin/enrollments/send-emails-button";
 import { TemplateDownloadButton } from "@/components/admin/enrollments/template-download-button";
 import { DataTable, type Column } from "@/components/data/data-table";
@@ -182,6 +183,8 @@ export default function EnrollmentDetailPage() {
       <p className="text-sm text-muted-foreground">
         {formatDateTime(data.created_at)}
       </p>
+
+      <OrderPanel enrollmentId={id} />
 
       <h2 className="text-lg font-semibold">{t("people")}</h2>
       <DataTable

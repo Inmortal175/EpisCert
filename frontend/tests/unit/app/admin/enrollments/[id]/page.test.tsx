@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
+vi.mock("@/components/admin/signing/order-panel", () => ({ OrderPanel: () => null }));
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "e1" }),
 }));

@@ -2352,6 +2352,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/certificates/{token}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descargar el PDF firmado de la orden de emisión del certificado
+         * @description Solo existe para certificados emitidos bajo una orden firmada (RN-26.21).
+         *     Responde 404 si el certificado no tiene orden o si alguna firma declara
+         *     lugar o contacto del firmante (RN-26.28): ese PDF no se publica.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF firmado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Token o orden no encontrados */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Token expirado */
+                410: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -2992,6 +3054,438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar firmantes autorizados (activos o no) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Firmantes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Signer"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Registrar un firmante autorizado (INV-16) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SignerCreate"];
+                };
+            };
+            responses: {
+                /** @description Firmante registrado */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Signer"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signers/{dni}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Quitar la autorización de un firmante (conserva su historial) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dni: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Firmante desactivado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issuance-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar órdenes de emisión (más recientes primero) */
+        get: {
+            parameters: {
+                query?: {
+                    enrollment_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Órdenes */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuanceOrder"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Crear la orden de emisión de una promoción lista (RN-26.3) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IssuanceOrderCreate"];
+                };
+            };
+            responses: {
+                /** @description Orden creada, en espera de firmas */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuanceOrder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issuance-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalle y estado derivado de una orden (RN-26.19) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    order_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Orden */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuanceOrder"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issuance-orders/{order_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descargar el PDF vigente de la orden (el último firmado, o el inicial) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    order_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF de la orden */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Sin cambios (ETag) */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issuance-orders/{order_id}/signatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importar el PDF firmado con DNIe (una firma por archivo, RN-26.11, RN-26.12) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    order_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Firma aceptada (o ya importada); orden con su estado actual */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuanceOrder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+                /** @description Archivo demasiado grande (signed_pdf_too_large) */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Firma o certificado rechazado; el código indica el motivo (signature_invalid, signer_certificate_invalid, signed_pdf_not_derived_from_order, ...) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lista de confianza no disponible (trust_list_unavailable) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issuance-orders/{order_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular la orden (motivo obligatorio, RN-26.9) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    order_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Orden anulada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IssuanceOrder"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signing-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver si la emisión exige una orden firmada (RN-26.1) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ajuste */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningSettings"];
+                    };
+                };
+            };
+        };
+        /** Activar o desactivar el requisito (desactivarlo siempre se permite, RN-26.2) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SigningSettings"];
+                };
+            };
+            responses: {
+                /** @description Ajuste guardado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SigningSettings"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3387,6 +3881,21 @@ export interface components {
             revocation_reason?: string | null;
             /** Format: uri */
             download_url?: string | null;
+            /** @description Orden firmada bajo la que se emitió (RN-26.21). `null` si se emitió sin orden. */
+            order?: {
+                code: string;
+                required_signatures: number;
+                signed: number;
+                signers: {
+                    name: string;
+                    role: string;
+                    /** Format: date-time */
+                    signed_at?: string | null;
+                }[];
+                /** @description Prueba de pertenencia recalculada por el servidor */
+                proof_valid: boolean;
+                signed_pdf_available: boolean;
+            } | null;
         };
         AuditLogRead: {
             /** Format: uuid */
@@ -3511,6 +4020,64 @@ export interface components {
         };
         EmailLogList: components["schemas"]["PaginationMeta"] & {
             results?: components["schemas"]["EmailLogRead"][];
+        };
+        Signer: {
+            dni: string;
+            full_name: string;
+            active: boolean;
+        };
+        SignerCreate: {
+            /** @description 8 dígitos */
+            dni: string;
+            full_name: string;
+            certificate_fingerprint?: string;
+        };
+        IssuanceOrderCreate: {
+            /** Format: uuid */
+            enrollment_id: string;
+            slots: {
+                role?: string;
+                designated_dni?: string | null;
+            }[];
+        };
+        IssuanceOrderSignature: {
+            signer_dni?: string;
+            signer_name?: string;
+            /** Format: date-time */
+            signed_at?: string;
+            /** @enum {string} */
+            signed_at_source?: "system" | "tsa";
+            /** @enum {string} */
+            revocation_method?: "ocsp" | "crl" | "none";
+        };
+        IssuanceOrder: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            enrollment_id: string;
+            /** @enum {string} */
+            state: "awaiting_signatures" | "authorized" | "void";
+            participants_count: number;
+            required_signatures: number;
+            signed: number;
+            missing_slots: number[];
+            data_root?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            voided_at?: string | null;
+            void_reason?: string;
+            slots: {
+                number?: number;
+                role?: string;
+                designated_dni?: string | null;
+                designated_name?: string;
+                signature?: components["schemas"]["IssuanceOrderSignature"] | null;
+            }[];
+        };
+        SigningSettings: {
+            signed_order_required: boolean;
         };
     };
     responses: {

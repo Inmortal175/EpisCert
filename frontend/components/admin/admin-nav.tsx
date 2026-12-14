@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   Award,
   Building2,
+  FileSignature,
   GraduationCap,
   LayoutDashboard,
   LayoutTemplate,
@@ -30,6 +31,7 @@ export const NAV_ITEMS: { href: string; labelKey: string; Icon: LucideIcon }[] =
   },
   { href: "/admin/templates", labelKey: "nav.templates", Icon: LayoutTemplate },
   { href: "/admin/certificates", labelKey: "nav.certificates", Icon: Award },
+  { href: "/admin/signing", labelKey: "nav.signing", Icon: FileSignature },
   { href: "/admin/audit", labelKey: "nav.audit", Icon: ScrollText },
   { href: "/admin/settings", labelKey: "nav.settings", Icon: Settings },
   {

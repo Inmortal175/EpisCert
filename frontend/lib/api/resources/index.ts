@@ -8,3 +8,4 @@ export * from "./enrollments"
 export * from "./persons";
 export * from "./audit-logs";
 export * from "./email";
+export * from "./signing";

@@ -67,6 +67,7 @@
     "save": "Guardar",
     "saved": "Configuración guardada.",
     "test": "Probar conexión",
+    "testing": "Probando…",
     "testSent": "Correo de prueba enviado.",
     "sendButton": "Enviar certificados",
     "confirmSendTitle": "Enviar certificados por email",
@@ -107,7 +108,8 @@
       "certificates": "Certificados",
       "audit": "Auditoría",
       "settings": "Configuración",
-      "institution": "Identidad"
+      "institution": "Identidad",
+      "signing": "Firma de órdenes"
     }
   },
   "Dashboard": {
