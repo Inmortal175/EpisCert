@@ -46,6 +46,9 @@ class DjangoCertificateRepository:
         pdf_uri: str,
         pdf_sha256: str,
         issued_at,
+        order_id=None,
+        order_leaf_index: int | None = None,
+        order_proof: list[str] | None = None,
     ) -> Certificate:
         return Certificate.objects.create(
             person_enrollment=person_enrollment,
@@ -54,4 +57,7 @@ class DjangoCertificateRepository:
             pdf_uri=pdf_uri,
             pdf_sha256=pdf_sha256,
             issued_at=issued_at,
+            order_id=order_id,
+            order_leaf_index=order_leaf_index,
+            order_proof=order_proof,
         )

@@ -34,3 +34,13 @@ class DjangoInstitutionSettingsRepository:
             },
         )
         return identity
+
+    def signed_order_required(self) -> bool:
+        """RN-26.1: si la emisión exige una orden de emisión autorizada."""
+        row = InstitutionSettings.objects.filter(id=1).first()
+        return bool(row and row.signed_order_required)
+
+    def set_signed_order_required(self, value: bool) -> None:
+        InstitutionSettings.objects.update_or_create(
+            id=1, defaults={"signed_order_required": bool(value)}
+        )

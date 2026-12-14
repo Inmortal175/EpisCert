@@ -54,3 +54,18 @@ class Overflow(models.TextChoices):
     CLIP = "clip", "Recortar"
     SHRINK = "shrink", "Reducir"
     WRAP = "wrap", "Ajustar"
+
+
+class SignedAtSource(models.TextChoices):
+    """Origen de la hora de una firma (RN-26.26)."""
+
+    SYSTEM = "system", "Hora de importación del sistema"
+    TSA = "tsa", "Sello de tiempo"
+
+
+class RevocationMethod(models.TextChoices):
+    """Cómo se comprobó la revocación del certificado del firmante (RN-26.27)."""
+
+    OCSP = "ocsp", "OCSP"
+    CRL = "crl", "CRL"
+    NONE = "none", "No comprobada (tolerada y auditada)"

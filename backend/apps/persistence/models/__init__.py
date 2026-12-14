@@ -17,10 +17,12 @@ from .field_definition import FieldDefinition
 from .field_placement import FieldPlacement, PlacementBoundsMixin
 from .image_placement import ImagePlacement
 from .institution_settings import InstitutionSettings
+from .issuance_order import IssuanceOrder, OrderLeaf, OrderSignature, OrderSlot
 from .paragraph_format import ParagraphFormat
 from .person import Person
 from .person_enrollment import PersonEnrollment
 from .revoked_session import RevokedSession
+from .signer import Signer
 from .template import Template
 from .template_version import TemplateVersion
 from .theme_settings import ThemeSettings
@@ -41,11 +43,16 @@ __all__ = [
     "FieldPlacement",
     "ImagePlacement",
     "InstitutionSettings",
+    "IssuanceOrder",
+    "OrderSignature",
+    "OrderLeaf",
+    "OrderSlot",
     "ParagraphFormat",
     "Person",
     "PersonEnrollment",
     "PlacementBoundsMixin",
     "RevokedSession",
+    "Signer",
     "Template",
     "TemplateVersion",
     "ThemeSettings",

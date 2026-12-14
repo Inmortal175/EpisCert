@@ -18,6 +18,8 @@ class InstitutionSettings(TimeStampedModel):
     contact_phone = models.CharField(max_length=30, blank=True, default="")
     website = models.CharField(max_length=200, blank=True, default="")
     address = models.CharField(max_length=200, blank=True, default="")
+    # RF-26, RN-26.1: si es true, emitir exige una orden de emisión autorizada.
+    signed_order_required = models.BooleanField(default=False)
 
     class Meta:
         db_table = "institution_settings"
