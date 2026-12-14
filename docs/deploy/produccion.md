@@ -80,9 +80,48 @@ el base path se incrusta en el build del frontend.
 - En `make prod-logs` la IP registrada por el backend es la del cliente, no la
   del edge ni la de `cert_nginx`.
 
+## Cloudflare
+
+Ver [cloudflare.md](cloudflare.md) para el despliegue con Cloudflare Workers (frontend) y R2 (archivos).
+
 ## Pendiente de confirmar
 
 - **TLS**: `AUTH_COOKIE_SECURE`, HSTS y la redirección a HTTPS asumen HTTPS en
   el edge. Si el edge solo sirve HTTP, el login no funcionará (las cookies
   `Secure` no se envían por HTTP). Hay que habilitar TLS en el edge antes de
   exponer la app.
+
+## Instalación manual con imágenes precompiladas (T-264)
+
+Alternativa sin Git en el servidor. El paquete contiene `cert_images.tar`,
+`docker-compose.prod.yml`, `.env.prod.example` y `deploy/`.
+
+### Preparar el paquete (en la máquina de desarrollo)
+
+```
+docker compose --env-file .env.prod.example -f docker-compose.prod.yml build backend frontend
+docker save -o <paquete>/cert_images.tar cert_backend:prod cert_frontend:prod postgres:16-alpine redis:7.4-alpine nginx:1.27-alpine
+```
+
+### Instalar (en el servidor, dentro de la carpeta del paquete)
+
+| Comando | Qué hace |
+|---|---|
+| `bash deploy/instalar.sh env` | Genera `.env.prod` (permisos 600) con secretos nuevos. No sobrescribe uno existente. |
+| `bash deploy/instalar.sh up` | Carga las imágenes, crea la red, migra y arranca sin compilar. |
+| `bash deploy/instalar.sh admin` | Crea el usuario administrador. |
+| `bash deploy/instalar.sh edge` | Conecta el nginx público a la red y le añade `location` para `/cert`. Si `nginx -t` falla, restaura el original. |
+| `bash deploy/instalar.sh status` | Estado y logs del worker. |
+
+- SMTP: `smtp.gmail.com:587` por defecto (ADR-020); para otro, anteponer `EMAIL_HOST=... EMAIL_PORT=...` al comando `env`.
+- Nginx público: `simalab-api-nginx-1`, archivo `cuerpo_simalab.conf`. El proxy de la UNSCH termina TLS, por eso se envía `X-Forwarded-Proto: https`.
+- La conexión de red se pierde si se **recrea** el nginx público: volver a ejecutar `edge`.
+- Si el proyecto del nginx público sobrescribe `cuerpo_simalab.conf` al actualizarse, volver a ejecutar `edge`.
+
+### Pruebas del script
+
+`backend/tests/unit/test_install_script.py`, montando `deploy/` en el contenedor:
+
+```
+docker compose -f docker-compose.dev.yml run --rm -v "$PWD/deploy:/deploy:ro" -e DEPLOY_DIR=/deploy backend pytest tests/unit/test_install_script.py --no-cov
+```
