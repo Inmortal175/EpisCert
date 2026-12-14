@@ -20,6 +20,27 @@ class CertificateSummary:
 
 
 @dataclass(frozen=True)
+class OrderSigner:
+    """Quién firmó la orden. Nunca lleva DNI ni metadatos del equipo (RN-26.28)."""
+
+    name: str
+    role: str
+    signed_at: datetime | None
+
+
+@dataclass(frozen=True)
+class SignedOrderView:
+    """Orden bajo la que se emitió el certificado (RN-26.21)."""
+
+    code: str
+    required_signatures: int
+    signed: int
+    signers: tuple[OrderSigner, ...]
+    proof_valid: bool
+    signed_pdf_available: bool
+
+
+@dataclass(frozen=True)
 class CertificateView:
     """Detail returned by verification by QR token."""
 
@@ -28,6 +49,7 @@ class CertificateView:
     status: str
     revoked_at: datetime | None
     revocation_reason: str | None
+    order: SignedOrderView | None = None
 
 
 @dataclass(frozen=True)
@@ -38,3 +60,6 @@ class CertificateDocument:
     pdf_uri: str
     status: str
     pdf_sha256: str = ""
+    order_pdf_uri: str = ""
+    order_pdf_sha256: str = ""
+    order_code: str = ""

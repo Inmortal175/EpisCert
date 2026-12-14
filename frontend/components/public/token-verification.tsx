@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingState } from "@/components/data/loading-state";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { apiBaseUrl } from "@/lib/config";
 import { formatDateTime } from "@/lib/format";
 
 interface TokenVerificationProps {
@@ -24,6 +25,14 @@ type Result = {
   status: "issued" | "revoked";
   revoked_at?: string | null;
   revocation_reason?: string | null;
+  order?: {
+    code: string;
+    required_signatures: number;
+    signed: number;
+    proof_valid: boolean;
+    signed_pdf_available: boolean;
+    signers: { name: string; role: string; signed_at?: string | null }[];
+  } | null;
 };
 
 export function TokenVerification({ token }: TokenVerificationProps) {
@@ -125,6 +134,43 @@ export function TokenVerification({ token }: TokenVerificationProps) {
                 </>
               ) : null}
             </dl>
+
+            {result.order ? (
+              <section aria-labelledby="order-title" className="space-y-2 rounded-md border p-3 text-sm">
+                <h3 id="order-title" className="font-medium">
+                  Orden de emisión
+                </h3>
+                <p>
+                  <span className="font-mono">{result.order.code}</span>{" "}
+                  <span className="text-muted-foreground">
+                    {`${result.order.signed} de ${result.order.required_signatures} firmas`}
+                  </span>
+                </p>
+                <ul className="space-y-1">
+                  {result.order.signers.map((signer) => (
+                    <li key={`${signer.name}-${signer.role}`}>
+                      {signer.name} · {signer.role}
+                      {signer.signed_at ? ` · ${formatDateTime(signer.signed_at)}` : ""}
+                    </li>
+                  ))}
+                </ul>
+                <p className={result.order.proof_valid ? "text-success" : "text-destructive"}>
+                  {result.order.proof_valid
+                    ? "Pertenencia al lote verificada"
+                    : "No se pudo verificar la pertenencia al lote"}
+                </p>
+                {result.order.signed_pdf_available ? (
+                  <a
+                    className="underline"
+                    href={`${apiBaseUrl()}/public/certificates/${token}/order`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Ver orden firmada (PDF)
+                  </a>
+                ) : null}
+              </section>
+            ) : null}
 
             <CertificateActions
               token={token}

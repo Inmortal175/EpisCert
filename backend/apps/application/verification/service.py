@@ -8,15 +8,23 @@ Lookups are cached (RN-11.11, RN-12.7, ADR-026). What is cached is only the
 data read from PostgreSQL; the per-request work (audit, scan_count, expiry
 check against the current time) always runs.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
+from apps.application.pdf_safety import signature_has_sensitive_metadata
 from apps.application.registry import get_repository
 from apps.domain.cache import NullVerificationCache
 from apps.domain.exceptions import DomainError
+from apps.domain.signing.merkle import verify_inclusion
 
-from .dto import CertificateDocument, CertificateSummary, CertificateView
+from .dto import (
+    CertificateDocument,
+    CertificateSummary,
+    CertificateView,
+    OrderSigner,
+    SignedOrderView,
+)
 
 
 @dataclass(frozen=True)
@@ -54,6 +62,8 @@ class VerificationService:
         verification_token_repository: Any | None = None,
         audit_log_repository: Any | None = None,
         verification_cache: Any | None = None,
+        order_repository: Any | None = None,
+        storage: Any | None = None,
     ) -> None:
         self._persons = person_repository or get_repository("person")
         self._certificates = certificate_repository or get_repository("certificate")
@@ -62,6 +72,8 @@ class VerificationService:
         )
         self._audit = audit_log_repository or get_repository("audit_log")
         self._cache = verification_cache or _default_cache()
+        self._orders_port = order_repository
+        self._storage_port = storage
 
     def by_dni(self, dni: str, ip: str = "") -> list[CertificateSummary]:
         """Return a whitelisted summary list; uniform empty list if unknown."""
@@ -101,6 +113,13 @@ class VerificationService:
         """
         return self._resolve_token(token, ip).document
 
+    def order_document_by_token(self, token: str, ip: str = "") -> CertificateDocument:
+        """PDF firmado de la orden bajo la que se emitió el certificado (RN-26.21)."""
+        document = self._resolve_token(token, ip).document
+        if not document.order_pdf_uri:
+            raise DomainError("not_found")
+        return document
+
     def _resolve_token(self, token: str, ip: str = "") -> _TokenLookup:
         lookup = self._cache.get_or_load(
             "token",
@@ -138,11 +157,17 @@ class VerificationService:
         if verification_token is None:
             return _TokenLookup(token_id=None)
         certificate = verification_token.certificate
+        order_view, (order_uri, order_sha, order_code) = self._order_info(certificate)
         return _TokenLookup(
             token_id=verification_token.id,
             expires_at=verification_token.expires_at,
-            view=self._to_view(certificate),
-            document=self._to_document(certificate),
+            view=replace(self._to_view(certificate), order=order_view),
+            document=replace(
+                self._to_document(certificate),
+                order_pdf_uri=order_uri,
+                order_pdf_sha256=order_sha,
+                order_code=order_code,
+            ),
         )
 
     def _record(
@@ -203,3 +228,60 @@ class VerificationService:
     @staticmethod
     def _type_name(certificate: Any) -> str:
         return certificate.template_version.template.certificate_type.name
+
+    # --- Orden firmada (RN-26.21, RN-26.28) ---------------------------------------------
+
+    def _order_repo(self) -> Any:
+        if self._orders_port is None:
+            self._orders_port = get_repository("issuance_order")
+        return self._orders_port
+
+    def _storage(self) -> Any:
+        if self._storage_port is None:
+            self._storage_port = get_repository("storage")
+        return self._storage_port
+
+    def _order_info(self, certificate: Any) -> tuple[SignedOrderView | None, tuple[str, str, str]]:
+        """Resumen público de la orden y, si es publicable, `(uri, sha256, código)` de su PDF."""
+        order_id = getattr(certificate, "order_id", None)
+        if order_id is None:
+            return None, ("", "", "")
+        orders = self._order_repo()
+        order = orders.get(order_id)
+        slots = {slot["number"]: slot["role"] for slot in orders.slots(order_id)}
+        signatures = orders.signatures(order_id)
+        signers = tuple(
+            OrderSigner(
+                name=row["signer_name"],
+                role=slots.get(row["slot_number"], ""),
+                signed_at=row["signed_at"],
+            )
+            for row in signatures
+        )
+        uri, sha = orders.latest_pdf(order_id)
+        publishable = not signature_has_sensitive_metadata(self._storage().get(uri))
+        view = SignedOrderView(
+            code=order.code,
+            required_signatures=order.required_signatures,
+            signed=len(signatures),
+            signers=signers,
+            proof_valid=self._proof_is_valid(certificate, order, orders.leaves(order_id)),
+            signed_pdf_available=publishable,
+        )
+        return view, ((uri, sha, order.code) if publishable else ("", "", order.code))
+
+    @staticmethod
+    def _proof_is_valid(certificate: Any, order: Any, leaves: list[dict[str, Any]]) -> bool:
+        """Recalcula la pertenencia al lote firmado; cualquier dato mal formado da False."""
+        try:
+            index = certificate.order_leaf_index
+            committed = next(row["leaf"] for row in leaves if row["index"] == index)
+            return verify_inclusion(
+                bytes.fromhex(committed),
+                index,
+                order.participants_count,
+                [bytes.fromhex(item) for item in certificate.order_proof],
+                bytes.fromhex(order.data_root),
+            )
+        except (StopIteration, TypeError, ValueError):
+            return False

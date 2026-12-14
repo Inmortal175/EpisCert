@@ -22,6 +22,7 @@ VIEW_FIELDS = {
     "status",
     "revoked_at",
     "revocation_reason",
+    "order",
 }
 
 

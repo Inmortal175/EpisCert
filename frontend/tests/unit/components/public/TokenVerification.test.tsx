@@ -134,3 +134,59 @@ describe("TokenVerification", () => {
     clickSpy.mockRestore();
   });
 });
+
+describe("TokenVerification: orden firmada (RN-26.21)", () => {
+  const withOrder = (over: Record<string, unknown> = {}) => ({
+    ...issuedResult,
+    order: {
+      code: "OE-2026-AB12",
+      required_signatures: 2,
+      signed: 2,
+      proof_valid: true,
+      signed_pdf_available: true,
+      signers: [
+        { name: "Ana Prueba", role: "Director", signed_at: "2026-01-01T10:00:00Z" },
+        { name: "Luis Ríos", role: "Decano", signed_at: "2026-01-01T11:00:00Z" },
+      ],
+      ...over,
+    },
+  });
+
+  it("muestra el código, los firmantes con su cargo y la prueba válida", async () => {
+    getMock.mockResolvedValue({ data: withOrder() });
+    renderWithIntl(<TokenVerification token="tok" />);
+
+    expect(await screen.findByText("OE-2026-AB12")).toBeInTheDocument();
+    expect(screen.getByText(/Ana Prueba/)).toBeInTheDocument();
+    expect(screen.getByText(/Director/)).toBeInTheDocument();
+    expect(screen.getByText(/Luis Ríos/)).toBeInTheDocument();
+    expect(screen.getByText("2 de 2 firmas")).toBeInTheDocument();
+    expect(screen.getByText("Pertenencia al lote verificada")).toBeInTheDocument();
+  });
+
+  it("enlaza al PDF firmado solo si está disponible", async () => {
+    getMock.mockResolvedValue({ data: withOrder() });
+    const { unmount } = renderWithIntl(<TokenVerification token="tok" />);
+    const link = await screen.findByRole("link", { name: "Ver orden firmada (PDF)" });
+    expect(link.getAttribute("href")).toMatch(/\/public\/certificates\/tok\/order$/);
+    unmount();
+
+    getMock.mockResolvedValue({ data: withOrder({ signed_pdf_available: false }) });
+    renderWithIntl(<TokenVerification token="tok" />);
+    await screen.findByText("OE-2026-AB12");
+    expect(screen.queryByRole("link", { name: "Ver orden firmada (PDF)" })).not.toBeInTheDocument();
+  });
+
+  it("advierte cuando la prueba de pertenencia no es válida", async () => {
+    getMock.mockResolvedValue({ data: withOrder({ proof_valid: false }) });
+    renderWithIntl(<TokenVerification token="tok" />);
+    expect(await screen.findByText("No se pudo verificar la pertenencia al lote")).toBeInTheDocument();
+  });
+
+  it("no muestra bloque de orden en certificados emitidos sin orden", async () => {
+    getMock.mockResolvedValue({ data: { ...issuedResult, order: null } });
+    renderWithIntl(<TokenVerification token="tok" />);
+    await screen.findByText("Curso Python");
+    expect(screen.queryByText(/Orden de emisión/)).not.toBeInTheDocument();
+  });
+});

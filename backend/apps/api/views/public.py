@@ -96,3 +96,26 @@ class PublicCertificateDownloadView(MinimumResponseTimeMixin, RateLimitHeadersMi
             pdf_sha256=document.pdf_sha256,
             filename=f"certificate-{document.certificate_id}.pdf",
         )
+
+
+class PublicOrderDownloadView(MinimumResponseTimeMixin, RateLimitHeadersMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+    throttle_classes = [PublicIPThrottle]
+
+    @extend_schema(
+        operation_id="public_order_download",
+        description=(
+            "Descarga el PDF firmado de la orden bajo la que se emitió el certificado "
+            "(RN-26.21). 404 si el certificado no tiene orden o el PDF no es publicable (RN-26.28)."
+        ),
+        responses={200: OpenApiTypes.BINARY},
+    )
+    def get(self, request, token):
+        document = VerificationService().order_document_by_token(token, ip=client_ip(request))
+        return pdf_download_response(
+            request,
+            pdf_uri=document.order_pdf_uri,
+            pdf_sha256=document.order_pdf_sha256,
+            filename=f"orden-{document.order_code}.pdf",
+        )
