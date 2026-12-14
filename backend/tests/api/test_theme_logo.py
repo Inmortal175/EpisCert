@@ -90,3 +90,33 @@ def test_logo_must_be_a_logo_asset(auth_client, storage_tmp_root):
     )
 
     assert response.status_code == 400
+
+
+def _remove_stored_files(root):
+    for path in root.rglob("*.png"):
+        path.unlink()
+
+
+def test_public_logo_falls_back_to_default_when_the_stored_file_is_missing(
+    auth_client, public_client, storage_tmp_root
+):
+    """Un logo configurado cuyo archivo desapareció del disco no debe romper el login (antes: 500)."""
+    created = _upload_logo(auth_client)
+    auth_client.put("/api/v1/theme-settings", {"logo_asset_id": created.json()["id"]}, format="json")
+    _remove_stored_files(storage_tmp_root)
+
+    logo = public_client.get("/api/v1/public/theme-settings/logo")
+
+    assert logo.status_code == 200
+    assert logo["Content-Type"].startswith("image/svg+xml")
+
+
+def test_asset_content_returns_404_when_the_stored_file_is_missing(auth_client, storage_tmp_root):
+    """Antes: 500 con traza; el recurso existe en la base pero su archivo no (RNF de errores)."""
+    created = _upload_logo(auth_client)
+    _remove_stored_files(storage_tmp_root)
+
+    response = auth_client.get(f"/api/v1/assets/{created.json()['id']}/content")
+
+    assert response.status_code == 404
+    assert response["Content-Type"].startswith("application/problem+json")

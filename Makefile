@@ -168,3 +168,10 @@ prod-logs: ## Sigue los logs de producción
 
 prod-ps: ## Estado de los contenedores de producción
 	$(PROD_COMPOSE) ps
+
+# --- Pruebas de carga (k6 en Docker; usar contra STAGING) ---
+.PHONY: load-test
+load-test: ## k6: make load-test BASE_URL=https://staging... PROFILE=smoke|load|peak [TOKEN=.. DNIS=a,b LOAD_TEST_KEY=..]
+	docker run --rm -i -v "$(CURDIR)/load:/load:ro" \
+	  -e BASE_URL -e PROFILE -e TOKEN -e DNIS -e LOAD_TEST_KEY \
+	  grafana/k6:latest run /load/verify.js

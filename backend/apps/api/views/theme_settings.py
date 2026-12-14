@@ -1,4 +1,5 @@
 """Theme settings views (RF-24)."""
+import logging
 from pathlib import Path
 
 from django.http import HttpResponse
@@ -12,8 +13,10 @@ from apps.api.serializers.theme_settings import (
     ThemeSettingsReadSerializer,
     ThemeSettingsWriteSerializer,
 )
-from apps.infrastructure.storage import LocalFilesystemStorage
+from apps.application.registry import get_repository
 from apps.persistence.models import ThemeSettings
+
+logger = logging.getLogger(__name__)
 
 # Logo por defecto del sistema: se sirve siempre que no haya un logo cargado (RF-24).
 DEFAULT_LOGO_PATH = Path(__file__).resolve().parents[2] / "infrastructure" / "branding" / "default_logo.svg"
@@ -83,18 +86,23 @@ class PublicThemeLogoView(APIView):
     def get(self, request):
         """Stream del asset logo del singleton ThemeSettings.
 
-        - 404 si no hay logo_asset configurado.
-        - 200 con el binario si lo hay (cache: immutable, 1 año).
+        - 200 con el binario del logo cargado.
+        - 200 con el logo por defecto si no hay logo configurado o su archivo falta.
         """
         settings_obj = _get_or_default()
         asset = settings_obj.logo_asset if settings_obj.logo_asset_id else None
-        if asset is None:
+        data = None
+        if asset is not None:
+            try:
+                data = get_repository("storage").get(asset.uri)
+            except FileNotFoundError:
+                logger.warning("El archivo del logo %s no existe en el almacenamiento", asset.id)
+        if data is None:
             # Siempre hay logo: sin carga, se sirve el logo por defecto del sistema.
             response = HttpResponse(DEFAULT_LOGO_PATH.read_bytes(), content_type="image/svg+xml")
             response["Cache-Control"] = "no-cache"
             return response
 
-        data = LocalFilesystemStorage().get(asset.uri)
         response = HttpResponse(data, content_type=asset.mime)
         response["Content-Disposition"] = "inline"
         # Sin "immutable": la URL de la página de login no cambia con el logo, así que debe revalidarse.

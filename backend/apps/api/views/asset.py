@@ -1,17 +1,21 @@
 """Asset views (RF-06, T-096/T-098)."""
 import hashlib
+import logging
 
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from apps.api.serializers.asset import AssetReadSerializer, AssetWriteSerializer
+from apps.application.registry import get_repository
 from apps.domain.qr.generator import QrGenerator
-from apps.infrastructure.storage import LocalFilesystemStorage
 from apps.persistence.models import Asset
+
+logger = logging.getLogger(__name__)
 
 
 class AssetViewSet(viewsets.GenericViewSet):
@@ -58,7 +62,7 @@ class AssetViewSet(viewsets.GenericViewSet):
             return Response(AssetReadSerializer(existing).data)
         png = QrGenerator().generate("https://example.invalid/verify")
         sha256 = hashlib.sha256(png).hexdigest()
-        uri = LocalFilesystemStorage().save(png, f"assets/qr/{sha256}.png")
+        uri = get_repository("storage").save(png, f"assets/qr/{sha256}.png")
         asset = Asset.objects.create(
             kind="qr", uri=uri, sha256=sha256, mime="image/png"
         )
@@ -75,7 +79,11 @@ class AssetViewSet(viewsets.GenericViewSet):
     )
     def content(self, request, pk=None):
         asset = self.get_object()
-        data = LocalFilesystemStorage().get(asset.uri)
+        try:
+            data = get_repository("storage").get(asset.uri)
+        except FileNotFoundError as exc:
+            logger.warning("El archivo del asset %s no existe en el almacenamiento", asset.id)
+            raise NotFound("El archivo del recurso no está disponible.") from exc
         response = HttpResponse(data, content_type=asset.mime)
         response["Content-Disposition"] = "inline"
         response["Cache-Control"] = "private, max-age=31536000, immutable"

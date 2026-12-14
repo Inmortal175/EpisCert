@@ -26,7 +26,8 @@ if (!backendUrl) {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   basePath,
-  output: "standalone",
+  // `standalone` es para la imagen Docker; el adaptador de Cloudflare genera su propio paquete.
+  ...(process.env.DEPLOY_TARGET === "cloudflare" ? {} : { output: "standalone" as const }),
   poweredByHeader: false,
   env: {
     NEXT_PUBLIC_API_URL: `${basePath}/api/v1`,

@@ -58,3 +58,13 @@ Thumbs.db
 frontend_tests.log
 .arena/
 .claude/settings.local.json
+
+# Cloudflare Workers (OpenNext)
+frontend/.open-next/
+frontend/.wrangler/
+
+# Raíces de confianza y CRL de la firma con DNIe: datos de despliegue, no código (ver docs/deploy/cloudflare.md)
+backend/trust/
+
+# Fotos del lector de tarjetas usadas como referencia (pesan 6 MB y no son código)
+foto lectora/

@@ -10,9 +10,14 @@ from typing import Any
 from django.utils.crypto import salted_hmac
 from rest_framework.throttling import SimpleRateThrottle
 
+from apps.api.net import client_ip
+
 
 class PublicIPThrottle(SimpleRateThrottle):
     scope = "public_ip"
+
+    def get_ident(self, request) -> str:
+        return client_ip(request)
 
     def get_cache_key(self, request, view) -> str:
         return f"throttle:public_ip:{self.get_ident(request)}"

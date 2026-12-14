@@ -41,5 +41,5 @@ describe("wiki de la aplicación: cobertura de rutas del frontend (RNF-45)", () 
     expect(routes.length).toBeGreaterThan(0);
     const missing = routes.filter((route) => !text.includes(`\`${route}\``));
     expect(missing).toEqual([]);
-  });
+  }, 30_000); // lee todo el wiki con E/S síncrona: en máquinas cargadas supera los 5 s por defecto
 });

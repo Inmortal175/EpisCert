@@ -4,6 +4,9 @@
   "private": true,
   "description": "Frontend del Sistema de Generación de Certificados (Next.js 15)",
   "scripts": {
+    "cf:build": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build",
+    "cf:preview": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
@@ -37,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@playwright/test": "^1.49.1",
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/dom": "^10.4.0",
@@ -54,6 +58,7 @@
     "openapi-typescript": "^7.4.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "wrangler": "^4.173.1"
   }
 }

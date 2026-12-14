@@ -4,6 +4,7 @@ import hashlib
 from rest_framework import serializers
 
 from apps.api.image_validation import detect_image_type, is_within_size_limit
+from apps.application.registry import get_repository
 from apps.persistence.models import Asset
 
 
@@ -37,13 +38,11 @@ class AssetWriteSerializer(serializers.Serializer):
         return value
 
     def create(self, validated_data):
-        from apps.infrastructure.storage import LocalFilesystemStorage
-
         upload = validated_data["file"]
         kind = validated_data["kind"]
         detected = self._detected
         data = upload.read()
-        storage = LocalFilesystemStorage()
+        storage = get_repository("storage")
         key = f"assets/{kind}/{self._sha256}{detected.extension}"
         uri = storage.save(data, key)
         return Asset.objects.create(
