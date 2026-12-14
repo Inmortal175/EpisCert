@@ -6,6 +6,7 @@ from typing import Any
 
 from pypdf import PdfReader
 
+from apps.application.pdf_safety import pdf_has_javascript
 from apps.application.registry import get_repository
 from apps.domain.exceptions import DomainError
 from apps.domain.qr.generator import QrGenerator
@@ -248,69 +249,4 @@ class TemplateVersionService:
 
     @staticmethod
     def _pdf_has_javascript(pdf_bytes: bytes) -> bool:
-        """Detect embedded JavaScript without false positives (RN-06.5).
-
-        A naive substring scan for `/JS` rejects legitimate PDFs whose
-        (possibly compressed) streams happen to contain those bytes. We
-        inspect the PDF object model instead: catalog `/Names`, `/OpenAction`,
-        `/AA`, AcroForm fields and page/annotation actions. The literal
-        `/JavaScript` is still treated as an explicit indicator.
-        """
-        if b"/JavaScript" in pdf_bytes:
-            return True
-        try:
-            reader = PdfReader(io.BytesIO(pdf_bytes))
-            root = reader.trailer.get("/Root")
-            if root is None:
-                return False
-            root = root.get_object() if hasattr(root, "get_object") else root
-            if TemplateVersionService._has_js_names(root):
-                return True
-            if TemplateVersionService._has_js_action(root.get("/OpenAction")):
-                return True
-            if TemplateVersionService._has_js_action(root.get("/AA")):
-                return True
-            acro = root.get("/AcroForm")
-            if acro is not None:
-                acro = acro.get_object() if hasattr(acro, "get_object") else acro
-                for field in acro.get("/Fields", []) or []:
-                    if TemplateVersionService._has_js_action(field):
-                        return True
-            for page in reader.pages:
-                if TemplateVersionService._has_js_action(page.get("/AA")):
-                    return True
-                for annot in page.get("/Annots", []) or []:
-                    if TemplateVersionService._has_js_action(annot):
-                        return True
-        except Exception:  # PDF malformado: rechazar por seguridad
-            return True
-        return False
-
-    @staticmethod
-    def _has_js_names(root) -> bool:
-        names = root.get("/Names")
-        if names is None:
-            return False
-        names = names.get_object() if hasattr(names, "get_object") else names
-        return "/JavaScript" in names
-
-    @staticmethod
-    def _has_js_action(obj, depth: int = 0) -> bool:
-        if obj is None or depth > 8:
-            return False
-        while hasattr(obj, "get_object"):
-            obj = obj.get_object()
-        if isinstance(obj, dict):
-            if obj.get("/S") == "/JavaScript" or "/JS" in obj:
-                return True
-            for key in ("/Next", "/A", "/OpenAction", "/AA"):
-                if key in obj and TemplateVersionService._has_js_action(
-                    obj.get(key), depth + 1
-                ):
-                    return True
-        elif isinstance(obj, (list, tuple)):
-            return any(
-                TemplateVersionService._has_js_action(item, depth + 1)
-                for item in obj
-            )
-        return False
+        return pdf_has_javascript(pdf_bytes)

@@ -8,8 +8,10 @@ from .certificate_revocation import CertificateRevocationRepository
 from .enrollment import EnrollmentRepository
 from .enrollment_batch import EnrollmentBatchRepository
 from .field_definition import FieldDefinitionRepository
+from .issuance_order import IssuanceOrderRepository
 from .person import PersonRepository
 from .person_enrollment import PersonEnrollmentRepository
+from .signer import SignerRepository
 from .template import TemplateRepository
 from .template_version import TemplateVersionRepository
 from .unit_of_work import UnitOfWork
@@ -22,8 +24,10 @@ __all__ = [
     "EnrollmentBatchRepository",
     "EnrollmentRepository",
     "FieldDefinitionRepository",
+    "IssuanceOrderRepository",
     "PersonEnrollmentRepository",
     "PersonRepository",
+    "SignerRepository",
     "TemplateRepository",
     "TemplateVersionRepository",
     "UnitOfWork",

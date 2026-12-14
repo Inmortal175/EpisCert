@@ -24,6 +24,9 @@ class CertificateRepository(Protocol):
         pdf_uri: str,
         pdf_sha256: str,
         issued_at: Any,
+        order_id: Any = None,
+        order_leaf_index: int | None = None,
+        order_proof: list[str] | None = None,
     ) -> Any:
         """Persist and return a new Certificate."""
         ...

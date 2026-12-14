@@ -25,6 +25,7 @@ dependencies = [
     "boto3>=1.34,<2",
     "uuid-utils>=0.10",
     "cryptography>=42.0",
+    "pyhanko>=0.25",
     "jsonschema>=4.0,<5",
     "gunicorn>=22,<24",
 ]
