@@ -1,4 +1,7 @@
 """Email settings views (RF-22)."""
+import logging
+import smtplib
+
 from django.core.mail import EmailMessage
 from drf_spectacular.utils import extend_schema
 from rest_framework.response import Response
@@ -13,6 +16,8 @@ from apps.api.serializers.email_settings import (
 from apps.domain.exceptions import DomainError
 from apps.infrastructure.email.smtp import build_smtp_connection
 from apps.persistence.models import EmailSettings
+
+logger = logging.getLogger(__name__)
 
 
 def _get_or_default() -> EmailSettings:
@@ -50,15 +55,24 @@ class EmailSettingsTestView(APIView):
         responses=EmailTestResultSerializer,
     )
     def post(self, request):
-        to = request.data.get("to")
+        serializer = EmailTestRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        to = serializer.validated_data["to"]
         settings_obj = EmailSettings.objects.first()
         if settings_obj is None or not settings_obj.configured:
             raise DomainError("email_not_configured")
-        EmailMessage(
-            subject="Prueba de configuración SMTP",
-            body="Este es un correo de prueba del sistema de certificados.",
-            from_email=settings_obj.from_email,
-            to=[to],
-            connection=build_smtp_connection(settings_obj),
-        ).send(fail_silently=False)
+        try:
+            EmailMessage(
+                subject="Prueba de configuración SMTP",
+                body="Este es un correo de prueba del sistema de certificados.",
+                from_email=settings_obj.from_email,
+                to=[to],
+                connection=build_smtp_connection(settings_obj),
+            ).send(fail_silently=False)
+        except smtplib.SMTPAuthenticationError as exc:
+            logger.warning("Prueba SMTP: credenciales rechazadas (%s)", exc.smtp_code)
+            raise DomainError("email_authentication_failed") from exc
+        except (smtplib.SMTPException, OSError) as exc:
+            logger.warning("Prueba SMTP: fallo de conexión (%s)", type(exc).__name__)
+            raise DomainError("email_connection_failed") from exc
         return Response({"sent": True, "detail": "Correo de prueba enviado."})

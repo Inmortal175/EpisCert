@@ -43,6 +43,7 @@ export function EmailSettingsForm() {
   const t = useTranslations("Emails");
   const query = useApiQuery("email-settings", getEmailSettings);
   const update = useApiMutation(updateEmailSettings);
+  const connectionTest = useApiMutation(testEmailSettings);
 
   const [values, setValues] = useState<EmailSettingsValues>(EMPTY);
   const [saved, setSaved] = useState(false);
@@ -103,10 +104,10 @@ export function EmailSettingsForm() {
   async function handleTest() {
     setTested(false);
     try {
-      await testEmailSettings(values.from_email ?? "");
+      await connectionTest.mutate(values.from_email ?? "");
       setTested(true);
     } catch {
-      // el error se muestra vía update.error
+      // el motivo se muestra vía connectionTest.error
     }
   }
 
@@ -190,6 +191,7 @@ export function EmailSettingsForm() {
       </div>
 
       {update.error ? <ErrorState message={update.error} /> : null}
+      {connectionTest.error ? <ErrorState message={connectionTest.error} /> : null}
       {saved ? <p className="text-sm text-emerald-600">{t("saved")}</p> : null}
       {tested ? <p className="text-sm text-emerald-600">{t("testSent")}</p> : null}
 
@@ -197,8 +199,13 @@ export function EmailSettingsForm() {
         <Button type="submit" disabled={update.isLoading}>
           {t("save")}
         </Button>
-        <Button type="button" variant="outline" onClick={handleTest}>
-          {t("test")}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleTest}
+          disabled={connectionTest.isLoading}
+        >
+          {connectionTest.isLoading ? t("testing") : t("test")}
         </Button>
       </div>
     </form>
