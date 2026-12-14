@@ -90,6 +90,7 @@ de administrador ([[conceptos/autenticacion-jwt]]). Los errores siguen RFC 7807
 | `/public/verify` | Buscar certificados por DNI (rate limit por IP y DNI). |
 | `/public/verify/{token}` | Estado de un certificado por token o QR. |
 | `/public/certificates/{token}/download` | Descargar el PDF por token. |
+| `/public/certificates/{token}/order` | Descargar el PDF firmado de la orden (si es publicable). |
 
 ## Auditoría y correo
 
@@ -109,6 +110,14 @@ de administrador ([[conceptos/autenticacion-jwt]]). Los errores siguen RFC 7807
 | `/institution-settings` | GET, PUT | Leer y guardar nombre, autor del PDF, datos de contacto (correo, teléfono, web, dirección) y textos del correo. Validación con 400 `application/problem+json`. |
 | `/institution-settings/preview` | POST | HTML del correo de certificado con un borrador y datos de muestra. No guarda ni envía (RN-25.14). |
 | `/public/institution-settings` | GET | Solo el nombre de la entidad (sin autenticación). |
+| `/signers` | GET, POST | Firmantes autorizados a firmar órdenes: listar (activos o no) y registrar por DNI (INV-16). |
+| `/signers/{dni}` | DELETE | Quita la autorización; conserva el historial de sus firmas. |
+| `/issuance-orders` | GET, POST | Listar órdenes (filtro `enrollment_id`) y crear la orden de una promoción `ready` con 1 a 4 espacios de firma (RN-26.3, RN-26.16). |
+| `/issuance-orders/{order_id}` | GET | Detalle con el estado derivado (`awaiting_signatures`, `authorized`, `void`), "n de N" y quién falta (RN-26.19). |
+| `/issuance-orders/{order_id}/pdf` | GET | Descarga el PDF vigente de la orden (el último firmado o el inicial), con ETag. |
+| `/issuance-orders/{order_id}/signatures` | POST | Importa el PDF firmado con DNIe (`multipart`, campo `file`); idempotente; rechaza con 400/403/409/413/422/503 según el motivo (RN-26.11, RN-26.12). |
+| `/issuance-orders/{order_id}/void` | POST | Anula la orden con motivo obligatorio. |
+| `/signing-settings` | GET, PUT | Ver o cambiar `signed_order_required`; desactivarlo siempre se permite (RN-26.2); audita el cambio. |
 
 ## Tema (branding)
 
@@ -123,8 +132,8 @@ Estos endpoints existen en `backend/apps/api/urls.py` pero **no están en el con
 
 ## Totales
 
-- **49 rutas** en `openapi.yaml`. Además, **3 de tema** existen en `urls.py` (runtime) y no están en el contrato.
-- 23 páginas de frontend consumen estos endpoints ([[sintesis/mapa-frontend]]).
+- **58 rutas** en `openapi.yaml`. Además, **3 de tema** existen en `urls.py` (runtime) y no están en el contrato.
+- 24 páginas de frontend consumen estos endpoints ([[sintesis/mapa-frontend]]).
 
 ## Relacionado
 - [[fuentes/adr-indice]] (ADR-012: REST en fase 1) · [[sintesis/flujos-end-to-end]]

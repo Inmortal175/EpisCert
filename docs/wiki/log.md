@@ -51,3 +51,14 @@
 
 ## [2026-12-08] update | Sesión de 12 h revocable (iteración 46)
 - `conceptos/autenticacion-jwt` reescrita en su política; entidad nueva `entidades/revoked-session`. Conteo: 22 modelos.
+
+## [2026-12-13] update | Firma digital con DNIe (iteración 48)
+- Concepto nuevo `conceptos/firma-digital-dnie`; RF-26, RNF-46, INV-15, INV-16 y ADR-027 en `fuentes/*` y en el índice.
+- Reescrito `conceptos/firma-digital-dnie` para la orden de emisión firmada (ADR-027 aceptado); RF-26, INV-15 y ADR-027 actualizados en `fuentes/*`.
+- Cuatro entidades nuevas (`signer`, `issuance-order`, `order-slot`, `order-signature`); `certificate` e `institution-settings` con los campos de la orden. Conteo: 26 modelos.
+
+## [2026-12-13] update | Hojas comprometidas de la orden (T-274)
+- Entidad nueva `order-leaf` (modelo `OrderLeaf`, tabla `order_leaf`, inmutable por trigger). Conteo: 27 modelos.
+
+## [2026-12-13] update | API de firmantes y órdenes (T-275)
+- `sintesis/referencia-api`: 8 rutas nuevas (`/signers`, `/issuance-orders...`, `/signing-settings`); 57 rutas en el contrato.

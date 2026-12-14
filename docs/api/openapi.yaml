@@ -43,6 +43,8 @@ tags:
     description: Auditoría
   - name: email
     description: Envío de certificados por email y configuración SMTP
+  - name: signing
+    description: Firmantes y órdenes de emisión firmadas con DNIe (RF-26)
 
 # ============================================================
 # SEGURIDAD
@@ -1193,6 +1195,41 @@ paths:
               schema: { $ref: "#/components/schemas/Problem" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /public/certificates/{token}/order:
+    get:
+      tags: [verification]
+      summary: Descargar el PDF firmado de la orden de emisión del certificado
+      description: |
+        Solo existe para certificados emitidos bajo una orden firmada (RN-26.21).
+        Responde 404 si el certificado no tiene orden o si alguna firma declara
+        lugar o contacto del firmante (RN-26.28): ese PDF no se publica.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 40
+            maxLength: 64
+      responses:
+        "200":
+          description: PDF firmado
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "404":
+          description: Token o orden no encontrados
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "410":
+          description: Token expirado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   # ============================================================
   # AUDIT
   # ============================================================
@@ -1472,6 +1509,186 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/EmailLogRead" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  # ---------------- Firma con DNIe (RF-26) ----------------
+  /signers:
+    get:
+      tags: [signing]
+      summary: Listar firmantes autorizados (activos o no)
+      responses:
+        "200":
+          description: Firmantes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Signer" }
+    post:
+      tags: [signing]
+      summary: Registrar un firmante autorizado (INV-16)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignerCreate" }
+      responses:
+        "201":
+          description: Firmante registrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Signer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /signers/{dni}:
+    delete:
+      tags: [signing]
+      summary: Quitar la autorización de un firmante (conserva su historial)
+      parameters:
+        - { name: dni, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Firmante desactivado }
+
+  /issuance-orders:
+    get:
+      tags: [signing]
+      summary: Listar órdenes de emisión (más recientes primero)
+      parameters:
+        - { name: enrollment_id, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Órdenes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/IssuanceOrder" }
+    post:
+      tags: [signing]
+      summary: Crear la orden de emisión de una promoción lista (RN-26.3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IssuanceOrderCreate" }
+      responses:
+        "201":
+          description: Orden creada, en espera de firmas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuanceOrder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /issuance-orders/{order_id}:
+    get:
+      tags: [signing]
+      summary: Detalle y estado derivado de una orden (RN-26.19)
+      parameters:
+        - { name: order_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Orden
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuanceOrder" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /issuance-orders/{order_id}/pdf:
+    get:
+      tags: [signing]
+      summary: Descargar el PDF vigente de la orden (el último firmado, o el inicial)
+      parameters:
+        - { name: order_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: PDF de la orden
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        "304": { description: Sin cambios (ETag) }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /issuance-orders/{order_id}/signatures:
+    post:
+      tags: [signing]
+      summary: Importar el PDF firmado con DNIe (una firma por archivo, RN-26.11, RN-26.12)
+      parameters:
+        - { name: order_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Firma aceptada (o ya importada); orden con su estado actual
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuanceOrder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { description: "Archivo demasiado grande (signed_pdf_too_large)", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "422": { description: "Firma o certificado rechazado; el código indica el motivo (signature_invalid, signer_certificate_invalid, signed_pdf_not_derived_from_order, ...)", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "503": { description: "Lista de confianza no disponible (trust_list_unavailable)", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+
+  /issuance-orders/{order_id}/void:
+    post:
+      tags: [signing]
+      summary: Anular la orden (motivo obligatorio, RN-26.9)
+      parameters:
+        - { name: order_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200":
+          description: Orden anulada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuanceOrder" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /signing-settings:
+    get:
+      tags: [signing]
+      summary: Ver si la emisión exige una orden firmada (RN-26.1)
+      responses:
+        "200":
+          description: Ajuste
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SigningSettings" }
+    put:
+      tags: [signing]
+      summary: Activar o desactivar el requisito (desactivarlo siempre se permite, RN-26.2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SigningSettings" }
+      responses:
+        "200":
+          description: Ajuste guardado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SigningSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
 
 # ============================================================
 # COMPONENTS
@@ -2067,6 +2284,26 @@ components:
         revoked_at: { type: string, format: date-time, nullable: true }
         revocation_reason: { type: string, nullable: true }
         download_url: { type: string, format: uri, nullable: true }
+        order:
+          description: Orden firmada bajo la que se emitió (RN-26.21). `null` si se emitió sin orden.
+          nullable: true
+          type: object
+          required: [code, required_signatures, signed, signers, proof_valid, signed_pdf_available]
+          properties:
+            code: { type: string }
+            required_signatures: { type: integer }
+            signed: { type: integer }
+            signers:
+              type: array
+              items:
+                type: object
+                required: [name, role]
+                properties:
+                  name: { type: string }
+                  role: { type: string }
+                  signed_at: { type: string, format: date-time, nullable: true }
+            proof_valid: { type: boolean, description: Prueba de pertenencia recalculada por el servidor }
+            signed_pdf_available: { type: boolean }
         # NO se exponen dni, full_name, ni row_data.
 
     # ---------------- Audit ----------------
@@ -2219,3 +2456,79 @@ components:
             results:
               type: array
               items: { $ref: "#/components/schemas/EmailLogRead" }
+
+    Signer:
+      type: object
+      required: [dni, full_name, active]
+      properties:
+        dni: { type: string }
+        full_name: { type: string }
+        active: { type: boolean }
+
+    SignerCreate:
+      type: object
+      required: [dni, full_name]
+      properties:
+        dni: { type: string, description: "8 dígitos" }
+        full_name: { type: string }
+        certificate_fingerprint: { type: string }
+
+    IssuanceOrderCreate:
+      type: object
+      required: [enrollment_id, slots]
+      properties:
+        enrollment_id: { type: string, format: uuid }
+        slots:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            properties:
+              role: { type: string }
+              designated_dni: { type: string, nullable: true }
+
+    IssuanceOrderSignature:
+      type: object
+      properties:
+        signer_dni: { type: string }
+        signer_name: { type: string }
+        signed_at: { type: string, format: date-time }
+        signed_at_source: { type: string, enum: [system, tsa] }
+        revocation_method: { type: string, enum: [ocsp, crl, none] }
+
+    IssuanceOrder:
+      type: object
+      required: [id, code, enrollment_id, state, participants_count, required_signatures, signed, missing_slots, slots]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        enrollment_id: { type: string, format: uuid }
+        state: { type: string, enum: [awaiting_signatures, authorized, void] }
+        participants_count: { type: integer }
+        required_signatures: { type: integer, minimum: 1, maximum: 4 }
+        signed: { type: integer }
+        missing_slots: { type: array, items: { type: integer } }
+        data_root: { type: string }
+        created_at: { type: string, format: date-time }
+        voided_at: { type: string, format: date-time, nullable: true }
+        void_reason: { type: string }
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              number: { type: integer }
+              role: { type: string }
+              designated_dni: { type: string, nullable: true }
+              designated_name: { type: string }
+              signature:
+                nullable: true
+                allOf:
+                  - $ref: "#/components/schemas/IssuanceOrderSignature"
+
+    SigningSettings:
+      type: object
+      required: [signed_order_required]
+      properties:
+        signed_order_required: { type: boolean }

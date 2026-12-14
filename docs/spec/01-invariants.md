@@ -427,6 +427,74 @@ Característica: Auditoría inmutable
 
 ---
 
+## INV-15 — Una orden autorizada es inmutable y ata la emisión
+
+**Justificación**: RF-26, RN-26.5, RN-26.9, RN-26.10, RN-26.16..RN-26.19. La orden de emisión firmada con DNIe no se modifica una vez autorizada, solo se acepta la siguiente firma en orden (de 1 a 4), y ningún certificado se emite fuera de la orden cuando esta es obligatoria.
+
+```gherkin
+# language: es
+Característica: Orden de emisión firmada
+  Escenario: No se firma una orden ya autorizada
+    Dado una orden con todas sus firmas (N de N)
+    Cuando se intenta firmar de nuevo
+    Entonces el sistema lo rechaza con "order_already_authorized"
+
+  Escenario: Solo se acepta la siguiente firma en orden
+    Dado una orden con 2 de 3 firmas
+    Cuando se intenta firmar el espacio 1 de nuevo o el espacio 4
+    Entonces el sistema lo rechaza con "signature_slot_out_of_order"
+
+  Escenario: El mismo firmante no firma dos espacios
+    Cuando el mismo Signer intenta firmar otro espacio de la misma orden
+    Entonces el sistema lo rechaza con "signer_already_signed"
+
+  Escenario: El número de firmas requeridas está acotado
+    Cuando se crea una orden con 0 o más de 4 firmas requeridas
+    Entonces el sistema la rechaza con "invalid_required_signatures"
+
+  Escenario: Solo se guarda un PDF cuya firma verifica
+    Dado una firma importada cuyo PDF no verifica (ByteRange, resumen o cadena)
+    Entonces el PDF no se guarda y la orden conserva sus firmas anteriores
+
+  Escenario: Cambiar la promoción anula la orden
+    Dado una orden en espera o autorizada
+    Cuando cambian los participantes, los campos o la plantilla
+    Entonces la orden queda anulada y no habilita la emisión
+
+  Escenario: Sin orden autorizada no se emite cuando es obligatoria
+    Dado signed_order_required activo
+    Cuando se intenta emitir sin una orden autorizada
+    Entonces el sistema lo rechaza con "signed_order_required"
+
+  Escenario: Un certificado debe pertenecer al lote firmado
+    Cuando la hoja recalculada de un participante no coincide con el data_root
+    Entonces esa fila falla con "order_data_mismatch" y no se emite
+```
+
+---
+
+## INV-16 — Solo firma un firmante autorizado con certificado válido
+
+**Justificación**: RF-26, RN-26.6, RN-26.8. La firma exige un `Signer` registrado (DNI único) y un certificado X.509 de RENIEC vigente, no revocado y con uso de clave adecuado.
+
+```gherkin
+# language: es
+Característica: Firmante autorizado
+  Escenario: DNIe válido pero no registrado
+    Cuando firma un DNIe cuyo DNI no está en la lista de firmantes
+    Entonces se rechaza con "signer_not_authorized"
+
+  Escenario: Certificado inválido
+    Cuando el certificado está vencido, revocado, de una raíz no confiable o sin uso de firma
+    Entonces se rechaza con "signer_certificate_invalid"
+
+  Escenario: Un DNI solo puede registrarse una vez
+    Cuando se registra un segundo Signer con el mismo DNI
+    Entonces la base de datos lo rechaza
+```
+
+---
+
 ## Resumen de invariantes
 
 | ID | Descripción | Capa de enforcement | Test |
@@ -445,3 +513,5 @@ Característica: Auditoría inmutable
 | INV-12 | EmailSettings singleton + password cifrado | DB unique + cifrado Fernet | ✅ |
 | INV-13 | Tema visual único y legible | DB CHECK + validador | ✅ |
 | INV-14 | AuditLog inmutable | DB trigger | ✅ |
+| INV-15 | Orden de emisión autorizada inmutable y que ata la emisión | Servicio + dominio | ⏳ |
+| INV-16 | Solo firma un firmante autorizado con certificado válido | DB UNIQUE + dominio | ⏳ |

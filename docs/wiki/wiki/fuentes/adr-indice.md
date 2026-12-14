@@ -1,11 +1,11 @@
 ---
-title: "Índice de decisiones de arquitectura (ADR-001 a ADR-026)"
+title: "Índice de decisiones de arquitectura (ADR-001 a ADR-027)"
 type: fuente
 tags: [adr, decisiones, arquitectura, indice]
 source: ["docs/adr/"]
 ---
 
-# Índice de decisiones de arquitectura (ADR-001 a ADR-026)
+# Índice de decisiones de arquitectura (ADR-001 a ADR-027)
 
 Fuente: carpeta `docs/adr/` con 26 ADR. Cada uno tiene contexto, opciones
 evaluadas, decisión, consecuencias y requisitos afectados. Esta página resume la
@@ -56,6 +56,7 @@ decisión de cada uno y enlaza la explicación en la wiki.
 | ADR-024 | Branding (color + logo) con SSR inline en `layout.tsx`, timeout 300 ms y valor por defecto. Estado: Aceptado. | [[conceptos/branding-y-tema]] |
 | ADR-025 | Identidad institucional (nombre, autor del PDF, asunto y cuerpo del correo) como singleton en base de datos, con valores neutros y sin variables de entorno. | [[entidades/institution-settings]] |
 | ADR-026 | Celery (no Kafka) para lotes mayores que `ISSUANCE_ASYNC_THRESHOLD`, con `202` y avance en `GET /enrollments/{id}`; caché de verificación en Redis invalidado solo por cambios del administrador (clave HMAC, sin DNI en claro); `ETag`/`304` en descargas; los PDFs no van a Redis. | [[conceptos/emision-por-lote]] |
+| ADR-027 | Orden de emisión firmada con DNIe 3.0 (de 1 a 4 firmas, árbol de Merkle, validación con la TSL de INDECOPI y OCSP/CRL de RENIEC) en vez de firmar cada certificado; el sello visual queda como respaldo; Firma Perú web y el agente local, bloqueados. | [[conceptos/firma-digital-dnie]] |
 
 ## Notas
 - ADR-024 cita RF-24, INV-13 y US-11, que **no están declarados** en la spec. Ver [[sintesis/inconsistencias-detectadas]].

@@ -21,6 +21,7 @@ o el asunto y cuerpo del correo.
 | `certificate_email_subject` | texto ≤ 150 | Obligatorio. Sin saltos de línea. |
 | `certificate_email_body` | texto | Obligatorio. Debe incluir `{verification_url}`; admite `{entity_name}` y `{full_name}`, sin conversiones ni formatos. |
 | `contact_email`, `contact_phone`, `website`, `address` | texto ≤ 254 / 30 / 200 / 200 | Opcionales (RN-25.12). Vacío = no se muestra en el pie del correo. `website` debe empezar por `http://` o `https://`.
+| `signed_order_required` | booleano | Por defecto `false`. Si es `true`, emitir exige una orden de emisión autorizada (RN-26.1). Ver [[conceptos/firma-digital-dnie]]. |
 | `created_at`, `updated_at` | fechas | De `TimeStampedModel`. |
 
 ## Reglas

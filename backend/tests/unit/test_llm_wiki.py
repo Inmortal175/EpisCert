@@ -93,22 +93,22 @@ def test_index_when_built_lists_every_page():
 def test_requirements_when_built_are_referenced_in_wiki():
     spec = _read(DOCS / "spec" / "03-requirements.md")
     ids = set(REQUIREMENT_ID.findall(spec))
-    # RF-24 se declaró en la spec en 84b6baa (personalización visual): 25 + 45 = 70.
-    assert len(ids) == 70, f"se esperaban RF-01..25 y RNF-01..45, hay {len(ids)}"
+    # RF-26 y RNF-46 (firma con DNIe, ADR-027): 26 + 46 = 72.
+    assert len(ids) == 72, f"se esperaban RF-01..26 y RNF-01..46, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"RF/RNF sin mención en la wiki: {faltantes}"
 
 
 def test_invariants_when_built_are_referenced_in_wiki():
     ids = set(INVARIANT_ID.findall(_read(DOCS / "spec" / "01-invariants.md")))
-    assert len(ids) == 14, f"se esperaban INV-01..INV-14, hay {len(ids)}"
+    assert len(ids) == 16, f"se esperaban INV-01..INV-16, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"INV sin mención en la wiki: {faltantes}"
 
 
 def test_adrs_when_built_are_referenced_in_wiki():
     ids = {p.stem[:7] for p in (DOCS / "adr").glob("ADR-*.md")}
-    assert len(ids) == 26, f"se esperaban 26 ADR, hay {len(ids)}"
+    assert len(ids) == 27, f"se esperaban 27 ADR, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"ADR sin mención en la wiki: {faltantes}"
 
@@ -129,7 +129,7 @@ def test_persistence_models_when_built_have_entity_page():
         for name in MODEL_CLASS.findall(_read(file))
         if name not in ABSTRACT_MODELS
     }
-    assert len(names) == 22, f"se esperaban 22 modelos ORM, hay {len(names)}"
+    assert len(names) == 27, f"se esperaban 27 modelos ORM, hay {len(names)}"
     sin_pagina = []
     for name in sorted(names):
         page = PAGES / "entidades" / f"{_kebab(name)}.md"

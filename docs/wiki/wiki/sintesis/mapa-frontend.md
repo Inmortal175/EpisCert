@@ -11,7 +11,7 @@ Next.js 15 con App Router y TypeScript, en `frontend/`. Tailwind y componentes t
 shadcn/ui en `components/ui/`. El editor de plantillas usa react-konva. El visor de PDF
 usa pdfjs-dist.
 
-## Rutas de páginas (23 `page.tsx`)
+## Rutas de páginas (24 `page.tsx`)
 
 ### Públicas
 
@@ -44,6 +44,7 @@ usa pdfjs-dist.
 | `/admin/certificates` | Lista de certificados emitidos. | `data-table` |
 | `/admin/certificates/[id]` | Detalle, descargar y revocar. | `revoke-dialog`, `view-pdf-button` |
 | `/admin/audit` | Auditoría con filtros. | `data-table`, `lib/csv.ts` |
+| `/admin/signing` | Firmantes autorizados y modo «orden firmada obligatoria» (T-276). | `signers-manager` |
 | `/admin/settings` | Índice de configuración. | — |
 | `/admin/settings/email` | Credenciales SMTP y prueba. | `email-settings-form` |
 | `/admin/settings/branding` | Color y logo. | `branding-settings-form` |

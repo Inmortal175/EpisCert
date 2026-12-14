@@ -198,3 +198,11 @@ trazabilidad de cada fila (US-01, ADR-014).
 **Estado almacenado**: existe una columna `status` en la tabla (Enrollment, PersonEnrollment).
 **Estado derivado**: se calcula a partir de otras filas (Certificate → de CertificateRevocation).
 **Regla del proyecto**: si un estado es derivable, NO se almacena. Se evita la redundancia.
+---
+
+## Orden de emisión
+**Definición**: PDF de una hoja que resume una promoción lista para emitir (tipo de certificado, versión de plantilla, cantidad de participantes y `data_root`). Lo firman de 1 a 4 personas con su DNIe; con todas las firmas queda autorizada y habilita la emisión automática (RF-26).
+**Regla**: su estado se deriva de sus firmas y de la marca de anulada; no se almacena.
+
+## Data root
+**Definición**: Raíz de un árbol de Merkle SHA-256 sobre los datos estables de cada participante, con una sal privada por orden. Cada certificado guarda una prueba de que su hoja pertenece a esa raíz.

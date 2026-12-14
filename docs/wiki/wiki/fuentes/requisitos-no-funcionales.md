@@ -1,11 +1,11 @@
 ---
-title: "Requisitos no funcionales (RNF-01 a RNF-45)"
+title: "Requisitos no funcionales (RNF-01 a RNF-46)"
 type: fuente
 tags: [requisitos, no-funcionales, RNF, seguridad, calidad]
 source: ["docs/spec/03-requirements.md"]
 ---
 
-# Requisitos no funcionales (RNF-01 a RNF-45)
+# Requisitos no funcionales (RNF-01 a RNF-46)
 
 Fuente: `docs/spec/03-requirements.md`, parte C. Clasificados por ISO 25010 en el
 resumen de la fuente. Cada RNF tiene métrica, verificación, trazabilidad y prioridad
@@ -70,6 +70,7 @@ resumen de la fuente. Cada RNF tiene métrica, verificación, trazabilidad y pri
 | RNF-43 | Cobertura de tests del frontend (umbral 75%) | [[sintesis/estado-del-proyecto]] |
 | RNF-44 | Interfaz adaptable a cualquier dispositivo | [[sintesis/mapa-frontend]] |
 | RNF-45 | Documentación navegable de la aplicación (esta wiki) | [[sintesis/vision-general]] |
+| RNF-46 | El PIN y la clave del firmante nunca salen de la tarjeta ni se registran; la firma solo se acepta con la cadena, vigencia y revocación validadas | [[conceptos/firma-digital-dnie]] |
 
 ## Notas
 

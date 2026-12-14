@@ -57,6 +57,11 @@ erDiagram
 | `PersonEnrollment` | `person_enrollment` | UUID; unicidad parcial | [[entidades/person-enrollment]] |
 | `Certificate` | (tabla `certificate`) | UUID; 1:1 con inscripción | [[entidades/certificate]] |
 | `CertificateRevocation` | `certificate_revocation` | UUID; 1:1 con certificado | [[entidades/certificate-revocation]] |
+| `Signer` | `signer` | UUID; `dni` único | [[entidades/signer]] |
+| `IssuanceOrder` | `issuance_order` | UUID; `code` único; inmutable por trigger | [[entidades/issuance-order]] |
+| `OrderSlot` | `order_slot` | UUID; `(order, number)` único | [[entidades/order-slot]] |
+| `OrderLeaf` | `order_leaf` | UUID; `(order, leaf_index)` y `(order, person_enrollment)` únicos; inmutable por trigger | [[entidades/order-leaf]] |
+| `OrderSignature` | `order_signature` | UUID; solo inserción | [[entidades/order-signature]] |
 | `VerificationToken` | `verification_token` | UUID; `token` único | [[entidades/verification-token]] |
 | `EmailLog` | `email_log` | UUID; insert-only | [[entidades/email-log]] |
 | `EmailSettings` | `email_settings` | `id = 1` | [[entidades/email-settings]] |

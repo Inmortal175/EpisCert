@@ -24,6 +24,7 @@ la relación con la inscripción es 1:1.
 | `pdf_sha256` | texto de 64 | Hash del PDF final (verificación). |
 | `issued_at` | fecha y hora | Momento de emisión. |
 | `expires_at` | fecha y hora, nula | Vencimiento opcional. |
+| `order`, `order_leaf_index`, `order_proof` | FK `PROTECT`, entero, JSON; nulos | Pertenencia a la orden de emisión firmada (RF-26): los tres van juntos o ninguno (`ck_certificate_order`). Ver [[entidades/issuance-order]]. |
 
 Orden: `-issued_at`.
 

@@ -46,8 +46,9 @@
 | 31 | 4 | 4 | 0 | 0 |
 | 34 | 2 | 2 | 0 | 0 |
 | 35 | 9 | 7 | 2 | 0 |
+| 48 | 24 | 22 | 0 | 2 |
 | Post-MVP | 13 | 13 | 0 | 0 |
-| Total | 201 | 199 | 2 | 0 |
+| Total | 225 | 221 | 2 | 2 |
 
 > Nota: `in_progress` se cuenta en `Pending`. Al cierre de cada iteración se
 > actualiza esta tabla y se commitea junto con el código.
@@ -423,6 +424,38 @@ Origen: solución ganadora del arena (`.arena/run-20261009-184808-s68185/r4/r4-m
 | T-261 | Declarar INV-13, US-11 y US-12; auditoría inmutable por trigger (INV-14, migración 0018); wiki al día | INV-13, INV-14, RF-14 | done | — |
 | T-262 | Carga de 1.000 filas y benchmark con 1, 2 y 4 workers (`backend/scripts/bench_issuance.py`) | RNF-01, RNF-15 | done | T-259 |
 | T-263 | Sesión de 12 h con access de 30 min, revocación por sesión al salir, detección de reuso y renovación automática en el panel (migración 0019) | RF-19, RN-19.1..RN-19.11 | done | — |
+| T-264 | Instalación manual con imágenes precompiladas: `deploy/instalar.sh` (secretos, arranque, administrador y publicación en el nginx existente con restauración) | RNF-35, ADR-017 | done | T-263 |
+
+## Iteración 48 — Orden de emisión firmada con DNIe (RF-26)
+
+Origen: pedido del usuario con fotos del lector (`foto lectora/`): lector PC/SC genérico, DNI electrónico 3.0 y ReFirma PDF 1.6. Decisión del 2026-12-13: una sola firma sobre una orden de emisión (no firmar ni subir cada certificado); conviven el sello visual y la orden firmada.
+
+| ID | Tarea | Origen | Estado | Deps |
+|---|---|---|---|---|
+| T-265 | Spec RF-26, RNF-46, INV-15, INV-16, US-13/UC-11 y ADR-027; retirar WON'T-03 y WON'T-04; reescrita como orden de emisión firmada | RF-26, ADR-027 | done | — |
+| T-266 | Prueba de concepto manual con el lector real: lector, tarjeta, ReFirma PDF 1.6, PDF firmado y lote de 3 analizados; PIN una vez por archivo (ver ADR-027) | ADR-027 | done | T-265 |
+| T-267 | Dominio de firma (`apps/domain/signing/rules.py`): estados, tope de 1 a 4 firmas, orden y repetidos, autorización, validez del certificado, perfil aceptado, hora de firma y campos públicos | INV-15, INV-16, RN-26.6, RN-26.8, RN-26.16..RN-26.19 | done | T-266 |
+| T-279 | Ajustar el dominio a la orden: renombrar `certificate_already_signed` a `order_already_authorized` y documentar que las reglas se aplican a la orden (pruebas rojas primero) | INV-15, RN-26.19 | done | T-267 |
+| T-268 | Dominio: árbol de Merkle (raíz, prueba y verificación) y hoja canónica con sal (`test_merkle_tree.py` primero) | RN-26.4, INV-15 | done | T-267 |
+| T-269 | Persistencia: `Signer` (DNI único, huella), `IssuanceOrder` (sal, `data_root`, firmas requeridas, cargos, anulada), `OrderSignature`, campos `order_*` en `Certificate`, `signed_order_required` en `InstitutionSettings`; migración y repositorios | INV-16, RN-26.1, RN-26.8, RN-26.19 | done | T-267 |
+| T-270 | PDF de la orden: render determinista de una hoja con los datos de RN-26.3 | RN-26.3 | done | T-268 |
+| T-271 | Verificador de firma PAdES de la orden (solo verifica, no firma): `ByteRange`, resumen, perfil y prefijo exacto de la versión anterior | RN-26.5, RN-26.7, RN-26.25 | done | T-267 |
+| T-272 | Validador del certificado del firmante: cadena hasta raíces configuradas, vigencia, `nonRepudiation`, revocación por CRL/OCSP (parcial: ver T-282) | RN-26.6, RN-26.27 | done | T-267 |
+| T-282 | Importar la TSL XML de INDECOPI verificando su firma y vigencia (`trust_list_unavailable`), con caché y reintento de OCSP/CRL, y guardar resultado y hora de consulta con la firma | RN-26.24, RN-26.27 | done | T-272 |
+| T-283 | Bloqueo de la promoción (RN-26.9): cambiar participantes, campos o plantilla con orden en espera o autorizada la anula (`void`), con auditoría | RN-26.9, INV-15 | done | T-273 |
+| T-284 | Almacenamiento S3/R2 (`S3Storage`, fábrica por `STORAGE_BACKEND`) y la API usa el almacenamiento registrado, no el disco | RNF-14, ADR-006 | done | T-275 |
+| T-285 | Frontend para Cloudflare Workers (OpenNext: `open-next.config.ts`, `wrangler.jsonc`, scripts `cf:*`) | RNF-14 | done | T-284 |
+| T-286 | Guía de despliegue con Cloudflare (`docs/deploy/cloudflare.md`) y variables en `.env.prod.example` | RNF-14 | done | T-285 |
+| T-287 | IP real del cliente y aislamiento del backend tras el Worker (`EDGE_SECRET`, `X-Client-IP`, `/api/v1/health`); matcher del middleware de CSP corregido | RNF-30 | done | T-285 |
+| T-288 | Prueba de carga k6 (`load/verify.js`, `make load-test`) y lista de salida a Cloudflare | RNF-08, RNF-14 | done | T-287 |
+| T-273 | `IssuanceOrderService`: crear, importar firma, autorizar y anular; auditoría; idempotente | RN-26.3, RN-26.11..RN-26.13, RN-26.18..RN-26.20 | done | T-269..T-272 |
+| T-274 | Emisión condicionada: exige orden autorizada si `signed_order_required`, guarda `order_id`, hoja y prueba, y rechaza `order_data_mismatch` por fila | RN-26.10, INV-15 | done | T-273 |
+| T-275 | API: firmantes, órdenes (crear, descargar, subir firma, estado), ajuste `signed_order_required`; OpenAPI | RF-26 | done | T-273 |
+| T-276 | Frontend: firmantes, orden de emisión (crear, descargar, subir, "n de N firmas"), ajuste del modo | RN-26.14, RF-26 | done | T-275 |
+| T-277 | Verificación pública: orden firmada, firmantes, enlace al PDF firmado y prueba de pertenencia, sin datos sensibles | RN-26.21, RN-26.28, RF-11, RF-12 | done | T-274 |
+| T-278 | Guía de uso (firmar la orden con ReFirma) y wiki al día | RF-26, RNF-45 | done | T-276 |
+| T-280 | Componente web de Firma Perú para automatizar descarga y subida de la orden | RN-26.22 | blocked | Descartada por decisión del usuario (13-dic-2026): no se usarán credenciales de la PCM |
+| T-281 | Agente local con PC/SC para firmar sin herramienta externa | RN-26.22, RNF-46 | blocked | Documentación o SDK de RENIEC para el DNIe 3.0 |
 
 ## Iteración 36 — Correo de certificado HTML, sin PDF adjunto (cerrada)
 

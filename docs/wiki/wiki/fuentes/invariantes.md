@@ -5,7 +5,7 @@ tags: [invariantes, reglas-de-negocio, base-de-datos]
 source: ["docs/spec/01-invariants.md"]
 ---
 
-# Invariantes del sistema (INV-01 a INV-14)
+# Invariantes del sistema (INV-01 a INV-16)
 
 Fuente: `docs/spec/01-invariants.md`. Cada invariante es una regla que **debe
 cumplirse siempre**, y se hace cumplir en la base de datos, en el dominio o en
@@ -27,6 +27,8 @@ ambos. El resumen de la fuente marca el estado de cada una.
 | INV-12 | `EmailSettings` es singleton con credencial cifrada | `UNIQUE`/`CHECK` (`id = 1`) + cifrado Fernet. Ver [[conceptos/cifrado-de-credenciales]]. |
 | INV-13 | Tema visual único, con color válido y legible | `CHECK` (`id = 1`) + validador. Ver [[conceptos/branding-y-tema]]. |
 | INV-14 | `AuditLog` es inmutable | Trigger de base de datos. Ver [[conceptos/auditoria]]. |
+| INV-15 | Una orden de emisión autorizada es inmutable; solo se acepta la siguiente firma en orden (1 a 4) y, si es obligatoria, ningún certificado se emite sin ella. Ver [[conceptos/firma-digital-dnie]]. |
+| INV-16 | Solo firma un firmante autorizado (DNI único) con certificado RENIEC vigente, no revocado y con no repudio. Ver [[conceptos/firma-digital-dnie]]. |
 
 ## Notas de lectura
 

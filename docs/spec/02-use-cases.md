@@ -1209,6 +1209,32 @@ RF-25
 
 ---
 
+## US-13 — Autorizar la emisión con una orden firmada con el DNI electrónico
+
+**Actor**: Administrador (firmante autorizado)
+**UC**: UC-11
+**Invariantes**: INV-15, INV-16
+
+### Flujo principal
+1. Con la promoción lista, el Administrador pulsa "Crear orden de emisión" y define cuántas firmas se requieren (1 a 4) y sus cargos.
+2. El sistema genera el PDF de la orden (resumen de la promoción y su `data_root`) y la deja en espera.
+3. Cada firmante descarga el PDF, lo firma con su DNIe (ReFirma PDF u otra herramienta PAdES) y lo sube. Es un solo archivo y un solo PIN por firmante, sin importar cuántos certificados haya.
+4. El sistema valida cada firma (cadena, vigencia, revocación, firmante autorizado, perfil) y muestra "n de N firmas".
+5. Con todas las firmas, la orden queda autorizada y el Administrador pulsa Emitir: el sistema genera los certificados automáticamente, como hoy.
+6. Cada certificado queda ligado a la orden con su prueba de pertenencia; la verificación pública lo muestra.
+
+### Flujos alternos
+- **A1 Sin lector, sin DNIe o sin herramienta de firma**: se desactiva `signed_order_required` y se emite con el sello visual (RN-26.2).
+- **A2 PIN bloqueado**: la herramienta de firma lo avisa; solo RENIEC lo desbloquea.
+- **A3 Firmante no autorizado o certificado inválido**: se rechaza la firma y se audita (INV-16).
+- **A4 La promoción cambia con la orden en espera o autorizada**: la orden se anula y hay que crear otra (INV-15).
+- **A5 Un firmante falta**: la orden queda en espera; las firmas importadas se conservan.
+
+### Trazabilidad
+RF-26, RNF-46, ADR-027
+
+---
+
 ## Resumen de trazabilidad UC ↔ US ↔ Invariantes
 
 | UC | US | Invariantes | Prioridad |
@@ -1225,6 +1251,7 @@ RF-25
 | UC-10 | US-10 | INV-10 | Media |
 | — | US-11 | INV-13 | Baja |
 | — | US-12 | — | Media |
+| UC-11 | US-13 | INV-15, INV-16 | **Alta** |
 
 **Orden de implementación (TDD)**:
 1. US-09 (tipos) — desbloquea todo.

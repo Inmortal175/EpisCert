@@ -17,7 +17,7 @@ Resumen de cada fuente de la especificación, el código y la trazabilidad.
 | [[fuentes/requisitos-no-funcionales]] | RNF-01 a RNF-45 por categoría ISO 25010. |
 | [[fuentes/rendimiento]] | Metas de rendimiento de emisión y verificación. |
 | [[fuentes/backlog]] | Tareas T-NNN, iteraciones y estado. |
-| [[fuentes/adr-indice]] | ADR-001 a ADR-026 con la decisión de cada uno. |
+| [[fuentes/adr-indice]] | ADR-001 a ADR-027 con la decisión de cada uno. |
 | [[fuentes/contrato-openapi]] | Contrato OpenAPI oficial y runtime, y sus comandos. |
 | [[fuentes/diagramas]] | 17 diagramas PlantUML y a qué página corresponde cada uno. |
 | [[fuentes/matriz-trazabilidad]] | Qué prueba cubre cada requisito; tipos de evidencia y gaps. |
@@ -50,6 +50,7 @@ Reglas y mecanismos transversales. Cada uno explica el "por qué" y enlaza las e
 | [[conceptos/almacenamiento-de-archivos]] | `StorageAdapter`, filesystem y la ausencia de S3. |
 | [[conceptos/branding-y-tema]] | Color y logo con SSR inline (ADR-024). |
 | [[conceptos/auditoria]] | Qué se audita, consulta y pendientes de inmutabilidad. |
+| [[conceptos/firma-digital-dnie]] | Orden de emisión firmada con DNIe: flujo, reglas de 1 a 4 firmas y validación. |
 | [[conceptos/errores-rfc-7807]] | Formato de error, `DomainError` y códigos. |
 | [[conceptos/identificadores-uuid-v7]] | UUID v7 para entidades nuevas y IDs no secuenciales. |
 | [[conceptos/same-origin-proxy]] | El navegador llama a `/api/v1` en su origen; Next reenvía. |
@@ -80,6 +81,11 @@ Un archivo por modelo ORM (20) y por actor (2).
 | [[entidades/person-enrollment]] | `PersonEnrollment`: inscripción y unidad de emisión. |
 | [[entidades/certificate]] | `Certificate`: PDF emitido con snapshot y hash. |
 | [[entidades/certificate-revocation]] | `CertificateRevocation`: define el estado revocado. |
+| [[entidades/signer]] | `Signer`: firmante autorizado con DNIe. |
+| [[entidades/issuance-order]] | `IssuanceOrder`: orden de emisión firmada, con raíz de Merkle. |
+| [[entidades/order-slot]] | `OrderSlot`: espacio de firma de una orden. |
+| [[entidades/order-leaf]] | `OrderLeaf`: hoja comprometida de una orden (verificación por fila). |
+| [[entidades/order-signature]] | `OrderSignature`: firma importada y verificada (solo inserción). |
 | [[entidades/verification-token]] | `VerificationToken`: token opaco del QR. |
 | [[entidades/email-log]] | `EmailLog`: registro insert-only de envíos. |
 | [[entidades/email-settings]] | `EmailSettings`: configuración SMTP singleton. |

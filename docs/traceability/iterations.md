@@ -1010,3 +1010,228 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Implementación:** claim `sid`, tabla `revoked_session` (0019), `apps/api/tokens.py`, `lib/session.ts`.
 - **Efecto al desplegar:** las sesiones abiertas se cierran una vez (sus tokens no tienen `sid`). Requiere migrar.
 - **Verificación (Docker):** suite backend en verde, `lint-imports` 4/4; `vitest` 351/351 y `tsc`. Sin prueba en navegador contra el stack real.
+
+## Iteración 47: instalación manual con imágenes precompiladas (T-264)
+
+- **Pedido del usuario:** subir la app ya compilada, sin Git, y un script bash que genere los secretos y la configuración.
+- **Spec:** `docs/deploy/produccion.md`, sección "Instalación manual".
+- **Tests (rojo → verde):** `test_install_script.py` (8), con un `docker` simulado.
+- **Implementación:** `deploy/instalar.sh`.
+- **Verificación (Docker):** 8/8, `ruff`, y el bloque generado pasa `nginx -t` (1.27). Pendiente la ejecución real en el servidor.
+- **Limitación:** las pruebas se omiten si `deploy/` no está montado, como ocurre en `make test`.
+
+## Iteración 48: firma digital con DNIe (T-265, spec cerrada)
+
+- **Pedido del usuario:** firmar los certificados emitidos con el DNI electrónico y un lector de tarjetas, desde cualquier equipo, con validez legal y conviviendo con el sello visual como respaldo.
+- **Hallado en las fotos:** lector USB PC/SC (CCID, ISO 7816 T=0/T=1), compatible con Windows, Linux y macOS. No se identificó marca ni modelo.
+- **Decisión:** agente local con PC/SC y PAdES en dos fases (ADR-027, propuesto). La clave nunca sale del chip y Docker no ve el lector, por eso hace falta el agente.
+- **Spec:** RF-26, RNF-46, INV-15, INV-16, US-13/UC-11 y ADR-027. Se retiran WON'T-03 y WON'T-04.
+- **Tests:** ninguno todavía; el siguiente paso es la prueba de concepto manual T-266, que cierra las preguntas abiertas (PIN por firma o por sesión, raíces RENIEC, OCSP/CRL, TSA).
+- **Verificación:** solo documentación; no se tocó código ni se ejecutó nada.
+
+- **T-266 (parcial, 2026-12-13, lector real):** detectado el lector Alcorlink USB (058F:9540) y la tarjeta (T=1, APDU extendidas). Lo hice en el host con PowerShell y `winscard.dll`, solo lectura, sin PIN ni firma, con autorización del usuario (excepción puntual a "todo en Docker"; scripts en el scratchpad de la sesión, fuera del repo). La tarjeta responde a eMRTD y no a PKCS#15 ni IAS-ECC; no hay software de RENIEC instalado. Sin la aplicación de firma no se pudo leer el certificado. Detalle en ADR-027.
+- **Varias firmas:** el usuario pidió 1 o más firmas por certificado. Fijé el rango 1 a 4 (RN-26.16..RN-26.21, T-277): secuencial, estado `partially_signed`, tope por espacio visual y logística de firmantes.
+- **T-266 (ReFirma, 2026-12-13):** la tarjeta es un DNIe 3.0 y el usuario tiene ReFirma PDF 1.6. ReFirma usa código propio para la tarjeta (sin PKCS#11) y no tiene integración web, pero sí firma por lotes de carpetas. Confianza: TSL de INDECOPI y CRL de RENIEC. Decisión: el canal asistido con ReFirma (T-278) pasa a ser el primero; el agente local (T-273) queda bloqueado hasta tener documentación de RENIEC, sin ingeniería inversa. Falta firmar un PDF de prueba y analizarlo.
+- **T-266 (análisis del PDF firmado, 2026-12-13):** firma `ETSI.CAdES.detached`, SHA-256/RSA-2048, `signingCertificateV2`, sin `signingTime` ni sello de tiempo (PAdES-B-B), actualización incremental (el original es prefijo exacto), cadena con CA Class 2 incrustada y raíz por TSL, OCSP y CRL de RENIEC. ReFirma pidió el PIN una vez, pero con un solo archivo. Spec: RN-26.25..RN-26.28. Falta probar un lote de varios PDFs.
+- **T-266 cerrada (lote, 2026-12-13):** 3 PDFs firmados en lote con ReFirma pidieron el PIN y la declaración "ACEPTO" una sola vez; salen 3 `[R].pdf` con prefijo original exacto y un `reporteFirma` sin firma. El canal asistido es viable para promociones grandes (RN-26.15). Siguiente: T-267 (dominio, pruebas en rojo).
+
+## Iteración 48 (cont.): dominio de firma (T-267)
+
+- **Pedido del usuario:** empezar T-267.
+- **Spec:** RF-26 (RN-26.6, 26.8, 26.16..26.19, 26.25, 26.26, 26.28), INV-15, INV-16, RNF-46.
+- **Tests (rojo → verde):** `test_signature_domain.py` (65). En rojo por `ModuleNotFoundError: apps.domain.signing`; en verde tras `apps/domain/signing/rules.py`.
+- **Implementación:** reglas puras, sin Django: tope 1..4, estados, orden y firmante repetido, autorización y designación, validez del certificado (vigencia, no repudio, CA de confianza, revocación), perfil aceptado, `resolve_signed_at` y `public_signature_fields` (sin DNI ni datos del equipo).
+- **Decisión:** los puertos se definen con la tarea que los usa (T-268, T-270) para no dejar interfaces sin test.
+- **Verificación (Docker):** `pytest tests/unit` 233 pasan y 8 omitidas, `ruff check .` limpio, `lint-imports` 4/4 kept.
+- **Wiki:** concepto `firma-digital-dnie`, RF-26, RNF-46, INV-15, INV-16 y ADR-027 en `fuentes/*` e índice; `test_llm_wiki.py` actualizado a 72 requisitos, 16 invariantes y 27 ADR (los conteos fijos reflejan la spec nueva).
+- **Pendiente:** `make` no existe en el host; se corrió la expansión exacta del Makefile con `docker compose -f docker-compose.dev.yml run --rm backend ...`. No se ejecutó la suite de integración ni `make verify`.
+
+## Iteración 48 (cont.): orden de emisión firmada (T-265, spec reescrita)
+
+- **Pedido del usuario:** no firmar ni subir cada certificado; una sola firma que habilite la generación automática. Sin credenciales de la PCM, Firma Perú web no es viable.
+- **Decisión (ADR-027, aceptado):** orden de emisión firmada con el DNIe (de 1 a 4 firmas, en secuencia), con raíz de Merkle de los datos de cada participante y prueba de pertenencia en cada certificado. El sello visual queda como respaldo (`signed_order_required`).
+- **Compromiso aceptado por el usuario:** el PDF individual no lleva firma PAdES propia (RN-26.30).
+- **Spec:** RF-26 (RN-26.1..RN-26.30), INV-15, US-13, glosario ("Orden de emisión", "Data root"). El backlog se rehízo: T-268..T-278 nuevas, T-279 (ajuste de nombres del dominio), T-280 y T-281 bloqueadas.
+- **Sin cambios de código:** T-267 se reutiliza; sus reglas se aplican ahora a la orden.
+- **Sobre ReFirma:** es una aplicación ClickOnce (se despliega desde la web y vive en `AppData\Local\Apps\2.0`); no hace falta tocarla.
+
+## Iteración 48 (cont.): Merkle y nombres de la orden (T-279, T-268)
+
+- **Pedido del usuario:** seguir con T-279 y T-268.
+- **Spec:** RF-26 (RN-26.4 precisada), INV-15 (`order_already_authorized`).
+- **Tests (rojo → verde):** `test_merkle_tree.py` (52, nuevos) y `test_signature_domain.py` (el caso renombrado). En rojo por `ModuleNotFoundError: apps.domain.signing.merkle` y por el código antiguo.
+- **Implementación:** `apps/domain/signing/merkle.py` (JSON canónico, hoja con sal, nodo, raíz, pruebas de todas las hojas en O(n log n), verificación RFC 9162) y renombrado del error y sus mensajes en `rules.py`.
+- **Prueba corregida:** una aserción exigía que un tamaño distinto (`size + 1`) fallara. Es incorrecto según RFC 9162: la raíz no compromete el tamaño y, en un árbol cercano, el camino puede ser idéntico. Se cambió por `size * 4` (otra altura) y se documentó que el tamaño lo fija la orden firmada.
+- **Verificación (Docker):** `pytest tests/unit` 285 pasan y 8 omitidas, `ruff check .` limpio, `lint-imports` 4/4. Trazabilidad OK. No se corrió la suite de integración.
+
+## Iteración 48 (cont.): persistencia de la orden firmada (T-269)
+
+- **Pedido del usuario:** seguir con T-269.
+- **Spec:** RF-26 (RN-26.1, 26.8, 26.16..26.19), INV-15, INV-16.
+- **Tests (rojo → verde):** `test_signing_persistence.py` (45, integración con base real). En rojo por `ImportError: IssuanceOrder`. Dos fallos de mis pruebas al pasar a verde: `123456789` lo rechaza `varchar(8)` con `DataError` (se acepta `DatabaseError`) y el ayudante creaba una persona nueva en cada llamada.
+- **Implementación:** modelos `Signer`, `IssuanceOrder`, `OrderSlot`, `OrderSignature`; campos `order`, `order_leaf_index`, `order_proof` en `Certificate` (todos o ninguno) y `signed_order_required` en `InstitutionSettings`; migraciones `0020_signing_orders` y `0021_signing_immutability` (triggers `issuance_order_immutable` y `order_signature_immutable`); puertos `SignerRepository` e `IssuanceOrderRepository`; repositorios Django registrados (`signer`, `issuance_order`); métodos `signed_order_required` y `set_signed_order_required`.
+- **Decisiones:** el estado de la orden es derivado (sin columna); el `Signer` se desactiva en vez de borrarse; los repositorios traducen las violaciones de UNIQUE a errores de dominio (`signer_already_registered`, `order_code_already_exists`, `signature_slot_out_of_order`, `signer_already_signed`); `order_salt` se guarda en claro (hex) porque el DNI ya está en la base: no añade secreto que proteger.
+- **Incidente:** un `python -` suelto en un comando de shell quedó esperando entrada y lo detuve; no se ejecutó Python en el host (la regla del proyecto lo prohíbe).
+- **Wiki:** cuatro entidades nuevas; `test_llm_wiki.py` ahora espera 26 modelos.
+- **Verificación (Docker):** `pytest` completo 737 pasan y 8 omitidas antes de añadir las páginas de wiki; `ruff check .` limpio; `lint-imports` 4/4; `makemigrations --check` sin cambios pendientes.
+
+## Iteración 48 (cont.): PDF de la orden de emisión (T-270)
+
+- **Pedido del usuario:** seguir con T-270.
+- **Spec:** RF-26 (RN-26.3, RN-26.16..RN-26.17), RNF-03, RNF-31.
+- **Tests (rojo → verde):** `test_issuance_order_pdf.py` (34). En rojo por `ModuleNotFoundError: apps.domain.signing.order_pdf`; verde a la primera, sin ajustes a las pruebas.
+- **Implementación:** `apps/domain/signing/order_pdf.py`: `OrderPdfContent`, `OrderPdfSlot`, `slot_boxes` y `render_issuance_order_pdf`. Una hoja A4 con `rl_config.invariant`, metadatos fijos y la entidad como autor; texto acotado (cp1252, recorte con puntos suspensivos); sin `/JS`, `/OpenAction`, `/AA` ni `/Launch`; termina en `%%EOF`. Refactor: se limpió una expresión sobrante en el título de cada recuadro.
+- **Revisión visual:** se renderizaron ejemplos de 4 y de 1 firma y se revisó el diseño a ojo (sin regresión de contenido ni solapes). No hay rasterizador en el contenedor; se usó el lector de PDF de la herramienta.
+- **Decisión:** los caracteres fuera de Windows-1252 se reemplazan por `?` en vez de fallar; los nombres en español caben todos.
+- **Límite:** la prueba de determinismo compara dos renders en el mismo proceso; no se probó entre procesos ni versiones de ReportLab.
+
+## Iteración 48 (cont.): verificador de la firma PAdES (T-271)
+
+- **Pedido del usuario:** seguir con T-271.
+- **Spec:** RF-26 (RN-26.5, RN-26.7, RN-26.8, RN-26.25), INV-15, INV-16.
+- **Dependencia nueva (decisión):** `pyhanko>=0.25` (MIT; instalada 0.38.2, con `pyhanko-certvalidator`, `asn1crypto`, `lxml`; `pip check` limpio). Se eligió sobre implementar CMS a mano: el análisis de ByteRange y de actualizaciones incrementales es fácil de hacer mal. Sin lockfile en el backend: la versión queda acotada solo por `>=`.
+- **Tests (rojo → verde):** `test_pades_verifier.py` (21) y 12 casos nuevos de `signer_dni_from_subject` en `test_signature_domain.py`; fixtures sintéticos (`_signing_fixtures.py`: CA y firmantes ficticios, sin datos reales). Rojo por módulo inexistente; en verde dos ajustes a MIS pruebas: la CA de prueba es raíz y no se incrusta (como ReFirma), y pyHanko añade `signingCertificateV2` también en el subfiltro `adbe`, por lo que esa ausencia queda cubierta solo en la prueba de dominio.
+- **Implementación:** `apps/domain/signing/verification.py` (`SignatureReport`, puerto `OrderSignatureVerifier`), `signer_dni_from_subject` en `rules.py`, `apps/infrastructure/signing/pades_verifier.py`. Comprueba: PDF previo es prefijo exacto del firmado, cantidad de firmas = previas + 1, integridad de TODAS las firmas, cobertura total del archivo en la última y perfil aceptado. No decide confianza ni revocación (T-272).
+- **Refactor:** el verificador pasa un `ValidationContext` vacío y sin red, para que pyHanko no use la lista de confianza del sistema operativo.
+- **Verificación:** suite completa 803 passed, 8 skipped; ruff limpio; lint-imports 4/4; trazabilidad OK.
+- **Límites:** `timestamp_time` siempre es None (no se lee sellos de tiempo aún); no se probó con una firma real de ReFirma (contiene datos personales); la falla de lectura del CMS usa un `except Exception` con log, documentado en el código.
+
+## Iteración 48 (cont.): validador del certificado del firmante (T-272)
+
+- **Pedido del usuario:** seguir con T-272 y confirmar que los cambios estén en Docker.
+- **Docker:** el código ya llegaba por el volumen, pero `cert_backend` y `cert_worker` corrían con imágenes anteriores sin pyHanko (solo `docker compose run` usaba la nueva). Se reconstruyó `worker` y se recrearon ambos; `import pyhanko` funciona en los dos y la API responde.
+- **Spec:** RF-26 (RN-26.6, RN-26.27), INV-16.
+- **Tests (rojo → verde):** `test_certificate_trust.py` (13). Rojo por módulo inexistente. Primer verde falló en 3 por supuestos míos de fixtures: los certificados de prueba no traían punto de distribución de CRL (sin él pyHanko no tiene qué consultar; los reales de RENIEC sí lo traen) y mi CRL "vencida" tenía fechas incoherentes.
+- **Implementación:** `apps/infrastructure/signing/certificate_trust.py` (`PyHankoCertificateTrust`, `load_trust_roots`) y puerto `CertificateTrustChecker` en `verification.py`. Resultado: cadena a una raíz configurada → `issuer_trusted`; CRL/OCSP entregadas o descargadas (`allow_fetching`) → `revoked` True/False/None. Sin raíces → `trust_list_unavailable`. Se evalúa primero en `soft-fail` (detecta revocados y cadenas rotas) y luego en `hard-fail` (distingue "no revocado" de "no comprobable").
+- **Verificación:** suite completa 816 passed, 8 skipped; ruff limpio; lint-imports 4/4; trazabilidad OK.
+- **NO cubierto (nueva T-282):** la TSL XML oficial de INDECOPI y su verificación de firma/vigencia; caché y reintento; persistir resultado y hora de consulta. Las raíces se cargan de un directorio configurable, aún sin variable de entorno cableada.
+- **NO probado:** OCSP real de RENIEC ni descarga de CRL por red (las pruebas son sin red, con CRL sintéticas); tampoco un certificado real de DNIe.
+
+## Iteración 48 (cont.): corrección de errores 500 reportados en el navegador
+
+- **Pedido del usuario:** no hacer commits aún; revisar tres errores vistos en la consola (logo 500, `assets/{id}/content` 500, PDF de plantilla 400).
+- **Causa 1 (mía):** las migraciones 0020 y 0021 (T-269) no estaban aplicadas a la base de desarrollo (las pruebas usan una base temporal), y `GET /public/institution-settings` fallaba con «column signed_order_required does not exist». Se aplicó `migrate`; lección: tras agregar migraciones, aplicarlas también en el entorno de desarrollo.
+- **Causa 2 (defecto previo):** el asset de logo `01a271ac…` existe en la base pero su archivo no está en `media/assets/logo`. Origen no determinado. El código no toleraba la ausencia: ahora el logo público cae al logo por defecto (con aviso en el log) y `assets/{id}/content` responde 404 `application/problem+json` en vez de 500. Pruebas rojas primero en `tests/api/test_theme_logo.py`.
+- **Causa 3 (datos, no código):** la versión de plantilla `01a2567d…` (8/12) tiene `pdf_uri = s3://x.pdf` y un asset QR `placeholder`: datos basura de una prueba o benchmark sembrados en la base de desarrollo. El 400 es la respuesta esperada ante esa URI. No se borró nada.
+- **Riesgo detectado, sin resolver:** el fixture `storage_tmp` es opcional; pruebas que no lo usan escriben en el `media/` real (hay archivos de hoy en `media/certificates`). No se probó que alguna borre archivos, por lo que no se puede afirmar la causa del archivo de logo faltante.
+- **Verificación:** suite completa 818 passed, 8 skipped; ruff limpio; sin migraciones pendientes; endpoints en vivo (backend y proxy del frontend) responden 200.
+
+## Iteración 48 (cont.): plantilla de prueba «E2E Async» en la base de desarrollo
+
+- **Pedido del usuario:** usar Playwright «como ojos» y decidir qué hacer con el 400 de `template-versions/01a2567d…/pdf`.
+- **Evidencia (Playwright en el contenedor `frontend`, solo lectura, sesión con el usuario `admin` documentado en el Makefile):** la plantilla real «Plantilla XV COREINSI» abre sin respuestas ≥400 y el certificado se ve completo; «E2E Async» (residuo de la suite e2e del 8/12, PDF `s3://x.pdf`, 0 certificados) falla con 400, y el editor lo muestra con un mensaje claro («No se pudo cargar el PDF», con Reintentar). No hay defecto de código.
+- **Decisión:** se intentó borrarla con copia previa y transacción; la base lo rechazó (trigger `immutable_after_publish`, protege los placements de versiones publicadas) y la transacción se revirtió sin cambios. **No se desactivó el trigger.** En su lugar se marcó la plantilla como inactiva por la API (`PATCH /templates/{id}`), reversible.
+- **Hallazgo:** `make fe-e2e` ejecuta `e2e-db-reset` (`manage.py flush`) contra la MISMA base de desarrollo; por eso había datos de e2e mezclados. No se ejecutó.
+
+## Iteración 48 (cont.): botón «Probar conexión» de la configuración SMTP
+
+- **Reporte del usuario:** en `/admin/settings/email` el botón «Probar conexión» no funciona.
+- **Causas (tres, encadenadas):** (1) backend: `POST /email-settings/test` no capturaba errores SMTP y respondía 500 (`SMTPServerDisconnected`); tampoco validaba el destinatario (un `to` inválido devolvía 200). (2) frontend: `handleTest` descartaba el error en silencio, por lo que el botón «no hacía nada». (3) entorno: el contenedor `cert_frontend` seguía montado sobre la carpeta `cert_CEIS` (copia anterior del proyecto), no sobre `cert_CEIS_firma_electronica`; por eso los cambios de UI no se veían aunque se reiniciara (`restart` no recrea los montajes).
+- **Tests (rojo → verde):** backend `test_email_settings.py` (+6: 502 `email_connection_failed`, 502 `email_authentication_failed` con la pista de «contraseña de aplicación», host inalcanzable, destinatario obligatorio/válido); frontend `EmailSettingsForm.test.tsx` (+4: muestra el motivo, confirma el envío, se deshabilita mientras prueba, borra el error al reintentar). Rojo observado en ambos lados.
+- **Implementación:** vista valida con `EmailTestRequestSerializer` y traduce `SMTPAuthenticationError`/`SMTPException`/`OSError` a `DomainError` (502, mensajes en español sin datos del servidor); `exception_handler` con los dos códigos; el formulario usa `useApiMutation` (estado «Probando…», `ErrorState`). Nuevo texto `Emails.testing`.
+- **Entorno:** se recreó `cert_frontend` desde esta carpeta (`up -d --force-recreate frontend`). `cert_backend` y `cert_worker` ya se habían recreado aquí. `cert_CEIS` no tenía trabajo propio (mismo commit `e44abe6`; sus archivos modificados son iguales o más viejos) y no se tocó.
+- **Verificación:** Playwright en el navegador real: tras el clic el botón muestra «Probando…» y luego el error «No se pudo conectar con el servidor SMTP…»; frontend 355 pruebas, `tsc` limpio, lint sin errores; backend 835 pasadas.
+- **Diagnóstico del fallo SMTP real:** red y STARTTLS hacia `smtp.gmail.com:587` funcionan desde el contenedor; Gmail corta durante la autenticación. Es cuestión de la cuenta o la contraseña (con Google Workspace se necesita una contraseña de aplicación y que el administrador la permita), no de la conexión. No se leyó ni se probó la contraseña guardada.
+- **Pendiente heredado:** una prueba roja de T-273 (`test_check_reports_the_revocation_source_that_was_available`) quedó a medias.
+
+## Iteración 48 (cont.): servicio de la orden de emisión firmada (T-273)
+
+- **Pedido del usuario:** seguir con T-273 y eliminar el Docker antiguo para trabajar bien.
+- **Docker:** tras una copia de seguridad verificada de la base (`pg_dump`, 308 objetos), se recrearon `cert_postgres`, `cert_redis` y `cert_mailhog` desde esta carpeta; los seis contenedores salen ahora de `cert_CEIS_firma_electronica`. No se borraron volúmenes ni la carpeta `cert_CEIS`.
+- **Spec:** RF-26 (RN-26.3, RN-26.11..RN-26.13, RN-26.18..RN-26.20), INV-15, INV-16.
+- **Tests (rojo → verde):** `tests/integration/test_issuance_order_service.py` (34, base real, verificador PAdES real, firmas sintéticas) y `tests/unit/test_pdf_safety.py` (8). Rojo por módulo inexistente.
+- **Implementación:** `apps/application/signing/service.py` (`IssuanceOrderService`: crear, importar firma, anular, estado derivado, firmantes; auditoría de éxitos y fallos) y `apps/application/pdf_safety.py` (detector de JavaScript compartido con plantillas).
+- **Errores encontrados por las pruebas:** (1) fallo intermitente: el escaneo de bytes `/AA` `/JS` rechazaba PDFs legítimos; se sustituyó por el análisis del modelo de objetos. (2) El primer arreglo introdujo un bucle infinito en `_resolve` (los diccionarios de pypdf devuelven `self` en `get_object()`); una ejecución quedó colgada 25 min hasta detectarla con `faulthandler`. Corregido y con prueba.
+- **Lapso de proceso:** `participants.py` se escribió junto con sus pruebas sin observar el rojo; un parche se aplicó con `python` en el host (prohibido por AGENTS.md). No se repetirá.
+- **Verificación:** suite completa 878 passed, 8 skipped; 8 repeticiones de las pruebas de órdenes estables; ruff limpio; lint-imports 4/4.
+- **NO cubierto (nueva T-283):** bloqueo de la promoción RN-26.9 (cambiar participantes, campos o plantilla anula la orden). Tampoco hay API ni UI de órdenes (T-275..T-278) ni emisión condicionada (T-274).
+
+## Iteración 48 (cont.): emisión condicionada a la orden firmada (T-274)
+
+- **Pedido del usuario:** seguir con T-274.
+- **Decisión de diseño:** la raíz sola no permite aislar el fallo por fila que exige RN-26.10 (si un dato cambia, la prueba recalculada de todas las filas deja de coincidir). Se guardan las hojas comprometidas de la orden en una tabla nueva `order_leaf` (migraciones 0022 y 0023, inmutable por trigger) y cada fila se compara con su propia hoja. Spec: RN-26.30.
+- **Tests (rojo → verde):** `tests/integration/test_issuance_with_order.py` (10) y un test de API en `tests/api/test_enrollments.py` (409 `signed_order_required`). Rojo observado: 9 de 10 fallaban; pasaba solo el caso sin exigencia. Cubren: sin requisito no cambia nada; sin orden, con orden en espera o anulada se rechaza sin tocar la promoción; con orden autorizada cada certificado guarda `order_id`, índice y prueba verificable contra `data_root`; una fila alterada y un participante agregado después fallan solos con `order_data_mismatch`; se comprueba antes de encolar y también en el worker; las hojas no se pueden modificar ni borrar.
+- **Implementación:** `OrderLeaf` y migraciones; puertos `authorized_order_id`, `add_leaves`, `leaves`; `IssuanceOrderService.create_order` guarda las hojas; `IssuanceService` (`_order_context`, `_order_binding`) valida en `issue_batch`, `_enqueue` y `process_enrollment`; `CertificateRepository.create` acepta los tres campos de la orden; códigos HTTP `signed_order_required` (409).
+- **Wiki:** entidad `order-leaf` (27 modelos).
+- **Verificación:** suite completa 889 passed, 8 skipped; ruff limpio; lint-imports 4/4; sin migraciones pendientes; trazabilidad OK.
+- **NO cubierto:** la API y la UI de órdenes (T-275..T-278); el bloqueo de la promoción RN-26.9 (T-283). El certificado emitido todavía no muestra la orden en la verificación pública (RN-26.21, parte de T-277/T-278).
+
+## Iteración 48 (cont.): API de firmantes y órdenes de emisión (T-275)
+
+- **Pedido del usuario:** seguir con T-275, luego preparar el despliegue; no se usarán credenciales de la PCM (T-280 queda descartada; T-281 sigue bloqueada por documentación de RENIEC).
+- **Hallazgo:** el verificador PAdES y la validación de confianza no estaban registrados en la infraestructura, así que `IssuanceOrderService` habría fallado fuera de las pruebas. Se registran en `apps/infrastructure/apps.py`.
+- **Spec/contrato:** endpoints añadidos a `docs/api/openapi.yaml` (`/signers`, `/signers/{dni}`, `/issuance-orders`, `/{id}`, `/{id}/pdf`, `/{id}/signatures`, `/{id}/void`, `/signing-settings`); tipos del frontend regenerados (`lib/types.d.ts`).
+- **Tests (rojo → verde):** `tests/api/test_issuance_orders_api.py` (27: autenticación, firmantes, crear/listar/consultar, descarga, subir firma, idempotencia, firmante no registrado, archivos inválidos, PDF de otra orden, anular, ajuste y su auditoría) y `tests/unit/test_directory_trust.py` (5). Rojo observado: 26 de 27 fallaban; luego pasaron todas.
+- **Implementación:** `apps/api/views/issuance_order.py`; `DirectoryCertificateTrust` (raíces y CRL leídas de directorios en cada validación, sin reiniciar); ajustes `SIGNING_TRUST_ROOTS_DIR`, `SIGNING_CRL_DIR`, `SIGNING_FETCH_REVOCATION`, `SIGNING_TOLERATE_UNKNOWN_REVOCATION`; consultas `list_orders`, `signatures`, `list_all` en repositorios; `describe`, `download`, `list_orders`, `set_signed_order_required` (audita `signed_order_required_changed`) en el servicio; 24 códigos de error con su HTTP y mensaje en español.
+- **Verificación:** suite completa 921 passed, 8 omitidas; ruff limpio; lint-imports 4/4; `spectacular --validate` sin avisos; prueba de superficie del contrato en verde.
+- **NO cubierto:** UI (T-276), verificación pública (T-277), guía de uso (T-278), TSL oficial (T-282), bloqueo RN-26.9 (T-283). Las raíces de confianza reales de RENIEC/INDECOPI no están incluidas: hay que colocarlas en `SIGNING_TRUST_ROOTS_DIR` antes de firmar en producción (sin ellas, `trust_list_unavailable`). `make api-diff` (oasdiff en Docker) no se ejecutó.
+
+## Iteración 48 (cont.): preparación del despliegue en Cloudflare (T-284..T-286)
+
+- **Pedido del usuario:** preparar el despliegue para Cloudflare Workers (el proyecto ya no correrá en local ni en Docker). Se acordó la arquitectura mixta: frontend en Workers, backend en contenedor, archivos en R2 (Django, Celery, pyHanko y ReportLab no corren en Workers).
+- **Hallazgos:** (1) solo existía almacenamiento en disco (`STORAGE_BACKEND` no se usaba); (2) tres sitios de la API (`assets`, QR, logo público) creaban `LocalFilesystemStorage()` directamente en vez de usar el almacenamiento registrado: con R2 se habrían guardado en disco efímero.
+- **Tests (rojo → verde):** `tests/unit/test_s3_storage.py` (19, cliente en memoria con la interfaz de boto3), `tests/unit/test_storage_factory.py` (7: filesystem por defecto, s3 con configuración incompleta falla al arrancar, backend desconocido), `tests/api/test_storage_registry.py` (3; rojo observado 3 de 3 antes de corregir las vistas).
+- **Implementación:** `apps/infrastructure/storage/s3.py` (`S3Storage`: `FileNotFoundError` si no existe, `OSError` ante fallas del servicio para que el worker reintente), `factory.py` (`build_storage`), ajustes `S3_*`; la API usa `get_repository("storage")`. Frontend: `@opennextjs/cloudflare` y `wrangler` (dev), `open-next.config.ts`, `wrangler.jsonc`, scripts `cf:build|preview|deploy`, `output: "standalone"` solo fuera de Cloudflare; `.gitignore`.
+- **Verificación:** backend 949 passed, 8 omitidas, ruff y lint-imports limpios; frontend tsc y eslint sin errores, vitest 355 passed (una de tres ejecuciones tuvo 1 fallo intermitente de una prueba que no identifiqué; las dos siguientes pasaron); `cf:build` compila y el Worker pesa 7,4 MB (1,5 MB comprimido) según `wrangler deploy --dry-run`.
+- **NO hecho / no probado:** no se ejecutó `wrangler deploy` ni se probó el Worker contra un backend real; la IP del cliente tras la reescritura del Worker (afecta a bloqueos y límites) y el aislamiento del backend frente a accesos directos están **sin resolver** (documentado en `docs/deploy/cloudflare.md`); no hay migración de archivos ya existentes en disco ni de la base; Cloudflare Containers no se evaluó.
+
+## Iteración 48 (cont.): IP real del cliente y aislamiento del backend (T-287)
+
+- **Pedido del usuario:** resolver los riesgos de IP y de acceso directo al backend para dejar el proyecto listo para producción.
+- **Problema:** tras la reescritura del Worker el backend veía la IP de salida de Cloudflare: `django-axes` y los límites de la verificación pública habrían contado a todos los usuarios juntos; y cualquiera con la URL del backend saltaba el borde.
+- **Hallazgos adicionales:** (1) `django-axes` y `PublicIPThrottle` no usaban `client_ip` (axes leía su propia IP y DRF aplicaba su `NUM_PROXIES`); (2) el `matcher` del middleware de CSP tenía `\.` en una cadena de TypeScript, que equivale a `.` y excluía todas las rutas salvo `/`: **`/login` y el resto de páginas no recibían CSP** desde T-258. Corregido con `\\.`; verificado que `/` y `/login` llevan CSP y todos sus `<script>` llevan nonce.
+- **Tests (rojo → verde):** `backend/tests/unit/test_edge_trust.py` (13) y `test_health.py` (2); `frontend/tests/unit/lib/edge-headers.test.ts` (4). Cubren: IP de `X-Client-IP` solo con el secreto correcto; secreto erróneo, ausente o IP mal formada se ignoran; axes y límites usan el mismo resolutor; 403 `edge_forbidden` sin secreto; sonda `/api/v1/health` abierta; producción rechaza un secreto de menos de 32 caracteres; el navegador no puede falsear `X-Edge-Secret`, `X-Client-IP` ni `X-Forwarded-For`.
+- **Implementación:** `apps/api/edge.py` (`EdgeSecretMiddleware`, comparación en tiempo constante), `apps/api/net.py` (`client_ip` confía en el borde; `axes_client_ip`), `AXES_CLIENT_IP_CALLABLE`, `PublicIPThrottle.get_ident`, `apps/api/health.py`, ajuste `EDGE_SECRET`; frontend `lib/edge-headers.ts` y `middleware.ts` (reenvío con secreto cuando `EDGE_SECRET` y `BACKEND_URL` existen en ejecución). Sin `EDGE_SECRET` el comportamiento (nginx + `NUM_PROXIES`) no cambia.
+- **Verificación manual:** servidor Next real con un backend simulado: el backend recibió `X-Edge-Secret` correcto y `X-Client-IP` de `CF-Connecting-IP`, y descartó los valores falsos del navegador.
+- **NO probado:** el flujo sobre Workers reales (`cf:preview`/despliegue) ni el límite de intentos fallidos con tráfico real a través de Cloudflare.
+
+## Iteración 48 (cont.): prueba de carga y lista de salida (T-288)
+
+- **Pedido del usuario:** terminar y dejar todo listo para subir a Cloudflare; probar con k6 una vez desplegado.
+- **Entregado:** `load/verify.js` (perfiles `smoke`, `load`, `peak` hasta 1000 usuarios virtuales; umbrales de errores y p95), objetivo `make load-test` (k6 en Docker), sección «Pruebas de carga» y «Lista de salida» en `docs/deploy/cloudflare.md`.
+- **Verificación:** `smoke` contra el backend local: 62 peticiones, 0 % de fallos, p95 150 ms, comprobaciones 100 %.
+- **NO hecho:** no se midieron 1000 usuarios (requiere staging); no se desplegó; la interfaz de órdenes (T-276), la verificación pública con la orden (T-277) y la guía de uso (T-278) siguen pendientes.
+
+## Iteración 48 (cont.): interfaz de firmantes y órdenes de emisión (T-276)
+
+- **Entregado:** recurso `lib/api/resources/signing.ts`; `SignersManager` (firmantes autorizados, alta con validación de DNI, quitar con confirmación, interruptor «Exigir orden firmada para emitir») en la página `/admin/signing` y en el menú; `OrderPanel` en el detalle de la promoción (crear orden con 1–4 firmas, estado y «n de N firmas», quién firmó cada espacio, descargar PDF, subir PDF firmado, anular con motivo obligatorio). Los errores del servidor se muestran con su mensaje de dominio.
+- **Tests (rojo → verde):** `signing.test.ts` (8), `OrderPanel.test.tsx` (6), `SignersManager.test.tsx` (5); la prueba de la página de promoción aísla el panel.
+- **Verificación:** tsc y eslint sin errores; vitest de lo tocado en verde (11 + 142 pruebas); wiki de rutas actualizada (24 páginas).
+- **NO cubierto:** probar la subida con un PDF firmado real desde el navegador (solo pruebas con mocks); el estado vacío del panel no distingue promociones que aún no están listas (el servidor responde con su error); T-277 (verificación pública con la orden), T-278 (guía de uso), T-282, T-283. `make fe-restart` y recarga con Ctrl+F5 para ver la pantalla.
+
+## Iteración 48 (cont.): verificación pública con la orden, bloqueo y guía (T-277, T-278, T-283)
+
+- **Pedido del usuario:** terminar lo pendiente.
+- **T-283 (RN-26.9):** `IssuanceOrderService.void_live_orders` anula las órdenes vigentes (con auditoría `issuance_order_voided` y motivo) cuando se agrega o edita un participante, se reintenta uno fallido o se carga un Excel con filas aceptadas. Las vistas lo invocan solo tras un cambio exitoso. Tests `tests/api/test_order_lock.py` (5; rojo observado: 3 de 5). **Alcance:** cambiar campos o plantilla no anula la orden; el servidor igual lo detecta al emitir (RN-26.30, `order_data_mismatch`).
+- **T-277 (RN-26.21, RN-26.28):** `GET /public/verify/{token}` añade `order` (código, n de N firmas, firmantes con nombre, cargo y fecha, prueba de pertenencia recalculada por el servidor y si el PDF es publicable); nuevo `GET /public/certificates/{token}/order` (PDF firmado). Nunca se expone el DNI del firmante, la sal, la raíz ni la prueba. Como los datos `Location`/`ContactInfo` viajan dentro de la firma y no se pueden quitar sin invalidarla, `signature_has_sensitive_metadata` (pdf_safety) hace que ese PDF **no se publique** (404) si alguna firma los declara. Contrato OpenAPI, tipos y wiki actualizados; pantalla pública con el bloque de la orden. Tests: `test_public_order_verification.py` (11; rojo observado: 4 de 7 iniciales), `test_pdf_safety.py` (+6), `TokenVerification.test.tsx` (+4).
+- **T-278:** `docs/guia/firma-orden-emision.md` (paso a paso con ReFirma, errores frecuentes, qué ve el público).
+- **Honestidad del ciclo:** las pruebas de `signature_has_sensitive_metadata` y las 4 de la pantalla pública se ejecutaron después de escribir la implementación, así que no se observó su rojo.
+- **NO cubierto:** T-282 (TSL oficial automatizada); T-281 (bloqueada) y T-280 (descartada); firmas reales con DNIe y ReFirma: todo se probó con certificados sintéticos. No se comprobó si ReFirma rellena `Location`/`ContactInfo` en la práctica: si lo hace, el PDF firmado no se ofrecerá públicamente.
+
+## Iteración 48 (cont.): TSL oficial con caché y reintento (T-282)
+
+- **Entregado:** `apps/infrastructure/signing/trust_list.py` (`parse_trust_list`, `fetch_with_retry`, `TrustListCache`): XML sin DOCTYPE ni entidades, firma XMLDSig envuelta RSA-SHA256 contra el certificado del emisor anclado (`SIGNING_TSL_SIGNER_CERT`), `NextUpdate` vigente y solo servicios CA (`CA/QC`, `CA/PKC`) con estado `granted`. La copia local solo se reemplaza por una lista ya verificada. `DirectoryCertificateTrust` usa la TSL cuando está configurada y reintenta la revocación desconocida (`SIGNING_REVOCATION_ATTEMPTS`). Comando `manage.py refresh_trust` (TSL y CRL de `SIGNING_CRL_URLS`).
+- **Tests (rojo → verde):** `test_trust_list.py` (9), `test_trust_list_cache.py` (10), `test_refresh_trust_command.py` (3). Rojo observado por módulo inexistente. Suite completa en verde; ruff limpio; lint-imports 4/4; sin migraciones.
+- **Ya cubierto antes:** guardar resultado y hora de consulta con la firma (`revocation_method`, `revocation_checked_at`, T-272/T-273).
+- **NO probado:** una TSL real de INDECOPI (no hay muestra: se asumió el formato ETSI TS 119 612 con firma envuelta RSA-SHA256 y c14n exclusiva; si la real usa otra canonicalización o algoritmo se rechazará hasta ampliarlo); la URL oficial y el certificado del emisor, que debe entregar el administrador; OCSP/CRL de RENIEC por red real. La caché de revocación es de CRL en disco; el OCSP en línea solo tiene reintento, sin caché.
+
+## Iteración 48 (cont.): firmante designado por espacio en la UI (T-276, ajuste)
+
+- **Entregado:** en `OrderPanel`, un selector «Firmante designado N» por espacio (firmantes activos o «Cualquiera registrado»). `createIssuanceOrder(enrollmentId, designated)` recibe un DNI o `null` por espacio y envía `designated_dni` solo cuando hay uno. El servidor ya lo soportaba (`signer_not_authorized`, `signer_not_designated`); no hubo cambios de backend ni de contrato.
+- **Tests (rojo → verde):** `signing.test.ts` (+1), `OrderPanel.test.tsx` (+2: reserva por espacio y creación aunque falle la lista de firmantes). Rojo observado: 5 fallaban. Vitest completo 385 pasan; tsc y eslint sin errores.
+- **NO cubierto:** el flujo con el servidor real (solo pruebas con mocks); no se cambió el tope de 4 firmas. `make fe-restart` y Ctrl+F5 para verlo.
+
+## Iteración 48 (cont.): primera prueba con DNIe y cadena de RENIEC reales (T-272, T-282)
+
+- **Hallazgos con un PDF firmado con DNIe real y ReFirma PDF 1.6:** cadena `ECEP-RENIEC CA Class 2` → `ECEP-RENIEC` → `ECERNEP PERU CA ROOT 3`; el PDF solo incrusta la `CA Class 2`; el certificado del firmante declara OCSP (`ocsp.reniec.gob.pe`) y **no** declara CRL. ReFirma escribe en `/Location` el nombre del equipo, usuario, IP local y MAC, y en `/ContactInfo` `ReFirma PDF1.6` en hexadecimal: confirma el riesgo de RN-26.28 (el PDF firmado no se publica).
+- **Correcciones (rojo → verde):** (1) tolerancia de reloj de 5 min en la validación (`time_tolerance`): RENIEC fecha su respuesta OCSP por delante del reloj local y se descartaba por «too recent» (rojo observado al quitar la tolerancia); (2) `revocation_method` ahora refleja la fuente realmente usada (antes quedaba `none` aunque se consultó OCSP). Fixture: `make_identity(ocsp_url=...)`; prueba `test_an_ocsp_response_slightly_ahead_of_our_clock_is_still_accepted`.
+- **Confianza instalada solo en desarrollo:** `backend/trust/roots/` con `ECEP-RENIEC` y `CA Class 2` como anclas (la `Root 3` no se instaló: no se pudo confirmar su huella en una segunda fuente; la autenticidad de la intermedia se comprobó porque verifica la `CA Class 2` incrustada en el PDF firmado). `SIGNING_FETCH_REVOCATION=true` en `.env` local.
+- **Verificado a mano, no automatizado:** la validación de la cadena y el OCSP real contra RENIEC con el PDF del usuario (`confiable True, revocado False, ocsp`). La consulta por red no tiene prueba automática (la suite no usa red).
+- **NO cubierto:** verificar la huella de la raíz con la fuente oficial (INDECOPI/ECERNEP) antes de producción; ruta CRL como respaldo (el mensaje «chain of trust for the CRL issuers» apareció en el diagnóstico, sin efecto con OCSP); la subida real del PDF desde el navegador se prueba a mano por el usuario.
+
+## Iteración 48 (cont.): corrección del bloqueo por plantilla (T-283, RN-26.9)
+
+- **Defecto encontrado:** al preparar una prueba manual se vio que la hoja firmada cubre solo DNI, nombre, correo y datos de fila del participante. T-283 se marcó «hecha» anulando la orden únicamente al cambiar participantes; **cambiar la plantilla no anulaba la orden ni se comprobaba al emitir**, contra lo que pide RN-26.9. Además, el registro anterior de esta iteración afirmaba que `order_data_mismatch` cubría ese caso: era inexacto para la plantilla.
+- **Corrección (rojo → verde):** (1) al publicar o activar una versión de plantilla se anulan las órdenes vigentes de las promociones de ese tipo de certificado que no terminaron de emitir (`IssuanceOrderService.void_live_orders_for_certificate_type`, puerto `live_order_ids_for_certificate_type`, vista `template-versions/{id}/publish|activate`, auditoría `issuance_order_voided`); (2) al emitir (`issue_batch`, `_enqueue`, `process_enrollment`) la plantilla vigente debe coincidir en id y `pdf_sha256` con la de la orden, o el lote se rechaza sin tocar nada con `order_template_mismatch` (409).
+- **Tests:** `test_issuance_with_order.py` (+1), `test_order_lock.py` (+3: publicar, activar, y que no se toquen otros tipos ni promociones ya emitidas). Rojo observado: la prueba de emisión no lanzaba error y las de API dejaban la orden en `awaiting_signatures`. Suite completa en verde; ruff limpio; lint-imports 4/4; sin migraciones; `spectacular --validate` sin errores; trazabilidad OK.
+- **NO cubierto:** la parte «campos» de RN-26.9 (qué cambio de campos afecta a lo firmado no está definido); el cambio no se probó en el navegador; no se anulan órdenes de promociones con plantillas sin versión publicada.
