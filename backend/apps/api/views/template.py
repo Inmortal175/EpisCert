@@ -20,6 +20,7 @@ from apps.api.serializers.template import (
     TemplateWriteSerializer,
 )
 from apps.application.registry import get_repository
+from apps.application.signing.service import IssuanceOrderService
 from apps.application.template_version import TemplateVersionService
 from apps.domain.exceptions import DomainError
 from apps.persistence.models import (
@@ -238,14 +239,25 @@ class TemplateVersionViewSet(viewsets.ModelViewSet):
         response["Cache-Control"] = "private, max-age=0"
         return response
 
+    @staticmethod
+    def _void_orders(request, template_version, reason: str) -> None:
+        """RN-26.9: cambiar la plantilla vigente anula las órdenes que firmaron la anterior."""
+        IssuanceOrderService().void_live_orders_for_certificate_type(
+            template_version.template.certificate_type_id,
+            reason,
+            actor=getattr(request.user, "username", "") or "",
+        )
+
     @action(detail=True, methods=["post"], url_path="publish")
     def publish(self, request, pk=None):
         template_version = TemplateVersionService().publish(pk)
+        self._void_orders(request, template_version, "Se publicó una nueva versión de la plantilla.")
         return Response(TemplateVersionReadSerializer(template_version).data)
 
     @action(detail=True, methods=["post"], url_path="activate")
     def activate(self, request, pk=None):
         template_version = TemplateVersionService().activate(pk)
+        self._void_orders(request, template_version, "Se cambió la versión vigente de la plantilla.")
         return Response(TemplateVersionReadSerializer(template_version).data)
 
     @action(detail=True, methods=["post"], url_path="preview")

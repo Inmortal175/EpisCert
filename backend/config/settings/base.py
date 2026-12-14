@@ -25,6 +25,9 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 # Número de proxies de confianza que añaden IP a X-Forwarded-For (ver apps/api/net.py).
 # 0 = no confiar en XFF (por defecto, seguro). Producción lo define explícitamente.
 NUM_PROXIES = int(env("NUM_PROXIES", "0"))
+# Secreto compartido con el Worker de Cloudflare (apps/api/edge.py). Si está
+# definido, el backend rechaza lo que no lo traiga y confía en `X-Client-IP`.
+EDGE_SECRET = env("EDGE_SECRET", "") or ""
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -44,6 +47,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "apps.api.edge.EdgeSecretMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -200,6 +204,7 @@ AXES_FAILURE_LIMIT = int(env("AXES_FAILURE_LIMIT", "5"))
 AXES_COOLOFF_TIME = timedelta(minutes=15)
 AXES_LOCKOUT_PARAMETERS = ["ip_address", "username"]
 AXES_RESET_ON_SUCCESS = True
+AXES_CLIENT_IP_CALLABLE = "apps.api.net.axes_client_ip"
 AXES_LOCKOUT_CALLABLE = "apps.api.axes.lockout"
 AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"
 
@@ -226,3 +231,31 @@ EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "30"))
 EMAIL_HOST = env("EMAIL_HOST", "mailhog")
 EMAIL_PORT = int(env("EMAIL_PORT", "1025"))
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+# Firma con DNIe (RF-26, ADR-027). Las raíces de confianza (INDECOPI/RENIEC) y las CRL se leen
+# de estos directorios al validar cada firma; no hay credenciales ni servicios de terceros.
+SIGNING_TRUST_ROOTS_DIR = env("SIGNING_TRUST_ROOTS_DIR", str(BASE_DIR / "trust" / "roots"))
+SIGNING_CRL_DIR = env("SIGNING_CRL_DIR", str(BASE_DIR / "trust" / "crl"))
+# TSL oficial de INDECOPI (RN-26.24). Se activa solo si `SIGNING_TSL_SIGNER_CERT` apunta al
+# certificado (DER o PEM) con el que se firma la lista: ese anclaje lo entrega el administrador
+# por un canal confiable. Con la TSL activa, manda sobre `SIGNING_TRUST_ROOTS_DIR`.
+SIGNING_TSL_URL = env("SIGNING_TSL_URL", "")
+SIGNING_TSL_PATH = env("SIGNING_TSL_PATH", str(BASE_DIR / "trust" / "tsl.xml"))
+SIGNING_TSL_SIGNER_CERT = env("SIGNING_TSL_SIGNER_CERT", "")
+# URL de CRL a mantener en `SIGNING_CRL_DIR`, separadas por comas (`manage.py refresh_trust`).
+SIGNING_CRL_URLS = env("SIGNING_CRL_URLS", "")
+# Reintentos de la consulta de revocación por red cuando queda desconocida.
+SIGNING_REVOCATION_ATTEMPTS = int(env("SIGNING_REVOCATION_ATTEMPTS", "3"))
+# Consulta la revocación por red (OCSP/CRL del certificado). Desactivado por defecto: en un
+# entorno sin salida a RENIEC la revocación queda como desconocida y se rechaza (RN-26.6).
+SIGNING_FETCH_REVOCATION = env_bool("SIGNING_FETCH_REVOCATION", False)
+# Tolerancia explícita y auditada a la revocación desconocida (RN-26.6). Solo para contingencias.
+SIGNING_TOLERATE_UNKNOWN_REVOCATION = env_bool("SIGNING_TOLERATE_UNKNOWN_REVOCATION", False)
+
+# Almacenamiento S3 compatible (Cloudflare R2, AWS S3, MinIO) cuando STORAGE_BACKEND=s3.
+# Para R2: S3_ENDPOINT_URL=https://<id-de-cuenta>.r2.cloudflarestorage.com y S3_REGION=auto.
+S3_BUCKET = env("S3_BUCKET", "")
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", "")
+S3_ACCESS_KEY_ID = env("S3_ACCESS_KEY_ID", "")
+S3_SECRET_ACCESS_KEY = env("S3_SECRET_ACCESS_KEY", "")
+S3_REGION = env("S3_REGION", "auto")

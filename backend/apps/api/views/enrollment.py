@@ -27,6 +27,7 @@ from apps.application.enrollment import EnrollmentService
 from apps.application.enrollment.participant_service import ParticipantService
 from apps.application.excel_ingestion import ExcelIngestionService
 from apps.application.issuance import IssuanceService
+from apps.application.signing.service import IssuanceOrderService
 from apps.persistence.models import Enrollment, EnrollmentBatch
 
 
@@ -49,6 +50,13 @@ _RATE_LIMIT_DETAIL = {
     "day": "Se alcanzó el límite diario de envío de correos.",
     "minute": "Se alcanzó el límite por minuto de envío de correos.",
 }
+
+
+def _void_orders(request, enrollment_id, reason: str) -> None:
+    """RN-26.9: cambiar los participantes anula la orden de emisión vigente."""
+    IssuanceOrderService().void_live_orders(
+        enrollment_id, reason, actor=getattr(request.user, "username", "") or ""
+    )
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
@@ -115,6 +123,8 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         report = ExcelIngestionService().ingest(
             enrollment=enrollment, file_bytes=upload_file.read(), mapping=mapping
         )
+        if report.ok_rows:
+            _void_orders(request, enrollment.id, "Se cargaron participantes desde un Excel.")
         errors_csv_url = None
         if report.error_rows or report.skipped_rows:
             errors_csv_url = (
@@ -216,6 +226,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         person_enrollment = ParticipantService().add(
             pk, serializer.validated_data["values"]
         )
+        _void_orders(request, pk, "Se agregó un participante a la promoción.")
         return Response(
             PersonEnrollmentReadSerializer(person_enrollment).data,
             status=status.HTTP_201_CREATED,
@@ -268,6 +279,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         person_enrollment = ParticipantService().update_row_data(
             pk, person_enrollment_id, serializer.validated_data.get("row_data", {})
         )
+        _void_orders(request, pk, "Se modificaron los datos de un participante.")
         return Response(PersonEnrollmentReadSerializer(person_enrollment).data)
 
     @extend_schema(
@@ -290,6 +302,7 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         self, request, pk=None, person_enrollment_id=None
     ):
         person_enrollment = ParticipantService().retry(pk, person_enrollment_id)
+        _void_orders(request, pk, "Se reintentó un participante de la promoción.")
         return Response(PersonEnrollmentReadSerializer(person_enrollment).data)
 
     @action(detail=True, methods=["post"], url_path="issue")

@@ -259,3 +259,18 @@ def test_person_enrollment_response_includes_holder_info(auth_client):
     assert row["full_name"] == "Juan Pérez"
     assert row["dni"] == "12345678"
     assert "row_data" in row
+
+
+@pytest.mark.rf("RF-26")
+@pytest.mark.inv("INV-15")
+def test_issue_with_required_signed_order_and_no_order_returns_409_problem(auth_client, storage_tmp):
+    from apps.application.registry import get_repository
+
+    get_repository("institution_settings").set_signed_order_required(True)
+    data = _published_setup()
+    response = auth_client.post(f"/api/v1/enrollments/{data['enrollment'].id}/issue")
+    assert response.status_code == 409
+    body = response.json()
+    assert body["code"] == "signed_order_required"
+    assert "orden de emisión firmada" in body["detail"]
+    assert Certificate.objects.count() == 0

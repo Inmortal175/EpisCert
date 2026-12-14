@@ -15,9 +15,20 @@ from apps.api.views.institution_settings import (
     InstitutionSettingsView,
     PublicInstitutionSettingsView,
 )
+from apps.api.views.issuance_order import (
+    OrderDetailView,
+    OrderListCreateView,
+    OrderPdfView,
+    OrderSignatureUploadView,
+    OrderVoidView,
+    SignerDetailView,
+    SignerListCreateView,
+    SigningSettingsView,
+)
 from apps.api.views.person import PersonViewSet
 from apps.api.views.public import (
     PublicCertificateDownloadView,
+    PublicOrderDownloadView,
     PublicVerifyByDniView,
     PublicVerifyByTokenView,
 )
@@ -40,6 +51,18 @@ router.register("audit-logs", AuditLogViewSet, basename="audit-log")
 router.register("email-logs", EmailLogViewSet, basename="email-log")
 
 urlpatterns = [
+    path("signers", SignerListCreateView.as_view(), name="signer-list"),
+    path("signers/<str:dni>", SignerDetailView.as_view(), name="signer-detail"),
+    path("issuance-orders", OrderListCreateView.as_view(), name="issuance-order-list"),
+    path("issuance-orders/<uuid:order_id>", OrderDetailView.as_view(), name="issuance-order-detail"),
+    path("issuance-orders/<uuid:order_id>/pdf", OrderPdfView.as_view(), name="issuance-order-pdf"),
+    path(
+        "issuance-orders/<uuid:order_id>/signatures",
+        OrderSignatureUploadView.as_view(),
+        name="issuance-order-signatures",
+    ),
+    path("issuance-orders/<uuid:order_id>/void", OrderVoidView.as_view(), name="issuance-order-void"),
+    path("signing-settings", SigningSettingsView.as_view(), name="signing-settings"),
     path("auth/login", LoginView.as_view(), name="auth-login"),
     path("auth/refresh", RefreshView.as_view(), name="auth-refresh"),
     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
@@ -76,6 +99,11 @@ urlpatterns = [
         "public/certificates/<str:token>/download",
         PublicCertificateDownloadView.as_view(),
         name="public-certificate-download",
+    ),
+    path(
+        "public/certificates/<str:token>/order",
+        PublicOrderDownloadView.as_view(),
+        name="public-order-download",
     ),
     path(
         "public/theme-settings",

@@ -15,6 +15,8 @@ from apps.domain.qr.generator import QrGenerator
 from apps.domain.qr.token import generate_token
 from apps.domain.rendering import RenderingService
 from apps.domain.rendering.qr_injector import inject_qr
+from apps.domain.signing.merkle import inclusion_proof, leaf_hash, verify_inclusion
+from apps.domain.signing.participants import stable_participant_data
 
 from .batch import BatchResult, IssueOutcome
 from .snapshot import SnapshotBuilder
@@ -76,6 +78,8 @@ class IssuanceService:
         self._public_base_url = public_base_url or get_repository("public_base_url")
         self._institution = institution_repository or get_repository("institution_settings")
         self._queue = issuance_queue
+        self._orders: Any | None = None
+        self._order_cache: dict[str, dict] = {}
         # int, or a zero-arg callable registered by the infrastructure layer.
         self._async_threshold = (
             async_threshold
@@ -88,6 +92,96 @@ class IssuanceService:
         self._infrastructure_errors = infrastructure_errors or _registered(
             "infrastructure_errors", (OSError,)
         )
+
+    # --- Orden de emisión firmada (RF-26, RN-26.10, INV-15) -----------------------------
+
+    def _order_context(self, enrollment_id: Any, *, refresh: bool = False) -> dict | None:
+        """Orden autorizada de la promoción, o `None` si el requisito está desactivado.
+
+        Con `signed_order_required` y sin orden autorizada la emisión se rechaza antes de
+        tocar nada (`signed_order_required`).
+        """
+        if not self._institution.signed_order_required():
+            return None
+        cached = self._order_cache.get(str(enrollment_id))
+        if cached is not None and not refresh:
+            return cached
+        orders = self._orders_port()
+        order_id = orders.authorized_order_id(enrollment_id)
+        if order_id is None:
+            raise DomainError(
+                "signed_order_required",
+                "La emisión exige una orden de emisión firmada y autorizada.",
+            )
+        order = orders.get(order_id)
+        leaves = orders.leaves(order_id)
+        context = {
+            "order": order,
+            "by_participant": {row["person_enrollment_id"]: row for row in leaves},
+            "leaves": [bytes.fromhex(row["leaf"]) for row in leaves],
+            "salt": bytes.fromhex(order.order_salt),
+            "root": bytes.fromhex(order.data_root),
+        }
+        self._order_cache[str(enrollment_id)] = context
+        return context
+
+    def _check_order_template(self, enrollment_id: Any, template_version: Any) -> None:
+        """La plantilla a emitir debe ser la que firmó la orden (RN-26.9, INV-15).
+
+        Cubre cualquier camino por el que cambie la versión vigente después de firmar.
+        """
+        context = self._order_context(enrollment_id)
+        if context is None:
+            return
+        order = context["order"]
+        if (
+            str(order.template_version_id) != str(template_version.id)
+            or order.template_version_sha256 != template_version.pdf_sha256
+        ):
+            raise DomainError(
+                "order_template_mismatch",
+                "La plantilla vigente no es la que firmó la orden de emisión.",
+            )
+
+    def _orders_port(self) -> Any:
+        if self._orders is None:
+            self._orders = get_repository("issuance_order")
+        return self._orders
+
+    def _order_binding(self, person_enrollment: Any) -> dict:
+        """Hoja y prueba de Merkle de la fila; falla con `order_data_mismatch` si no coincide."""
+        context = self._order_context(person_enrollment.enrollment_id)
+        if context is None:
+            return {}
+        mismatch = DomainError(
+            "order_data_mismatch",
+            "Los datos del participante no coinciden con los de la orden firmada.",
+        )
+        stored = context["by_participant"].get(str(person_enrollment.id))
+        if stored is None:
+            raise mismatch
+        person = person_enrollment.person
+        leaf = leaf_hash(
+            context["salt"],
+            stable_participant_data(
+                person_enrollment_id=person_enrollment.id,
+                dni=person.dni,
+                full_name=person.full_name,
+                email=person.email,
+                row_data=person_enrollment.row_data,
+            ),
+        )
+        index = stored["index"]
+        proof = inclusion_proof(context["leaves"], index)
+        if leaf.hex() != stored["leaf"] or not verify_inclusion(
+            leaf, index, len(context["leaves"]), proof, context["root"]
+        ):
+            raise mismatch
+        return {
+            "order_id": context["order"].id,
+            "order_leaf_index": index,
+            "order_proof": [h.hex() for h in proof],
+        }
 
     def issue(self, person_enrollment: Any, template_version: Any) -> Any:
         enrollment = person_enrollment.enrollment
@@ -120,6 +214,7 @@ class IssuanceService:
                 raise DomainError("not_found")
             if enrollment.status != "ready":
                 raise DomainError("enrollment_not_ready")
+            self._order_context(enrollment_id, refresh=True)
 
             template_version = (
                 self._template_versions.get_published_for_certificate_type(
@@ -128,6 +223,7 @@ class IssuanceService:
             )
             if template_version is None:
                 raise DomainError("no_published_template")
+            self._check_order_template(enrollment_id, template_version)
 
             self._enrollments.set_status(enrollment, "issuing")
             pending = self._person_enrollments.list_pending(enrollment_id)
@@ -195,13 +291,13 @@ class IssuanceService:
             # `issuing` is accepted to resume an interrupted batch (RN-09.15).
             if enrollment.status not in ("ready", "issuing"):
                 raise DomainError("enrollment_not_ready")
-            if (
-                self._template_versions.get_published_for_certificate_type(
-                    enrollment.certificate_type_id
-                )
-                is None
-            ):
+            self._order_context(enrollment_id, refresh=True)
+            published = self._template_versions.get_published_for_certificate_type(
+                enrollment.certificate_type_id
+            )
+            if published is None:
                 raise DomainError("no_published_template")
+            self._check_order_template(enrollment_id, published)
 
             total = self._person_enrollments.count_for_enrollment(
                 enrollment_id, "pending"
@@ -233,12 +329,14 @@ class IssuanceService:
             return BatchResult(enrollment_id=enrollment_id, issued=0, errors=0, skipped=0)
         if enrollment.status != "issuing":
             raise DomainError("enrollment_not_issuing")
+        self._order_context(enrollment_id, refresh=True)
 
         template_version = self._template_versions.get_published_for_certificate_type(
             enrollment.certificate_type_id
         )
         if template_version is None:
             raise DomainError("no_published_template")
+        self._check_order_template(enrollment_id, template_version)
 
         issued = errors = skipped = 0
         error_details: list[dict] = []
@@ -345,6 +443,7 @@ class IssuanceService:
             return certificate
 
     def _render_and_persist(self, person_enrollment: Any, template_version: Any) -> Any:
+        order_binding = self._order_binding(person_enrollment)
         snapshot = self._build_snapshot(person_enrollment, template_version)
         image_placements = self._render_image_placements(template_version)
         pdf_bytes = self._render_pdf(
@@ -375,6 +474,7 @@ class IssuanceService:
             pdf_uri=pdf_uri,
             pdf_sha256=pdf_sha256,
             issued_at=datetime.now(UTC),
+            **order_binding,
         )
         self._tokens.create(certificate=certificate, token=token)
         self._person_enrollments.mark_issued(person_enrollment)

@@ -15,6 +15,10 @@ if _missing_secrets:
         "Variables obligatorias en producción no definidas: " + ", ".join(_missing_secrets)
     )
 
+_edge_secret = os.environ.get("EDGE_SECRET", "")
+if _edge_secret and len(_edge_secret) < 32:
+    raise ImproperlyConfigured("EDGE_SECRET debe tener al menos 32 caracteres.")
+
 DEBUG = False
 
 AUTH_COOKIE_SECURE = True

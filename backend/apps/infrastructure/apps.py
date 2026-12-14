@@ -23,9 +23,9 @@ class InfrastructureConfig(AppConfig):
             DjangoEmailConfigProvider,
             GmailSmtpSender,
         )
-        from apps.infrastructure.storage import LocalFilesystemStorage
+        from apps.infrastructure.storage.factory import build_storage
 
-        register_repository("storage", LocalFilesystemStorage())
+        register_repository("storage", build_storage(settings))
         register_repository("verification_cache", RedisVerificationCache())
         register_repository("issuance_queue", CeleryIssuanceQueue())
         # Callable: se lee en cada uso para respetar cambios de settings.
@@ -39,5 +39,20 @@ class InfrastructureConfig(AppConfig):
         register_repository("public_base_url", settings.PUBLIC_BASE_URL)
         register_repository("email_sender", GmailSmtpSender())
         register_repository("email_config", DjangoEmailConfigProvider())
+        from apps.infrastructure.signing.certificate_trust import DirectoryCertificateTrust
+        from apps.infrastructure.signing.pades_verifier import PadesOrderSignatureVerifier
+
+        register_repository("order_signature_verifier", PadesOrderSignatureVerifier())
+        register_repository(
+            "certificate_trust",
+            DirectoryCertificateTrust(
+                roots_dir=settings.SIGNING_TRUST_ROOTS_DIR,
+                crl_dir=settings.SIGNING_CRL_DIR,
+                allow_fetching=settings.SIGNING_FETCH_REVOCATION,
+                tsl_path=settings.SIGNING_TSL_PATH if settings.SIGNING_TSL_SIGNER_CERT else None,
+                tsl_signer_cert_path=settings.SIGNING_TSL_SIGNER_CERT or None,
+                revocation_attempts=settings.SIGNING_REVOCATION_ATTEMPTS,
+            ),
+        )
 
         type(self)._registered = True
