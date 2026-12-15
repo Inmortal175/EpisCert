@@ -64,7 +64,9 @@ frontend/.open-next/
 frontend/.wrangler/
 
 # Raíces de confianza y CRL de la firma con DNIe: datos de despliegue, no código (ver docs/deploy/cloudflare.md)
-backend/trust/
+# Las raíces (certificados públicos de RENIEC) sí se versionan: la imagen las necesita para validar firmas.
+backend/trust/*
+!backend/trust/roots/
 
 # Fotos del lector de tarjetas usadas como referencia (pesan 6 MB y no son código)
 foto lectora/
