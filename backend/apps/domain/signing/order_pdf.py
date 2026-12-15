@@ -18,6 +18,7 @@ from apps.domain.exceptions import DomainError
 from apps.domain.institution.identity import DEFAULT_ENTITY_NAME
 from apps.domain.rendering.composers.metadata import PdfMetadata
 from apps.domain.signing.rules import validate_required_signatures
+from apps.domain.text import nfc
 
 rl_config.invariant = 1
 
@@ -86,7 +87,7 @@ def slot_boxes(count: int) -> list[Box]:
 
 def _text(value: str) -> str:
     """Una línea sin controles y solo con caracteres que la fuente estándar (cp1252) dibuja."""
-    flat = _CONTROL.sub(" ", value).strip()
+    flat = _CONTROL.sub(" ", nfc(value)).strip()
     return flat.encode("cp1252", errors="replace").decode("cp1252")
 
 

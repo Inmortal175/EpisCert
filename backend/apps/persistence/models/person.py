@@ -1,5 +1,7 @@
 from django.db import models
 
+from apps.domain.text import nfc
+
 from .base import TimeStampedModel, UUIDModel
 
 
@@ -15,6 +17,10 @@ class Person(UUIDModel, TimeStampedModel):
         verbose_name = "Persona"
         verbose_name_plural = "Personas"
         ordering = ["full_name"]
+
+    def save(self, *args, **kwargs):
+        self.full_name = nfc(self.full_name)
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.full_name} ({self.dni})"

@@ -4,6 +4,7 @@ Deterministic output (RNF-03): `rl_config.invariant = 1`, fixed metadata,
 fixed layer order `(z_index, id)` and fixed rounding of ratio -> points.
 """
 import io
+from dataclasses import replace
 from decimal import Decimal
 
 from reportlab import rl_config
@@ -13,6 +14,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen import canvas as canvas_module
 
 from apps.domain.rendering.font_whitelist import resolve_style
+from apps.domain.text import nfc
 
 from .base import DrawCommand
 from .metadata import DEFAULT_PDF_METADATA, PdfMetadata
@@ -74,6 +76,7 @@ class ReportLabComposer:
         return float(Decimal(str(ratio)) * Decimal(str(dimension)))
 
     def _draw_text(self, pdf, command: DrawCommand, x, y, w, h) -> None:
+        command = replace(command, text=nfc(command.text))
         font = resolve_style(
             command.font_family, bool(command.bold), bool(command.italic)
         )
