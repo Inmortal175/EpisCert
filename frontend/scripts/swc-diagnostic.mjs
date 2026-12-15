@@ -16,6 +16,7 @@ const run = (command) => {
 console.log("[swc-diagnostic] node", process.version, process.platform, process.arch);
 console.log("[swc-diagnostic] glibc:", run("ldd --version | head -1"));
 console.log("[swc-diagnostic] os:", run("grep PRETTY_NAME /etc/os-release"));
+console.log("[swc-diagnostic] ldd menciona musl:", run("grep -c musl /usr/bin/ldd"));
 console.log("[swc-diagnostic] cpus:", run("nproc"), "memoria:", run("free -m | sed -n 2p"));
 try {
   console.log("[swc-diagnostic] paquetes @next:", readdirSync("node_modules/@next").join(", "));
