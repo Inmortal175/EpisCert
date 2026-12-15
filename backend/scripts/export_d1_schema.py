@@ -15,6 +15,8 @@ import django  # noqa: E402
 from django.conf import settings  # noqa: E402
 
 settings.DATABASES["default"]["NAME"] = DATABASE
+# La configuración de pruebas usa MD5 para ir rápido: el administrador lleva el hasher real.
+settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
 django.setup()
 
 from django.contrib.auth import get_user_model  # noqa: E402
