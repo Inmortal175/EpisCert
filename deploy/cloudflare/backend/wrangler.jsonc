@@ -2,8 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cert-ceis-backend",
   "main": "src/index.ts",
-  "compatibility_date": "2025-06-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2025-11-17",
+  "compatibility_flags": ["nodejs_compat", "enable_ctx_exports"],
+  // Conserva las variables y secretos definidos en el panel.
+  "keep_vars": true,
   "containers": [
     {
       "class_name": "Backend",

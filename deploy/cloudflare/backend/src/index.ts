@@ -3,6 +3,9 @@
 // dirección con la pasarela y no sale a Internet. Nada más lo alcanza.
 import { Container, getContainer } from "@cloudflare/containers";
 
+// Obligatorio para que el outbound handler (D1) pueda interceptar al contenedor.
+export { ContainerProxy } from "@cloudflare/containers";
+
 import { handle } from "../../d1-gateway/gateway.js";
 
 interface Env {
