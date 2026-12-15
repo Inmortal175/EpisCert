@@ -45,6 +45,10 @@ COPY config ./config
 COPY manage.py ./
 RUN mkdir -p /app/media && chown app:app /app/media
 
+# Cambiar esta etiqueta fuerza una imagen nueva y, con ella, que Cloudflare Containers
+# reemplace las instancias en ejecución (un contenedor solo lee sus secretos al arrancar).
+LABEL org.opencontainers.image.revision="secretos-2026-12-15"
+
 USER app
 
 EXPOSE 8000
