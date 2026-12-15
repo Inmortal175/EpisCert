@@ -19,7 +19,10 @@ const basePath = rawBasePath;
 // en su propio origen y Next reenvía al backend. Así las cookies httpOnly
 // SameSite=Strict funcionan sin CORS.
 const backendUrl = process.env.BACKEND_URL;
-if (!backendUrl) {
+// En Cloudflare el proxy lo hace `middleware.ts` en tiempo de ejecución (RNF-30), así que
+// la variable no es necesaria al compilar.
+const isCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
+if (!backendUrl && !isCloudflare) {
   throw new Error("BACKEND_URL no está configurada (se necesita en build time para el rewrite).");
 }
 
@@ -41,6 +44,9 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    if (!backendUrl) {
+      return [];
+    }
     return [
       {
         source: "/api/v1/:path*",
