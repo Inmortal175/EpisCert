@@ -13,19 +13,53 @@ nativas que usa la firma). Por eso la arquitectura es mixta:
 Navegador ──► Worker de Cloudflare (Next.js con OpenNext)
                  │  reescribe /api/v1/* (mismo origen: cookies httpOnly SameSite=Strict, sin CORS)
                  ▼
-              Backend en contenedor (Django + gunicorn)  ──►  PostgreSQL gestionado
-                 │            └──► Redis gestionado ◄── Worker de Celery (mismo contenedor, otro comando)
+              Cloudflare Containers (Django + gunicorn)  ──►  PlanetScale Postgres (datos y caché)
+                 │            └──► Cloudflare Queues ──► Worker consumidor ──► Django
                  └──────────────► Cloudflare R2 (PDFs, plantillas, logos)
 ```
 
 | Pieza | Dónde | Estado |
 |---|---|---|
 | Frontend (Next.js 15) | Cloudflare Workers, con `@opennextjs/cloudflare` | Compila; Worker de 7,4 MB (1,5 MB comprimido) |
-| Backend + worker Celery | Un host de contenedores (Cloudflare Containers u otro: Fly.io, Railway, VPS) | Imagen de producción ya existente |
-| PostgreSQL 15, Redis 7 | Servicio gestionado | Sin cambios de código |
+| Backend | Cloudflare Containers (plan Workers Paid) | Imagen de producción existente; falta la sonda (`deploy/cloudflare-spike/`) |
+| PostgreSQL | PlanetScale, creado y facturado desde Cloudflare | Configuración lista (T-289), sin probar contra el servicio |
+| Caché y límites de tasa | La misma base (`DatabaseCache`) | Listo (T-289) |
+| Cola de emisión | Cloudflare Queues + Worker consumidor | Listo (T-290), sin probar contra Cloudflare |
 | Archivos | Cloudflare R2 (API S3) | Adaptador `S3Storage` implementado y probado |
 
-Cloudflare Containers existe en beta; no lo evalué. Comprueba su estado actual antes de elegirlo.
+El requisito es usar **solo Cloudflare** (una cuenta y una factura). PostgreSQL lo opera PlanetScale.
+
+### Alternativas descartadas
+
+| Alternativa | Por qué no |
+|---|---|
+| D1 | Es SQLite: el adaptador de Django para D1 no soporta transacciones, no se alcanza directo desde un contenedor y obligaría a rehacer triggers y bloqueos |
+| Hyperdrive para Django | Es un binding de Workers; la documentación no describe cómo usarlo con psycopg desde un contenedor. El pooling lo da el PgBouncer de PlanetScale |
+| Neon y Upstash | Proveedores fuera de Cloudflare |
+
+## Base de datos: PlanetScale Postgres
+
+1. En el panel: Storage & databases → Postgres & MySQL (Hyperdrive) → crear base PlanetScale. Ofrece PostgreSQL 17 y 18.
+2. Toma host, usuario (`rol.id_de_rama`) y contraseña del panel de PlanetScale.
+3. Variables del backend:
+   ```
+   POSTGRES_HOST=<host>
+   POSTGRES_PORT=6432                # PgBouncer, modo transacción
+   POSTGRES_DB=<base>
+   POSTGRES_USER=<rol.id_de_rama>
+   POSTGRES_PASSWORD=<contraseña>
+   DB_POOLED=true
+   POSTGRES_SSLMODE=verify-full
+   POSTGRES_SSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
+   CACHE_BACKEND=database
+   ```
+4. Las migraciones van por la conexión **directa** (`POSTGRES_PORT=5432`, `DB_POOLED=false`):
+   `python manage.py migrate` y `python manage.py createcachetable`.
+
+**Sin verificar:** la conexión real (TLS y nombre de usuario), la suite sobre PostgreSQL 17 o 18 (desarrollo usa 16)
+y si la base creada desde Cloudflare admite conexiones desde un contenedor; la documentación solo menciona Workers.
+Un solo nodo **no es alta disponibilidad**. Con la caché en la base, cada consulta pública también escribe en ella:
+mídelo con la prueba de carga.
 
 ## 1. Archivos en R2
 
@@ -63,8 +97,47 @@ en `SIGNING_TRUST_ROOTS_DIR` los certificados raíz y subordinados de RENIEC/IND
 `.der`). Sin ellos, la importación responde 503 `trust_list_unavailable`. Se releen en cada validación: no hace
 falta reiniciar. Para usar la TSL oficial (T-282) define `SIGNING_TSL_URL` y `SIGNING_TSL_SIGNER_CERT` (certificado con el que se firma la lista, entregado por un canal confiable) y programa `python manage.py refresh_trust` (diario). Con la TSL activa manda sobre el directorio; si está vencida o no verifica, la importación responde 503 `trust_list_unavailable`.
 
-El contenedor del backend y el de Celery usan la misma imagen y las mismas variables. El worker es obligatorio
-(ADR-026).
+En Cloudflare no hay worker de Celery ni Redis: la emisión va por Queues (ver «Cola de emisión»).
+
+### Usar la base solo cuando haga falta
+
+PlanetScale prorratea el cobro, así que la base se crea para las pruebas o la presentación y se borra después.
+**Borrarla elimina los datos**, y mientras no exista, el QR de los certificados emitidos no se puede verificar:
+no sirve para certificados reales entregados a personas.
+
+Antes de borrar, respalda por la conexión directa (puerto 5432), con la misma versión mayor de PostgreSQL:
+
+```
+docker run --rm -e PGPASSWORD -v "${PWD}:/backup" postgres:18 pg_dump -Fc -f /backup/cert.dump \
+  "host=<host> port=5432 user=<rol.id_de_rama> dbname=<base> sslmode=verify-full sslrootcert=system"
+```
+
+Para recuperarla, crea otra base, restaura con `pg_restore --no-owner -d "<cadena de conexión>" /backup/cert.dump`
+y actualiza las variables `POSTGRES_*`. Sin respaldo, ejecuta `migrate`, `createcachetable` y crea el administrador.
+Conserva también `DJANGO_FERNET_KEY`: sin ella no se descifra la contraseña SMTP guardada.
+No se probó contra PlanetScale.
+
+## Cola de emisión: Cloudflare Queues (ADR-028)
+
+1. Crea las colas: `npx wrangler queues create cert-issuance` y `npx wrangler queues create cert-issuance-dlq`.
+2. Crea un token de API con el permiso «Queues Edit».
+3. Variables del backend:
+   ```
+   ISSUANCE_QUEUE=cloudflare
+   CF_ACCOUNT_ID=<id de cuenta>
+   CF_QUEUE_ID=<id de la cola cert-issuance>
+   CF_QUEUES_API_TOKEN=<token>
+   QUEUE_SECRET=<secreto de 32+ caracteres>
+   ISSUANCE_ASYNC_THRESHOLD=25       # lo mayor se emite por la cola
+   ISSUANCE_CHUNK_SIZE=25            # filas por mensaje
+   GUNICORN_CMD_ARGS=--timeout 120   # el valor por defecto (30 s) puede cortar un trozo
+   ```
+4. Consumidor (desde `frontend/`): define los secretos `BACKEND_URL`, `QUEUE_SECRET` y `EDGE_SECRET` con
+   `npx wrangler secret put <NOMBRE> -c workers/wrangler.issuance-consumer.jsonc` y despliega con
+   `npx wrangler deploy -c workers/wrangler.issuance-consumer.jsonc`.
+
+Un mensaje que falla 30 veces pasa a `cert-issuance-dlq`; la promoción queda en `issuing` y el botón «Reanudar»
+publica otro. **Sin probar:** la publicación y el consumo reales, y cuánto tarda un trozo con R2.
 
 ## 3. Frontend en Workers
 
@@ -149,9 +222,10 @@ ese dato sale de correr `peak` en staging.
 
 ## Lista de salida (en orden)
 
-1. Backend en contenedor con Postgres y Redis gestionados; `DJANGO_SETTINGS_MODULE=config.settings.prod`; variables
-   de `.env.prod.example` (incluidas `S3_*`, `EDGE_SECRET`, `SIGNING_*`); worker de Celery con la misma imagen.
-2. `python manage.py migrate` y crear el administrador.
+1. Backend en contenedor con `DJANGO_SETTINGS_MODULE=config.settings.prod`; variables de `.env.prod.example`
+   (incluidas `S3_*`, `EDGE_SECRET`, `SIGNING_*` y las de la base). Incluye las de «Cola de emisión»; no hacen
+   falta Redis ni el worker de Celery.
+2. `python manage.py migrate`, `python manage.py createcachetable` y crear el administrador.
 3. Bucket R2 creado y variables `S3_*` verificadas (el backend no arranca si faltan).
 4. Raíces de confianza RENIEC/INDECOPI en `SIGNING_TRUST_ROOTS_DIR`.
 5. Sonda de vida de la plataforma: `GET /api/v1/health`.

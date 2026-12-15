@@ -53,7 +53,8 @@ def _runtime_surface() -> set[str]:
         if not normalized.startswith("api/v1"):
             continue
         relative = normalized[len("api/v1") :].strip("/")
-        if relative in {"", "{}"} | {"schema", "docs", "health"}:  # `health`: sonda de infraestructura, no API
+        # `health` e `internal/*`: sonda e interfaz con el consumidor de la cola, no API pública.
+        if relative in {"", "{}"} | {"schema", "docs", "health", "internal/issuance-jobs"}:
             continue
         surface.add(relative)
     return surface

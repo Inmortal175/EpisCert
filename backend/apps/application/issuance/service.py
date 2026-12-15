@@ -313,8 +313,22 @@ class IssuanceService:
             self._queue = get_repository("issuance_queue")
         return self._queue
 
-    def process_enrollment(self, enrollment_id: Any) -> BatchResult:
-        """Worker body: issue every pending row, one transaction per row.
+    def process_chunk(self, enrollment_id: Any, limit: int) -> tuple[BatchResult, int]:
+        """Issue up to `limit` rows and report how many are left (RN-09.20)."""
+        result = self.process_enrollment(enrollment_id, limit=limit)
+        remaining = self._person_enrollments.count_for_enrollment(
+            enrollment_id, "pending"
+        )
+        return result, remaining
+
+    def continue_batch(self, enrollment_id: Any) -> None:
+        """Publish the message for the next chunk (RN-09.20)."""
+        self._queue_port().enqueue(enrollment_id)
+
+    def process_enrollment(
+        self, enrollment_id: Any, limit: int | None = None
+    ) -> BatchResult:
+        """Worker body: issue pending rows (all, or `limit`), one transaction per row.
 
         Idempotent and resumable (INV-06, RN-09.13): rows are locked and
         re-checked inside their own transaction, so a duplicated or retried run
@@ -340,7 +354,7 @@ class IssuanceService:
 
         issued = errors = skipped = 0
         error_details: list[dict] = []
-        for listed in self._person_enrollments.list_pending(enrollment_id):
+        for listed in self._person_enrollments.list_pending(enrollment_id)[:limit]:
             outcome, detail = self._issue_row(listed, template_version)
             if outcome == "issued":
                 issued += 1
@@ -350,7 +364,9 @@ class IssuanceService:
                 errors += 1
                 error_details.append(detail)
 
-        self._close_async(enrollment_id, issued, errors, skipped)
+        self._close_async(
+            enrollment_id, issued, errors, skipped, chunked=limit is not None
+        )
         return BatchResult(
             enrollment_id=enrollment_id,
             issued=issued,
@@ -380,13 +396,25 @@ class IssuanceService:
                 "error_message": str(exc),
             }
 
-    def _close_async(self, enrollment_id: Any, issued: int, errors: int, skipped: int) -> None:
+    def _close_async(
+        self,
+        enrollment_id: Any,
+        issued: int,
+        errors: int,
+        skipped: int,
+        chunked: bool = False,
+    ) -> None:
         with self._uow.atomic():
             enrollment = self._enrollments.get_for_update(enrollment_id)
             if enrollment is None or enrollment.status != "issuing":
                 return  # closed by another run
             if self._person_enrollments.count_for_enrollment(enrollment_id, "pending"):
                 return  # rows added meanwhile: a resume will pick them up
+            if chunked:  # the audit reports the whole batch, not the last chunk
+                count = self._person_enrollments.count_for_enrollment
+                issued = count(enrollment_id, "issued")
+                errors = count(enrollment_id, "error")
+                skipped = count(enrollment_id, "skipped")
             self._enrollments.set_status(enrollment, "issued")
             self._audit.create(
                 action="enrollment_issued",

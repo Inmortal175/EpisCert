@@ -93,8 +93,8 @@ def test_index_when_built_lists_every_page():
 def test_requirements_when_built_are_referenced_in_wiki():
     spec = _read(DOCS / "spec" / "03-requirements.md")
     ids = set(REQUIREMENT_ID.findall(spec))
-    # RF-26 y RNF-46 (firma con DNIe, ADR-027): 26 + 46 = 72.
-    assert len(ids) == 72, f"se esperaban RF-01..26 y RNF-01..46, hay {len(ids)}"
+    # RF-26 y RNF-46 (firma con DNIe, ADR-027): 26 + 47 = 73.
+    assert len(ids) == 73, f"se esperaban RF-01..26 y RNF-01..47, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"RF/RNF sin mención en la wiki: {faltantes}"
 
@@ -108,7 +108,7 @@ def test_invariants_when_built_are_referenced_in_wiki():
 
 def test_adrs_when_built_are_referenced_in_wiki():
     ids = {p.stem[:7] for p in (DOCS / "adr").glob("ADR-*.md")}
-    assert len(ids) == 27, f"se esperaban 27 ADR, hay {len(ids)}"
+    assert len(ids) == 29, f"se esperaban 29 ADR, hay {len(ids)}"
     faltantes = _missing_ids(ids, _pages_text())
     assert not faltantes, f"ADR sin mención en la wiki: {faltantes}"
 

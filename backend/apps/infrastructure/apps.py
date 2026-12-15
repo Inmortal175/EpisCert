@@ -1,6 +1,19 @@
 from django.apps import AppConfig
 
 
+def _build_issuance_queue(settings):
+    """Adaptador de la cola según `ISSUANCE_QUEUE` (RN-09.18)."""
+    if settings.ISSUANCE_QUEUE == "cloudflare":
+        from apps.infrastructure.cloudflare_queue import CloudflareIssuanceQueue
+
+        return CloudflareIssuanceQueue(
+            settings.CF_ACCOUNT_ID, settings.CF_QUEUE_ID, settings.CF_QUEUES_API_TOKEN
+        )
+    from apps.infrastructure.celery.queue import CeleryIssuanceQueue
+
+    return CeleryIssuanceQueue()
+
+
 class InfrastructureConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.infrastructure"
@@ -18,7 +31,6 @@ class InfrastructureConfig(AppConfig):
         from apps.application.registry import register_repository
         from apps.infrastructure.cache import RedisVerificationCache
         from apps.infrastructure.cache.signals import connect_invalidation_signals
-        from apps.infrastructure.celery.queue import CeleryIssuanceQueue
         from apps.infrastructure.email import (
             DjangoEmailConfigProvider,
             GmailSmtpSender,
@@ -27,7 +39,7 @@ class InfrastructureConfig(AppConfig):
 
         register_repository("storage", build_storage(settings))
         register_repository("verification_cache", RedisVerificationCache())
-        register_repository("issuance_queue", CeleryIssuanceQueue())
+        register_repository("issuance_queue", _build_issuance_queue(settings))
         # Callable: se lee en cada uso para respetar cambios de settings.
         register_repository(
             "issuance_async_threshold", lambda: settings.ISSUANCE_ASYNC_THRESHOLD

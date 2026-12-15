@@ -1,0 +1,24 @@
+// Consumidor de la cola de emisión. Antes de desplegar:
+//   npx wrangler queues create cert-issuance
+//   npx wrangler queues create cert-issuance-dlq
+//   npx wrangler secret put BACKEND_URL / QUEUE_SECRET / EDGE_SECRET  (con -c este archivo)
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "cert-ceis-issuance-consumer",
+  "main": "issuance-consumer.ts",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "queues": {
+    "consumers": [
+      {
+        "queue": "cert-issuance",
+        "max_batch_size": 1,
+        "max_concurrency": 2,
+        // 30 reintentos de 60 s cubren los 15 min del bloqueo si el backend muere.
+        "max_retries": 30,
+        "dead_letter_queue": "cert-issuance-dlq"
+      }
+    ]
+  },
+  "observability": { "enabled": true }
+}

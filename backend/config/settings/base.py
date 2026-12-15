@@ -3,6 +3,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from .managed import cache_settings, database_settings, issuance_queue_settings
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -80,17 +82,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("POSTGRES_DB", "cert_dev"),
-        "USER": env("POSTGRES_USER", "cert_app"),
-        "PASSWORD": env("POSTGRES_PASSWORD", "dev"),
-        "HOST": env("POSTGRES_HOST", "postgres"),
-        "PORT": env("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": 60,
-    }
-}
+DATABASES = {"default": database_settings(os.environ)}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -111,12 +103,7 @@ MEDIA_ROOT = env("MEDIA_ROOT", str(BASE_DIR / "media"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL", "redis://redis:6379/0"),
-    }
-}
+CACHES = {"default": cache_settings(os.environ)}
 
 # Caché de verificación pública (RN-11.11, ADR-026). Red de seguridad: la
 # invalidación real ocurre por cambios del administrador.
@@ -135,6 +122,16 @@ CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 # Emisión asíncrona (RN-09.12, ADR-026).
 # Lotes con más filas pendientes que este umbral se emiten en segundo plano.
 ISSUANCE_ASYNC_THRESHOLD = int(env("ISSUANCE_ASYNC_THRESHOLD", "100"))
+# Cola de emisión (RN-09.18..RN-09.21, ADR-028). Con Cloudflare Queues cada mensaje
+# emite un trozo del lote y el bloqueo dura poco para poder reintentar.
+_queue = issuance_queue_settings(os.environ)
+ISSUANCE_QUEUE = _queue["ISSUANCE_QUEUE"]
+CF_ACCOUNT_ID = _queue["CF_ACCOUNT_ID"]
+CF_QUEUE_ID = _queue["CF_QUEUE_ID"]
+CF_QUEUES_API_TOKEN = _queue["CF_QUEUES_API_TOKEN"]
+QUEUE_SECRET = _queue["QUEUE_SECRET"]
+ISSUANCE_CHUNK_SIZE = int(env("ISSUANCE_CHUNK_SIZE", "25"))
+ISSUANCE_CHUNK_LOCK_SECONDS = int(env("ISSUANCE_CHUNK_LOCK_SECONDS", "900"))
 # Duración máxima esperada de un lote: TTL del bloqueo por promoción y
 # `visibility_timeout` del broker (debe superarla, o Redis reentrega la tarea
 # mientras sigue corriendo).
