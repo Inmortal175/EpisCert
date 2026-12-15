@@ -62,3 +62,24 @@
 
 ## [2026-12-13] update | API de firmantes y órdenes (T-275)
 - `sintesis/referencia-api`: 8 rutas nuevas (`/signers`, `/issuance-orders...`, `/signing-settings`); 57 rutas en el contrato.
+
+## [2026-12-14] update | Cola de emisión en Cloudflare (T-290)
+- `conceptos/emision-por-lote` y `fuentes/adr-indice`: ADR-028.
+
+## [2026-12-14] update | Migración a D1 (T-291)
+- `fuentes/adr-indice` y `fuentes/requisitos-no-funcionales`: ADR-029 y RNF-47.
+
+## [2026-12-14] update | Sonda en D1 local (T-292)
+- ADR-029: resultado de la sonda (D1 rechaza `REGEXP`).
+
+## [2026-12-14] update | Formatos sin REGEXP (T-295)
+- ADR-029: `CharsetLength` sustituye a `__regex`.
+
+## [2026-12-14] update | Búsqueda por DNI y tildes (T-296, T-297)
+- RN-03.8, RN-03.9 y RN-07.6.
+
+## [2026-12-14] update | Firma rota en certificados (T-298)
+- RN-09.22.
+
+## [2026-12-14] update | Limitación de firma visible (T-299)
+- RN-26.31.

@@ -1235,3 +1235,69 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Corrección (rojo → verde):** (1) al publicar o activar una versión de plantilla se anulan las órdenes vigentes de las promociones de ese tipo de certificado que no terminaron de emitir (`IssuanceOrderService.void_live_orders_for_certificate_type`, puerto `live_order_ids_for_certificate_type`, vista `template-versions/{id}/publish|activate`, auditoría `issuance_order_voided`); (2) al emitir (`issue_batch`, `_enqueue`, `process_enrollment`) la plantilla vigente debe coincidir en id y `pdf_sha256` con la de la orden, o el lote se rechaza sin tocar nada con `order_template_mismatch` (409).
 - **Tests:** `test_issuance_with_order.py` (+1), `test_order_lock.py` (+3: publicar, activar, y que no se toquen otros tipos ni promociones ya emitidas). Rojo observado: la prueba de emisión no lanzaba error y las de API dejaban la orden en `awaiting_signatures`. Suite completa en verde; ruff limpio; lint-imports 4/4; sin migraciones; `spectacular --validate` sin errores; trazabilidad OK.
 - **NO cubierto:** la parte «campos» de RN-26.9 (qué cambio de campos afecta a lo firmado no está definido); el cambio no se probó en el navegador; no se anulan órdenes de promociones con plantillas sin versión publicada.
+
+## Iteración 49: PlanetScale desde Cloudflare (T-289)
+
+- **Pedido del usuario:** usar solo Cloudflare; base de datos PlanetScale Postgres contratada desde su panel.
+- **Decisión:** quedan fuera Neon y Upstash. D1 se descartó (sin transacciones desde Django) y Hyperdrive no aplica a un contenedor.
+- **Tests (rojo → verde):** `tests/unit/test_managed_services.py` (6) y `tests/integration/test_database_cache.py` (2); rojo observado por módulo inexistente.
+- **Implementación:** `config/settings/managed.py`; `POSTGRES_SSLMODE`, `POSTGRES_SSLROOTCERT`, `DB_POOLED`, `CACHE_BACKEND`. Sin ellas nada cambia.
+- **Verificación:** suite completa 1021 pasan, 8 omitidas; ruff limpio; lint-imports 4/4; `manage.py check` con las variables nuevas.
+- **NO probado:** conexión real a PlanetScale; PostgreSQL 17/18; Cloudflare Containers. Celery y su Redis siguen (T-290).
+
+## Iteración 49 (cont.): emisión con Cloudflare Queues (T-290)
+
+- **Pedido del usuario:** quitar la dependencia de Redis; solo Cloudflare.
+- **Diseño (ADR-028, RN-09.18..RN-09.21):** adaptador `CloudflareIssuanceQueue` elegido por `ISSUANCE_QUEUE`; endpoint interno con `QUEUE_SECRET`; lotes por trozos; consumidor `frontend/workers/issuance-consumer.ts`. Celery sigue por defecto.
+- **Tests (rojo → verde):** `test_cloudflare_queue.py`, `test_issuance_jobs.py`, `issuance-consumer.test.ts`. La prueba de publicar fuera del bloqueo se añadió antes de implementar.
+- **Ajustes a pruebas existentes:** el endpoint interno se excluye de la superficie del contrato; el conteo de ADR pasa a 28.
+- **NO probado:** Queues real, despliegue del consumidor, duración de un trozo con R2.
+
+## Iteración 50: inicio de la migración a Cloudflare D1 (T-291)
+
+- **Pedido del usuario:** el docente exige el stack de Cloudflare; migrar a D1, en una copia del proyecto.
+- **Medición previa:** suite sobre SQLite omitiendo el SQL de PostgreSQL: 1025 pasan, 18 fallan, 1 error.
+- **Tests (rojo → verde):** `test_sqlite_invariants.py` (8). `test_db_enforcement.py` y `test_email_log.py` pasan el UUID en el formato del motor.
+- **Implementación:** `PostgresSQL`/`SqliteSQL`, migración `0024_sqlite_invariants`, `config/settings/test_sqlite.py`.
+- **Verificación:** SQLite 1049 pasan, 2 fallan, 3 errores (`SELECT ... FOR UPDATE` y `flush` contra triggers); PostgreSQL 1043 pasan, 16 omitidas; ruff limpio; lint-imports 4/4.
+- **NO probado:** nada contra D1. SQLite local tiene transacciones y `REGEXP`; D1 no ofrece transacciones interactivas.
+
+## Iteración 51: sonda en D1 local (T-292)
+
+- **Pedido del usuario:** continuar con la sonda de D1 local.
+- **Implementación:** `deploy/cloudflare-spike/d1-probe` (volcado del esquema de Django, Worker pasarela, comprobaciones) y `make d1-probe`.
+- **Resultado:** 1 comprobación falla (`no such function: REGEXP`); el resto pasa: 21 triggers, límite de 100 parámetros, `batch()` atómico, `BEGIN` rechazado. Ruff limpio en la sonda.
+- **NO probado:** D1 real, *outbound handler* de Containers, latencia. `make` no está en el host: se ejecutaron los comandos `docker compose` equivalentes.
+
+## Iteración 52: restricciones de formato sin REGEXP (T-295)
+
+- **Pedido del usuario:** reemplazar las restricciones `REGEXP` y volver a crear los triggers.
+- **Tests (rojo → verde):** `test_format_constraints.py`; en rojo, el esquema SQLite usaba `REGEXP`. Tras la migración sin triggers, `test_sqlite_invariants.py` falló en `issuance_order` y `order_leaf`.
+- **Implementación:** `CharsetLength` (PostgreSQL `~`, SQLite `LENGTH` + `NOT GLOB`), migración `0025_portable_format_checks` con triggers recreados al aplicar y al revertir.
+- **Verificación:** SQLite 1071 pasan, 8 omitidas, 2 fallan y 3 errores (los conocidos de T-294); PostgreSQL 1063 pasan, 18 omitidas; reversión a 0024 conserva 21 triggers; ruff y lint-imports limpios; `make d1-probe` sin fallos.
+- **NO probado:** D1 real.
+
+## Iteración 53: búsqueda por DNI y tildes en los PDF (T-296, T-297)
+
+- **Pedido del usuario:** buscar participantes por DNI en el detalle de la promoción y corregir nombres con tildes que no se veían.
+- **Causa del bug:** una tilde en forma NFD (letra + carácter combinante) salía como cuadro negro en el certificado y como `?` en la orden de firma.
+- **Tests (rojo → verde):** `test_accented_names.py`, `test_participants.py` (filtro `dni`), `participant-search.test.tsx`.
+- **Implementación:** `apps/domain/text.py` (`nfc`), filtro `dni` en el listado y buscador en el detalle; contrato y tipos actualizados.
+- **Verificación:** backend 1072 pasan, 18 omitidas (PostgreSQL); frontend 391 pasan; type-check, ruff y lint-imports limpios; ESLint sin errores (7 advertencias).
+- **NO probado:** recorrido visual en el navegador; suite sobre SQLite.
+
+## Iteración 54: firma rota en certificados (T-298)
+
+- **Pedido del usuario:** Acrobat mostraba «SigDict /Contents illegal data» al abrir el certificado.
+- **Causa:** la plantilla estaba firmada con DNIe; al reescribir el PDF la firma se copiaba rota.
+- **Test (rojo → verde):** `test_signed_template_overlay.py`.
+- **Implementación:** `OverlayComposer` quita los campos de firma (RN-09.22); certificados locales regenerados con `rerender_certificates`.
+- **Verificación:** backend 1073 pasan, 18 omitidas; ruff y lint-imports limpios; los 2 certificados sin `/ByteRange`.
+- **NO probado:** apertura en Adobe Acrobat (la comprueba el usuario).
+
+## Iteración 55: la limitación de la firma se muestra en el sistema (T-299)
+
+- **Pedido del usuario:** no firmar cada certificado por ahora; que la limitación se vea en el sistema.
+- **Tests (rojo → verde):** `OrderPanel.test.tsx`, `upload-pdf-field.test.tsx`.
+- **Implementación:** avisos en `order-panel.tsx` y `upload-pdf-field.tsx` (RN-26.31).
+- **NO probado:** recorrido visual en el navegador.

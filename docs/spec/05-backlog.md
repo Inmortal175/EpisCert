@@ -448,6 +448,8 @@ Origen: pedido del usuario con fotos del lector (`foto lectora/`): lector PC/SC 
 | T-286 | Guía de despliegue con Cloudflare (`docs/deploy/cloudflare.md`) y variables en `.env.prod.example` | RNF-14 | done | T-285 |
 | T-287 | IP real del cliente y aislamiento del backend tras el Worker (`EDGE_SECRET`, `X-Client-IP`, `/api/v1/health`); matcher del middleware de CSP corregido | RNF-30 | done | T-285 |
 | T-288 | Prueba de carga k6 (`load/verify.js`, `make load-test`) y lista de salida a Cloudflare | RNF-08, RNF-14 | done | T-287 |
+| T-289 | PlanetScale desde Cloudflare: TLS y pooler por variables, caché en PostgreSQL (`CACHE_BACKEND=database`), guía actualizada | RNF-14 | done | T-286 |
+| T-290 | Reemplazar Celery y Redis por Cloudflare Queues | RNF-14, RF-09 | done | T-289 |
 | T-273 | `IssuanceOrderService`: crear, importar firma, autorizar y anular; auditoría; idempotente | RN-26.3, RN-26.11..RN-26.13, RN-26.18..RN-26.20 | done | T-269..T-272 |
 | T-274 | Emisión condicionada: exige orden autorizada si `signed_order_required`, guarda `order_id`, hoja y prueba, y rechaza `order_data_mismatch` por fila | RN-26.10, INV-15 | done | T-273 |
 | T-275 | API: firmantes, órdenes (crear, descargar, subir firma, estado), ajuste `signed_order_required`; OpenAPI | RF-26 | done | T-273 |
@@ -591,3 +593,12 @@ en descargas; los PDFs **no** van a Redis.
 - **T-243 (QR como objeto propio)**: tipo `qr` en el editor con comportamiento
   propio por tipo (strategy), `asset_kind` en `ImagePlacementRead` y QR simulado
   en la vista previa (RN-06.13, RN-18.2). Estado `done`.
+- **T-291 (D1, triggers)**: esquema aplicable en SQLite y triggers equivalentes (RNF-47). Estado `done`.
+- **T-292 (D1, sonda real)**: comprobar en una base D1 los triggers, las restricciones `REGEXP`, el límite de 100 parámetros y `batch()` llamado desde el contenedor. Estado `in_progress`: hecho en D1 local (`make d1-probe`, sin fallos tras T-295); falta D1 real y el *outbound handler*.
+- **T-293 (D1, backend de Django)**: motor de base de datos que hable con D1 y atomicidad de `UnitOfWork` (ADR-029). Estado `pending`.
+- **T-294 (D1, concurrencia)**: sustituir `SELECT ... FOR UPDATE` por guardas; permitir `flush` con tablas inmutables. Estado `pending`.
+- **T-295 (D1, sin REGEXP)**: sustituir las 5 restricciones `CHECK` con `__regex` por una expresión portable y recrear los triggers que SQLite pierde al rehacer las tablas (RNF-47). Estado `done`.
+- **T-296 (buscar participante por DNI)**: filtro `dni` en el listado de inscripciones y buscador en el detalle de la promoción (RN-03.8). Estado `done`.
+- **T-297 (bug de tildes en PDF)**: normalizar a NFC el texto de los PDF y el nombre de la persona (RN-03.9, RN-07.6). Estado `done`.
+- **T-298 (bug de firma rota)**: quitar del certificado las firmas digitales heredadas de la plantilla (RN-09.22). Estado `done`.
+- **T-299 (limitación de firma visible)**: avisos en el panel de la orden y al subir la plantilla (RN-26.31). Estado `done`.
