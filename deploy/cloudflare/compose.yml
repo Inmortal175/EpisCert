@@ -1,0 +1,10 @@
+# Se suma a docker-compose.dev.yml: `make cf-deploy`. Lee CLOUDFLARE_API_TOKEN y los secretos de
+# `.env.cloudflare` (no se sube al repositorio).
+services:
+  cf:
+    build: ./deploy/cloudflare
+    working_dir: /repo
+    volumes:
+      - .:/repo
+      - /var/run/docker.sock:/var/run/docker.sock
+    env_file: .env.cloudflare

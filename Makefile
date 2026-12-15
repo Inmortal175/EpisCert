@@ -16,7 +16,7 @@ OASDIFF_VERSION := v1.11.7
         schema-validate api-export api-diff \
         fe-lock fe-install fe-dev fe-restart fe-shell fe-build fe-test fe-test-coverage \
         fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean \
-        e2e-db-reset test-sqlite d1-probe test-d1-engine d1-flows
+        e2e-db-reset test-sqlite d1-probe test-d1-engine d1-flows cf-deploy
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -55,6 +55,14 @@ d1-flows: ## Recorre los casos de uso contra el D1 local de Wrangler (sin cuenta
 	$(D1_GATEWAY) run --rm --no-deps -e D1_GATEWAY_URL=http://d1:8787 -e MEDIA_ROOT=/tmp/media \
 	  backend python -m tests.d1_flows /tmp/flows.sqlite3; \
 	  status=$$?; $(D1_GATEWAY) rm -sf d1; exit $$status
+
+CF := $(COMPOSE) -f deploy/cloudflare/compose.yml
+
+cf-deploy: ## Despliega backend, frontend, cola y base en Cloudflare (necesita .env.cloudflare)
+	$(CF) run --rm --build cf sh deploy/cloudflare/secrets.sh
+	$(COMPOSE) run --rm --no-deps -v "$(CURDIR)/deploy/cloudflare/out:/out" backend \
+	  sh -c '. /out/secrets.env && ADMIN_PASSWORD=$$ADMIN_PASSWORD python scripts/export_d1_schema.py /out/schema.sql'
+	$(CF) run --rm cf sh deploy/cloudflare/deploy.sh
 
 D1_PROBE := deploy/cloudflare-spike/d1-probe
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cert-ceis-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "containers": [
+    {
+      "class_name": "Backend",
+      "image": "../../../backend/Dockerfile.prod",
+      "image_build_context": "../../../backend",
+      "instance_type": "basic",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": { "bindings": [{ "name": "BACKEND", "class_name": "Backend" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Backend"] }],
+  // Sustituye el identificador por el de `wrangler d1 create cert-ceis` (lo hace deploy.sh).
+  "d1_databases": [{ "binding": "DB", "database_name": "cert-ceis", "database_id": "REEMPLAZAR" }],
+  "observability": { "enabled": true }
+}

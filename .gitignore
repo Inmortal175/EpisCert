@@ -68,3 +68,9 @@ backend/trust/
 
 # Fotos del lector de tarjetas usadas como referencia (pesan 6 MB y no son código)
 foto lectora/
+
+# Cloudflare: secretos y SQL con el hash del administrador
+deploy/cloudflare/out/
+.env.cloudflare
+node_modules/
+!.env.cloudflare.example

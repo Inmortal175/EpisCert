@@ -1,11 +1,24 @@
 # Despliegue con Cloudflare
 
-Estado: **preparado y verificado en compilación, no desplegado.** No se ejecutó `wrangler deploy` (requiere
-tu cuenta de Cloudflare) ni se probó el Worker contra un backend real. Lo verificado y lo pendiente están al final.
+Estado: **preparado, no desplegado.** El motor de Django para D1 está verificado en D1 local (ADR-029); no se
+ha ejecutado nada contra una cuenta real. Lo verificado y lo pendiente están al final.
+
+## Despliegue rápido
+
+Requisitos: Docker, plan **Workers Paid** y un bucket de R2 con su token de API (acceso S3).
+
+1. Copia `deploy/cloudflare/.env.cloudflare.example` a `.env.cloudflare` en la raíz y completa el token de API de
+   Cloudflare, el ID de cuenta y las claves S3 de R2. Ese archivo no se sube al repositorio.
+2. `make cf-deploy` (si no tienes `make`, ejecuta los tres comandos de ese target). Crea la base D1, carga el
+   esquema, crea el bucket y las colas, construye y sube el backend a Containers, compila y sube el frontend y el
+   consumidor de la cola, y define los secretos.
+3. Al terminar imprime la URL. El usuario es `admin`; la contraseña está en `deploy/cloudflare/out/secrets.env`.
+
+Es repetible: no recrea lo que ya existe ni vuelve a cargar el esquema. **Sin verificar contra una cuenta real.**
 
 ## Qué va dónde
 
-Django, Celery, pyHanko, ReportLab y PostgreSQL **no pueden correr en Cloudflare Workers** (Workers ejecuta
+Django, Celery, pyHanko y ReportLab **no pueden correr en Cloudflare Workers** (Workers ejecuta
 JavaScript/WASM; Python allí es beta, sobre Pyodide, sin soporte de Django ni de las librerías con extensiones
 nativas que usa la firma). Por eso la arquitectura es mixta:
 
@@ -13,7 +26,7 @@ nativas que usa la firma). Por eso la arquitectura es mixta:
 Navegador ──► Worker de Cloudflare (Next.js con OpenNext)
                  │  reescribe /api/v1/* (mismo origen: cookies httpOnly SameSite=Strict, sin CORS)
                  ▼
-              Cloudflare Containers (Django + gunicorn)  ──►  PlanetScale Postgres (datos y caché)
+              Cloudflare Containers (Django + gunicorn)  ──►  Cloudflare D1 (datos y caché)
                  │            └──► Cloudflare Queues ──► Worker consumidor ──► Django
                  └──────────────► Cloudflare R2 (PDFs, plantillas, logos)
 ```
@@ -22,44 +35,33 @@ Navegador ──► Worker de Cloudflare (Next.js con OpenNext)
 |---|---|---|
 | Frontend (Next.js 15) | Cloudflare Workers, con `@opennextjs/cloudflare` | Compila; Worker de 7,4 MB (1,5 MB comprimido) |
 | Backend | Cloudflare Containers (plan Workers Paid) | Imagen de producción existente; falta la sonda (`deploy/cloudflare-spike/`) |
-| PostgreSQL | PlanetScale, creado y facturado desde Cloudflare | Configuración lista (T-289), sin probar contra el servicio |
-| Caché y límites de tasa | La misma base (`DatabaseCache`) | Listo (T-289) |
+| Base de datos | Cloudflare D1, por la pasarela `deploy/cloudflare/d1-gateway` (outbound handler del contenedor) | Motor verificado en D1 local (T-293); sin probar en D1 real |
+| Caché y límites de tasa | La misma base (`DatabaseCache`) | Listo, sin probar en D1 real |
 | Cola de emisión | Cloudflare Queues + Worker consumidor | Listo (T-290), sin probar contra Cloudflare |
 | Archivos | Cloudflare R2 (API S3) | Adaptador `S3Storage` implementado y probado |
 
-El requisito es usar **solo Cloudflare** (una cuenta y una factura). PostgreSQL lo opera PlanetScale.
+El requisito es usar **solo Cloudflare** (una cuenta y una factura).
 
 ### Alternativas descartadas
 
 | Alternativa | Por qué no |
 |---|---|
-| D1 | Es SQLite: el adaptador de Django para D1 no soporta transacciones, no se alcanza directo desde un contenedor y obligaría a rehacer triggers y bloqueos |
-| Hyperdrive para Django | Es un binding de Workers; la documentación no describe cómo usarlo con psycopg desde un contenedor. El pooling lo da el PgBouncer de PlanetScale |
-| Neon y Upstash | Proveedores fuera de Cloudflare |
+| PlanetScale, Neon y Upstash | Proveedores fuera de Cloudflare |
+| `django-cf` | Desactiva las transacciones, sin más garantía |
+| Reescribir el backend en TypeScript | Rehacer PDF, firma con DNIe y unas 1000 pruebas |
 
-## Base de datos: PlanetScale Postgres
+## Base de datos: Cloudflare D1
 
-1. En el panel: Storage & databases → Postgres & MySQL (Hyperdrive) → crear base PlanetScale. Ofrece PostgreSQL 17 y 18.
-2. Toma host, usuario (`rol.id_de_rama`) y contraseña del panel de PlanetScale.
-3. Variables del backend:
-   ```
-   POSTGRES_HOST=<host>
-   POSTGRES_PORT=6432                # PgBouncer, modo transacción
-   POSTGRES_DB=<base>
-   POSTGRES_USER=<rol.id_de_rama>
-   POSTGRES_PASSWORD=<contraseña>
-   DB_POOLED=true
-   POSTGRES_SSLMODE=verify-full
-   POSTGRES_SSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
-   CACHE_BACKEND=database
-   ```
-4. Las migraciones van por la conexión **directa** (`POSTGRES_PORT=5432`, `DB_POOLED=false`):
-   `python manage.py migrate` y `python manage.py createcachetable`.
+Django usa el motor `apps.persistence.d1` cuando existe `D1_GATEWAY_URL` (el Worker la define como
+`http://d1.internal`). Las consultas salen del contenedor, el outbound handler las intercepta y la pasarela las
+ejecuta en D1. Las escrituras de una transacción viajan juntas en un `batch()` (ADR-029).
 
-**Sin verificar:** la conexión real (TLS y nombre de usuario), la suite sobre PostgreSQL 17 o 18 (desarrollo usa 16)
-y si la base creada desde Cloudflare admite conexiones desde un contenedor; la documentación solo menciona Workers.
-Un solo nodo **no es alta disponibilidad**. Con la caché en la base, cada consulta pública también escribe en ella:
-mídelo con la prueba de carga.
+- El esquema **no** se migra desde la aplicación: `backend/scripts/export_d1_schema.py` lo genera (con los datos de
+  Django y el administrador) y `wrangler d1 execute --remote --file` lo carga.
+- Un cambio de esquema futuro hay que aplicarlo a D1 a mano, con su SQL; el motor no ejecuta migraciones.
+- Respaldo: `wrangler d1 export cert-ceis --remote --output cert.sql` (dentro del contenedor `cf`). Conserva
+  también `DJANGO_FERNET_KEY`: sin ella no se descifra la contraseña SMTP guardada.
+- Límites y riesgos: ADR-029 («Límites del motor» y «Riesgos abiertos»).
 
 ## 1. Archivos en R2
 
@@ -98,24 +100,6 @@ en `SIGNING_TRUST_ROOTS_DIR` los certificados raíz y subordinados de RENIEC/IND
 falta reiniciar. Para usar la TSL oficial (T-282) define `SIGNING_TSL_URL` y `SIGNING_TSL_SIGNER_CERT` (certificado con el que se firma la lista, entregado por un canal confiable) y programa `python manage.py refresh_trust` (diario). Con la TSL activa manda sobre el directorio; si está vencida o no verifica, la importación responde 503 `trust_list_unavailable`.
 
 En Cloudflare no hay worker de Celery ni Redis: la emisión va por Queues (ver «Cola de emisión»).
-
-### Usar la base solo cuando haga falta
-
-PlanetScale prorratea el cobro, así que la base se crea para las pruebas o la presentación y se borra después.
-**Borrarla elimina los datos**, y mientras no exista, el QR de los certificados emitidos no se puede verificar:
-no sirve para certificados reales entregados a personas.
-
-Antes de borrar, respalda por la conexión directa (puerto 5432), con la misma versión mayor de PostgreSQL:
-
-```
-docker run --rm -e PGPASSWORD -v "${PWD}:/backup" postgres:18 pg_dump -Fc -f /backup/cert.dump \
-  "host=<host> port=5432 user=<rol.id_de_rama> dbname=<base> sslmode=verify-full sslrootcert=system"
-```
-
-Para recuperarla, crea otra base, restaura con `pg_restore --no-owner -d "<cadena de conexión>" /backup/cert.dump`
-y actualiza las variables `POSTGRES_*`. Sin respaldo, ejecuta `migrate`, `createcachetable` y crea el administrador.
-Conserva también `DJANGO_FERNET_KEY`: sin ella no se descifra la contraseña SMTP guardada.
-No se probó contra PlanetScale.
 
 ## Cola de emisión: Cloudflare Queues (ADR-028)
 
@@ -187,7 +171,8 @@ Rota el secreto cambiándolo en ambos lados; entre un cambio y otro habrá 403 b
 
 ## Riesgos y pendientes
 
-1. **Datos existentes en disco** (ver paso 1.3) y la **migración de la base** (`pg_dump` / `pg_restore`).
+1. **Datos existentes en disco** (ver paso 1.3) y la migración de los datos de PostgreSQL a D1 (no hecha).
+   Además: nada se ha probado en D1 real ni desde Containers, ni la latencia ni los lotes grandes (ADR-029).
 2. **Sin prueba real de extremo a extremo** contra Workers: compilé, medí el paquete y probé el reenvío de
    cabeceras del middleware contra un backend simulado. Haz `cf:preview` y recorre el flujo (login, plantilla,
    emisión, verificación pública) antes de apuntar el dominio. Comprueba además que, tras el Worker, el límite de
