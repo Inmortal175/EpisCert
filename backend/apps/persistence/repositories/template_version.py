@@ -1,3 +1,4 @@
+from apps.persistence.locks import lock_row
 from apps.persistence.models import (
     CertificateType,
     FieldPlacement,
@@ -11,6 +12,7 @@ class DjangoTemplateVersionRepository:
     """TemplateVersion repository backed by the Django ORM."""
 
     def get_for_update(self, template_version_id):
+        lock_row(TemplateVersion, template_version_id)
         return (
             TemplateVersion.objects.select_for_update()
             .select_related("template")

@@ -208,6 +208,11 @@ class IssuanceService:
         # RN-09.7: todo el lote (incluido el SELECT ... FOR UPDATE) corre en una
         # única transacción; si no, tomar el lock falla en producción
         # (autocommit) y las transiciones de estado no son atómicas.
+        if self._defers_writes():
+            # RN-09.23: sin leer lo recién escrito no cabe un lote en una sola
+            # transacción; va fila por fila, como en el worker.
+            self._mark_issuing(enrollment_id, allowed=("ready",))
+            return self.process_enrollment(enrollment_id)
         with self._uow.atomic():
             enrollment = self._enrollments.get_for_update(enrollment_id)
             if enrollment is None:
@@ -271,7 +276,11 @@ class IssuanceService:
         pending = self._person_enrollments.count_for_enrollment(
             enrollment_id, "pending"
         )
-        if enrollment.status == "ready" and pending <= self._threshold():
+        if (
+            enrollment.status == "ready"
+            and pending <= self._threshold()
+            and not self._defers_writes()
+        ):
             return IssueOutcome(
                 mode="sync",
                 enrollment_id=enrollment_id,
@@ -283,13 +292,26 @@ class IssuanceService:
         value = self._async_threshold
         return value() if callable(value) else value
 
+    def _defers_writes(self) -> bool:
+        return getattr(self._uow, "defers_writes", False)
+
     def _enqueue(self, enrollment_id: Any) -> IssueOutcome:
+        # `issuing` is accepted to resume an interrupted batch (RN-09.15).
+        total = self._mark_issuing(
+            enrollment_id,
+            allowed=("ready", "issuing"),
+            # After commit: the worker must see `issuing` when it starts.
+            after_commit=lambda: self._queue_port().enqueue(enrollment_id),
+        )
+        return IssueOutcome(mode="async", enrollment_id=enrollment_id, total=total)
+
+    def _mark_issuing(self, enrollment_id: Any, *, allowed, after_commit=None) -> int:
+        """Comprueba que el lote se puede emitir, lo marca `issuing` y cuenta sus filas."""
         with self._uow.atomic():
             enrollment = self._enrollments.get_for_update(enrollment_id)
             if enrollment is None:
                 raise DomainError("not_found")
-            # `issuing` is accepted to resume an interrupted batch (RN-09.15).
-            if enrollment.status not in ("ready", "issuing"):
+            if enrollment.status not in allowed:
                 raise DomainError("enrollment_not_ready")
             self._order_context(enrollment_id, refresh=True)
             published = self._template_versions.get_published_for_certificate_type(
@@ -304,9 +326,9 @@ class IssuanceService:
             )
             if enrollment.status == "ready":
                 self._enrollments.set_status(enrollment, "issuing")
-            # After commit: the worker must see `issuing` when it starts.
-            self._uow.on_commit(lambda: self._queue_port().enqueue(enrollment_id))
-        return IssueOutcome(mode="async", enrollment_id=enrollment_id, total=total)
+            if after_commit is not None:
+                self._uow.on_commit(after_commit)
+        return total
 
     def _queue_port(self) -> Any:
         if self._queue is None:

@@ -1,4 +1,6 @@
 """Fixtures compartidas de la suite de tests."""
+import os
+
 import pytest
 from django.core.cache import cache
 
@@ -29,3 +31,11 @@ def storage_tmp(tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path
     settings.STORAGE_ROOT = str(tmp_path)
     return tmp_path
+
+
+if os.environ.get("D1_SUITE"):
+    from tests.d1_suite import (  # noqa: F401
+        _django_db_helper,
+        d1_template,
+        pytest_collection_modifyitems,
+    )

@@ -1,3 +1,4 @@
+from apps.persistence.locks import lock_row
 from apps.persistence.models import Enrollment
 
 
@@ -12,6 +13,7 @@ class DjangoEnrollmentRepository:
         )
 
     def get_for_update(self, enrollment_id):
+        lock_row(Enrollment, enrollment_id)
         return (
             Enrollment.objects.select_for_update()
             .select_related("certificate_type")

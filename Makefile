@@ -16,7 +16,7 @@ OASDIFF_VERSION := v1.11.7
         schema-validate api-export api-diff \
         fe-lock fe-install fe-dev fe-restart fe-shell fe-build fe-test fe-test-coverage \
         fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean \
-        e2e-db-reset test-sqlite d1-probe
+        e2e-db-reset test-sqlite d1-probe test-d1-engine d1-flows
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -44,6 +44,17 @@ test: ## Corre toda la suite de tests
 
 test-sqlite: ## Corre la suite sobre SQLite, el motor de Cloudflare D1
 	$(BACKEND) pytest --ds=config.settings.test_sqlite
+
+test-d1-engine: ## Corre la suite sobre el motor de D1 (base SQLite nueva por prueba)
+	$(COMPOSE) run --rm -e D1_SUITE=1 backend pytest --ds=config.settings.test_sqlite -n 4
+
+D1_GATEWAY := $(COMPOSE) -f deploy/cloudflare/d1-gateway/compose.yml
+
+d1-flows: ## Recorre los casos de uso contra el D1 local de Wrangler (sin cuenta)
+	$(D1_GATEWAY) up -d --build --wait d1
+	$(D1_GATEWAY) run --rm --no-deps -e D1_GATEWAY_URL=http://d1:8787 -e MEDIA_ROOT=/tmp/media \
+	  backend python -m tests.d1_flows /tmp/flows.sqlite3; \
+	  status=$$?; $(D1_GATEWAY) rm -sf d1; exit $$status
 
 D1_PROBE := deploy/cloudflare-spike/d1-probe
 

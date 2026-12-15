@@ -16,6 +16,13 @@ _SSL_VARIABLES = {"sslmode": "POSTGRES_SSLMODE", "sslrootcert": "POSTGRES_SSLROO
 
 
 def database_settings(environ: Mapping[str, str]) -> dict[str, Any]:
+    if gateway_url := environ.get("D1_GATEWAY_URL"):
+        # Cloudflare D1 (RNF-47, ADR-029); el esquema no se migra desde la aplicación.
+        return {
+            "ENGINE": "apps.persistence.d1",
+            "NAME": "d1",
+            "OPTIONS": {"gateway_url": gateway_url},
+        }
     pooled = environ.get("DB_POOLED", "").lower() in _TRUE
     return {
         "ENGINE": "django.db.backends.postgresql",

@@ -83,3 +83,6 @@
 
 ## [2026-12-14] update | Limitación de firma visible (T-299)
 - RN-26.31.
+
+## [2026-12-14] update | Motor de Django para D1 (T-293)
+- ADR-029 aceptado, RN-09.23 y RNF-47.

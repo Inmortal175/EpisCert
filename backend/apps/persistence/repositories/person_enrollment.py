@@ -1,5 +1,6 @@
 from django.db.models import Max
 
+from apps.persistence.locks import lock_row
 from apps.persistence.models import PersonEnrollment
 from apps.persistence.models.enums import PersonEnrollmentStatus
 
@@ -26,6 +27,14 @@ class DjangoPersonEnrollmentRepository:
             )
             .exclude(status=PersonEnrollmentStatus.SKIPPED)
             .exists()
+        )
+
+    def participant_person_ids(self, enrollment_id) -> set:
+        return set(
+            PersonEnrollment.objects.filter(enrollment_id=enrollment_id)
+            .exclude(status=PersonEnrollmentStatus.SKIPPED)
+            .exclude(person_id=None)
+            .values_list("person_id", flat=True)
         )
 
     def create(
@@ -87,6 +96,7 @@ class DjangoPersonEnrollmentRepository:
         )
 
     def get_for_update(self, person_enrollment_id) -> PersonEnrollment | None:
+        lock_row(PersonEnrollment, person_enrollment_id)
         return (
             PersonEnrollment.objects.select_for_update(of=("self",))
             .select_related("person", "enrollment__certificate_type")

@@ -93,6 +93,8 @@ class ExcelIngestionService:
     def _process(
         self, enrollment: Any, rows: list[tuple], mapping: dict[str, str], sha256: str
     ) -> IngestionReport:
+        # Se lee antes de escribir: en D1 las escrituras del bloque no se ven hasta confirmar.
+        participants = self._person_enrollments.participant_person_ids(enrollment.id)
         batch = self._batches.create(
             file_uri=f"pending://upload/{sha256}",
             file_sha256=sha256,
@@ -105,6 +107,11 @@ class ExcelIngestionService:
         dni_key = self._field_key(definitions, "dni", default="dni")
         name_key = self._field_key(definitions, "full_name", default="full_name")
         email_key = self._field_key(definitions, "email", default="email")
+
+        dnis = {
+            str(self._extract_row_data(row, mapping).get(dni_key) or "").strip() for row in rows
+        }
+        known = self._persons.known(dnis - {""})
 
         ok_rows = error_rows = skipped_rows = 0
         email_changes: list[EmailChange] = []
@@ -121,6 +128,8 @@ class ExcelIngestionService:
                     email_key=email_key,
                     required=required,
                     email_changes=email_changes,
+                    known=known,
+                    participants=participants,
                 )
             except Exception:  # noqa: BLE001 - isolate per-row failures (RN-04.4)
                 logger.exception("excel row %s failed unexpectedly", source_row)
@@ -170,6 +179,8 @@ class ExcelIngestionService:
         email_key: str,
         required: list,
         email_changes: list[EmailChange],
+        known: dict,
+        participants: set,
     ) -> str:
         row_data = self._extract_row_data(row, mapping)
 
@@ -197,6 +208,7 @@ class ExcelIngestionService:
             dni=dni,
             full_name=str(row_data.get(name_key) or "").strip(),
             email=str(row_data.get(email_key) or "").strip(),
+            known=known,
         )
         if previous_email is not None:
             self._audit.create(
@@ -217,6 +229,7 @@ class ExcelIngestionService:
 
         missing = self._first_missing_required(required, row_data)
         if missing is not None:
+            participants.add(person.id)
             self._create_row(
                 enrollment,
                 person,
@@ -228,7 +241,7 @@ class ExcelIngestionService:
             )
             return "error"
 
-        if self._person_enrollments.exists(enrollment.id, person.id):
+        if person.id in participants:
             self._create_row(
                 enrollment,
                 person,
@@ -240,6 +253,7 @@ class ExcelIngestionService:
             )
             return "skipped"
 
+        participants.add(person.id)
         self._create_row(
             enrollment, person, batch, source_row, row_data, "pending", ""
         )

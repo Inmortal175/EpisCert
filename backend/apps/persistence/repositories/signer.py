@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 
 from apps.domain.exceptions import DomainError
 from apps.domain.signing.rules import validate_dni
+from apps.persistence.locks import lock_row
 from apps.persistence.models import Signer
 
 
@@ -10,8 +11,13 @@ class DjangoSignerRepository:
 
     def add(self, *, dni: str, full_name: str, certificate_fingerprint: str = "") -> Signer:
         validate_dni(dni)
+        duplicate = DomainError("signer_already_registered", "Ya existe un firmante con ese DNI.")
         try:
             with transaction.atomic():
+                # Con bloqueo, porque en D1 la violación del UNIQUE solo aparece al confirmar.
+                lock_row(Signer, dni)
+                if Signer.objects.filter(dni=dni).exists():
+                    raise duplicate
                 return Signer.objects.create(
                     dni=dni,
                     full_name=full_name,
@@ -19,9 +25,7 @@ class DjangoSignerRepository:
                 )
         except IntegrityError as exc:
             # El UNIQUE de `dni` es la garantía real; el chequeo previo no evita la carrera.
-            raise DomainError(
-                "signer_already_registered", "Ya existe un firmante con ese DNI."
-            ) from exc
+            raise duplicate from exc
 
     def find_by_dni(self, dni: str) -> Signer | None:
         return Signer.objects.filter(dni=dni).first()

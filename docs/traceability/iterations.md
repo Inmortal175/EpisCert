@@ -1301,3 +1301,16 @@ cada fase/iteración del proyecto. Complementa a `docs/spec/05-backlog.md`
 - **Tests (rojo → verde):** `OrderPanel.test.tsx`, `upload-pdf-field.test.tsx`.
 - **Implementación:** avisos en `order-panel.tsx` y `upload-pdf-field.tsx` (RN-26.31).
 - **NO probado:** recorrido visual en el navegador.
+
+## Iteración 56: motor de Django para D1 (T-293)
+
+- **Pedido del usuario:** aprobar el diseño de atomicidad y continuar con T-293.
+- **Tests (rojo → verde):** `test_d1_backend.py`, `test_d1_http_transport.py`, `test_d1_flows.py`.
+- **Implementación:** `apps/persistence/d1/` (motor, transportes), `persistence/locks.py`, migración `0026`,
+  pasarela `deploy/cloudflare/d1-gateway/`, `D1_GATEWAY_URL`, emisión siempre por cola en D1 (RN-09.23).
+- **Casos de uso ajustados:** la carga de Excel lee personas y participantes antes de escribir; firmantes y
+  firmas comprueban la unicidad con bloqueo antes de insertar.
+- **Verificación:** 13 recorridos sobre D1 local sin fallos; suite con el motor de D1: 1096 pasan, 18
+  omitidas; PostgreSQL: 1096 pasan, 18 omitidas; ruff, lint-imports y `makemigrations --check` limpios.
+- **Sigue fallando:** sobre SQLite puro, 2 fallos y 3 errores ya conocidos (T-294).
+- **NO probado:** D1 real, Containers, latencia, lotes grandes.

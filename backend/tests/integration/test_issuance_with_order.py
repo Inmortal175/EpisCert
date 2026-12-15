@@ -214,7 +214,7 @@ def test_stored_leaves_cannot_be_altered_or_deleted(ca, ana):
 
     enrollment = make_issuable_enrollment(2)
     order = _order_service(ca).create_order(enrollment.id, SLOTS_ONE)
-    for sql in ("UPDATE order_leaf SET leaf_hash = repeat('a', 64)", "DELETE FROM order_leaf"):
+    for sql in (f"UPDATE order_leaf SET leaf_hash = '{'a' * 64}'", "DELETE FROM order_leaf"):
         with pytest.raises(Exception) as exc, transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute(sql)

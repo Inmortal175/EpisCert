@@ -595,8 +595,8 @@ en descargas; los PDFs **no** van a Redis.
   en la vista previa (RN-06.13, RN-18.2). Estado `done`.
 - **T-291 (D1, triggers)**: esquema aplicable en SQLite y triggers equivalentes (RNF-47). Estado `done`.
 - **T-292 (D1, sonda real)**: comprobar en una base D1 los triggers, las restricciones `REGEXP`, el límite de 100 parámetros y `batch()` llamado desde el contenedor. Estado `in_progress`: hecho en D1 local (`make d1-probe`, sin fallos tras T-295); falta D1 real y el *outbound handler*.
-- **T-293 (D1, backend de Django)**: motor de base de datos que hable con D1 y atomicidad de `UnitOfWork` (ADR-029). Estado `pending`.
-- **T-294 (D1, concurrencia)**: sustituir `SELECT ... FOR UPDATE` por guardas; permitir `flush` con tablas inmutables. Estado `pending`.
+- **T-293 (D1, backend de Django)**: motor de base de datos que habla con D1 y atomicidad de `UnitOfWork` (ADR-029, RN-09.23). Estado `done` en D1 local (`make d1-flows`, `make test-d1-engine`); sin probar en D1 real ni desde Containers.
+- **T-294 (D1, concurrencia)**: los bloqueos ya van por `write_lease` (T-293). Queda que la suite sobre SQLite puro deje de fallar en 3 pruebas de `SELECT ... FOR UPDATE` y `flush` con tablas inmutables. Estado `pending`.
 - **T-295 (D1, sin REGEXP)**: sustituir las 5 restricciones `CHECK` con `__regex` por una expresión portable y recrear los triggers que SQLite pierde al rehacer las tablas (RNF-47). Estado `done`.
 - **T-296 (buscar participante por DNI)**: filtro `dni` en el listado de inscripciones y buscador en el detalle de la promoción (RN-03.8). Estado `done`.
 - **T-297 (bug de tildes en PDF)**: normalizar a NFC el texto de los PDF y el nombre de la persona (RN-03.9, RN-07.6). Estado `done`.

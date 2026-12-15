@@ -1,0 +1,11 @@
+{
+  "name": "cert-d1-gateway",
+  "main": "gateway.js",
+  "compatibility_date": "2026-06-01",
+  // Sin URL pública: la pasarela acepta cualquier SQL.
+  "workers_dev": false,
+  // Solo local: el identificador no corresponde a ninguna base real.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cert-local", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

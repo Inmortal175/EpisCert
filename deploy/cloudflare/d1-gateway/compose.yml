@@ -1,0 +1,8 @@
+# Se suma a docker-compose.dev.yml (make d1-flows): las rutas parten de la raíz del repo.
+services:
+  d1:
+    build: ./deploy/cloudflare/d1-gateway
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40

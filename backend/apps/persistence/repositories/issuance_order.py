@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 
 from apps.domain.exceptions import DomainError
 from apps.domain.signing.rules import MAX_REQUIRED_SIGNATURES, MIN_REQUIRED_SIGNATURES
+from apps.persistence.locks import lock_row
 from apps.persistence.models import IssuanceOrder, OrderLeaf, OrderSignature, OrderSlot, Signer
 
 
@@ -37,6 +38,9 @@ class DjangoIssuanceOrderRepository:
             )
         designated_dnis = [slot["designated_dni"] for slot in slots if slot.get("designated_dni")]
         designated = {s.dni: s for s in Signer.objects.filter(dni__in=designated_dnis)}
+        duplicate = DomainError("order_code_already_exists", "Ya existe una orden con ese código.")
+        if IssuanceOrder.objects.filter(code=code).exists():
+            raise duplicate
         try:
             with transaction.atomic():
                 order = IssuanceOrder.objects.create(
@@ -62,9 +66,7 @@ class DjangoIssuanceOrderRepository:
                 )
         except IntegrityError as exc:
             if IssuanceOrder.objects.filter(code=code).exists():
-                raise DomainError(
-                    "order_code_already_exists", "Ya existe una orden con ese código."
-                ) from exc
+                raise duplicate from exc
             raise
         return order
 
@@ -96,8 +98,17 @@ class DjangoIssuanceOrderRepository:
             raise DomainError(
                 "signer_not_authorized", "El titular del DNI no está autorizado para firmar."
             )
+        slot_taken = DomainError("signature_slot_out_of_order", "Ese espacio de firma ya fue firmado.")
+        already_signed = DomainError(
+            "signer_already_signed", "Este firmante ya firmó otro espacio de la misma orden."
+        )
         try:
             with transaction.atomic():
+                lock_row(IssuanceOrder, order_id)
+                if OrderSignature.objects.filter(slot=slot).exists():
+                    raise slot_taken
+                if OrderSignature.objects.filter(order_id=order_id, signer=signer).exists():
+                    raise already_signed
                 return OrderSignature.objects.create(
                     order_id=order_id,
                     slot=slot,
@@ -114,14 +125,9 @@ class DjangoIssuanceOrderRepository:
         except IntegrityError as exc:
             # Los UNIQUE son la garantía real frente a dos importaciones concurrentes.
             if OrderSignature.objects.filter(slot=slot).exists():
-                raise DomainError(
-                    "signature_slot_out_of_order", "Ese espacio de firma ya fue firmado."
-                ) from exc
+                raise slot_taken from exc
             if OrderSignature.objects.filter(order_id=order_id, signer=signer).exists():
-                raise DomainError(
-                    "signer_already_signed",
-                    "Este firmante ya firmó otro espacio de la misma orden.",
-                ) from exc
+                raise already_signed from exc
             raise
 
     def signed_slots(self, order_id: Any) -> list[int]:
