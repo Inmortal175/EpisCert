@@ -16,10 +16,10 @@ OASDIFF_VERSION := v1.11.7
         schema-validate api-export api-diff \
         fe-lock fe-install fe-dev fe-restart fe-shell fe-build fe-test fe-test-coverage \
         fe-e2e fe-e2e-install fe-lint fe-typecheck fe-types fe-types-check fe-clean \
-        e2e-db-reset
+        e2e-db-reset test-sqlite d1-probe
 
 help: ## Muestra esta ayuda
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 up: ## Levanta postgres, redis, backend, worker (emisión en segundo plano) y mailhog
 	$(COMPOSE) up -d postgres redis backend worker mailhog
@@ -41,6 +41,16 @@ ps: ## Estado de los contenedores
 
 test: ## Corre toda la suite de tests
 	$(BACKEND) pytest
+
+test-sqlite: ## Corre la suite sobre SQLite, el motor de Cloudflare D1
+	$(BACKEND) pytest --ds=config.settings.test_sqlite
+
+D1_PROBE := deploy/cloudflare-spike/d1-probe
+
+d1-probe: ## Sonda de RNF-47 contra el D1 local de Wrangler (T-292, sin cuenta)
+	$(COMPOSE) run --rm --no-deps -v "$(CURDIR)/$(D1_PROBE):/probe" backend python /probe/dump_sqlite.py /probe/out/dump.json
+	docker compose -f $(D1_PROBE)/compose.yml run --rm --build runner; \
+	  status=$$?; docker compose -f $(D1_PROBE)/compose.yml down; exit $$status
 
 test-unit: ## Corre solo tests unitarios
 	$(BACKEND) pytest tests/unit

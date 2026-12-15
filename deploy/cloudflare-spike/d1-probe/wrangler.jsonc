@@ -1,0 +1,9 @@
+{
+  "name": "cert-d1-probe",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  // Solo local: el identificador no corresponde a ninguna base real.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cert-probe", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ]
+}

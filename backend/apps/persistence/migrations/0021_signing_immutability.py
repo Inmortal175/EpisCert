@@ -1,5 +1,7 @@
 from django.db import migrations
 
+from apps.persistence.migration_operations import PostgresSQL
+
 # INV-15: la orden de emisión conserva lo que se firmó. Solo puede anularse (una vez) y las
 # firmas importadas son de solo inserción.
 TRIGGER_SQL = """
@@ -64,5 +66,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
+        PostgresSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
     ]

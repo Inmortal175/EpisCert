@@ -1,5 +1,6 @@
 from django.db import models
 
+from ..constraints import CharsetLength
 from .base import TimeStampedModel, UUIDModel
 
 
@@ -23,12 +24,12 @@ class Signer(UUIDModel, TimeStampedModel):
         ordering = ["full_name"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(dni__regex=r"^[0-9]{8}$"),
+                condition=CharsetLength("dni", chars="0-9", min_length=8),
                 name="ck_signer_dni_format",
             ),
             models.CheckConstraint(
                 condition=models.Q(certificate_fingerprint="")
-                | models.Q(certificate_fingerprint__regex=r"^[0-9a-f]{64}$"),
+                | models.Q(CharsetLength("certificate_fingerprint", chars="0-9a-f", min_length=64)),
                 name="ck_signer_fingerprint_format",
             ),
         ]

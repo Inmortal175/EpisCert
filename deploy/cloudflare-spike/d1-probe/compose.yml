@@ -1,0 +1,18 @@
+name: cert_d1_probe
+
+services:
+  d1:
+    build: .
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 40
+
+  runner:
+    image: python:3.13-slim
+    volumes:
+      - .:/probe:ro
+    command: python /probe/probe.py /probe/out/dump.json http://d1:8787
+    depends_on:
+      d1:
+        condition: service_healthy

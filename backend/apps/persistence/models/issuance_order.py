@@ -1,5 +1,6 @@
 from django.db import models
 
+from ..constraints import CharsetLength
 from .base import TimeStampedModel, UUIDModel
 from .enrollment import Enrollment
 from .enums import RevocationMethod, SignedAtSource
@@ -47,12 +48,14 @@ class IssuanceOrder(UUIDModel, TimeStampedModel):
                 name="ck_issuance_order_participants",
             ),
             models.CheckConstraint(
-                condition=models.Q(data_root__regex=r"^[0-9a-f]{64}$"),
+                condition=CharsetLength("data_root", chars="0-9a-f", min_length=64),
                 name="ck_issuance_order_data_root",
             ),
             # La sal tiene al menos 16 bytes (32 caracteres hex): RN-26.4.
             models.CheckConstraint(
-                condition=models.Q(order_salt__regex=r"^[0-9a-f]{32,64}$"),
+                condition=CharsetLength(
+                    "order_salt", chars="0-9a-f", min_length=32, max_length=64
+                ),
                 name="ck_issuance_order_salt",
             ),
         ]
@@ -144,7 +147,7 @@ class OrderLeaf(UUIDModel):
                 fields=["order", "person_enrollment"], name="uq_order_leaf_participant"
             ),
             models.CheckConstraint(
-                condition=models.Q(leaf_hash__regex=r"^[0-9a-f]{64}$"),
+                condition=CharsetLength("leaf_hash", chars="0-9a-f", min_length=64),
                 name="ck_order_leaf_hash",
             ),
         ]

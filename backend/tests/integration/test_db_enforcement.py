@@ -8,7 +8,7 @@ triggers (INV-01, INV-09) y los CHECKs (INV-03) existen y funcionan.
 import uuid
 
 import pytest
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, connection, models
 
 pytestmark = pytest.mark.django_db
 
@@ -52,6 +52,11 @@ def _make_field(certificate_type, key="nombre"):
         data_type="text",
         required=True,
     )
+
+
+def _db_id(value):
+    """UUID tal como lo guarda el motor: nativo en PostgreSQL, sin guiones en SQLite."""
+    return models.UUIDField().get_db_prep_value(value, connection)
 
 
 def _raw(sql, params=None):
@@ -129,7 +134,7 @@ def test_raw_update_field_placement_on_published_version_rejected(published_plac
     with pytest.raises(DatabaseError, match="immutable_after_publish"):
         _raw(
             "UPDATE field_placement SET x_ratio = 0.5 WHERE id = %s",
-            [str(placement.id)],
+            [_db_id(placement.id)],
         )
 
 
@@ -138,7 +143,7 @@ def test_raw_update_field_placement_on_published_version_rejected(published_plac
 def test_raw_delete_field_placement_on_published_version_rejected(published_placement):
     placement = published_placement["placement"]
     with pytest.raises(DatabaseError, match="immutable_after_publish"):
-        _raw("DELETE FROM field_placement WHERE id = %s", [str(placement.id)])
+        _raw("DELETE FROM field_placement WHERE id = %s", [_db_id(placement.id)])
 
 
 @pytest.mark.rf("RF-06")
@@ -154,7 +159,7 @@ def test_raw_insert_placement_with_wrong_certificate_type_rejected():
             "(id, template_version_id, field_definition_id, page, "
             " x_ratio, y_ratio, w_ratio, h_ratio, z_index, rotation) "
             "VALUES (%s, %s, %s, 1, 0.1, 0.2, 0.4, 0.05, 0, 0)",
-            [str(uuid.uuid4()), str(version.id), str(java_field.id)],
+            [_db_id(uuid.uuid4()), _db_id(version.id), _db_id(java_field.id)],
         )
 
 
@@ -170,7 +175,7 @@ def test_raw_insert_placement_exceeding_canvas_rejected():
             "(id, template_version_id, field_definition_id, page, "
             " x_ratio, y_ratio, w_ratio, h_ratio, z_index, rotation) "
             "VALUES (%s, %s, %s, 1, 0.8, 0.1, 0.3, 0.1, 0, 0)",
-            [str(uuid.uuid4()), str(version.id), str(field.id)],
+            [_db_id(uuid.uuid4()), _db_id(version.id), _db_id(field.id)],
         )
 
 
@@ -183,7 +188,7 @@ def test_raw_update_paragraph_format_on_published_version_rejected(
     with pytest.raises(DatabaseError, match="immutable_after_publish"):
         _raw(
             "UPDATE paragraph_format SET font_family = 'Times-Roman' WHERE id = %s",
-            [str(paragraph_format.id)],
+            [_db_id(paragraph_format.id)],
         )
 
 
@@ -196,5 +201,5 @@ def test_raw_update_image_placement_on_published_version_rejected(
     with pytest.raises(DatabaseError, match="immutable_after_publish"):
         _raw(
             "UPDATE image_placement SET x_ratio = 0.5 WHERE id = %s",
-            [str(image_placement.id)],
+            [_db_id(image_placement.id)],
         )

@@ -10,7 +10,7 @@ Nota: se espera `DatabaseError` (no `IntegrityError`) porque el trigger
 from datetime import UTC, datetime
 
 import pytest
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, connection, models
 
 from apps.application.email_sending import EmailSendingService
 from apps.persistence.models import EmailLog
@@ -21,6 +21,11 @@ from ._email_factories import (
 )
 
 pytestmark = pytest.mark.django_db
+
+
+def _db_id(value):
+    """UUID tal como lo guarda el motor: nativo en PostgreSQL, sin guiones en SQLite."""
+    return models.UUIDField().get_db_prep_value(value, connection)
 
 
 def _raw(sql, params=None):
@@ -38,11 +43,11 @@ def test_email_log_immutable():
     with pytest.raises(DatabaseError):
         _raw(
             "UPDATE email_log SET status = 'error' WHERE id = %s",
-            [str(log.id)],
+            [_db_id(log.id)],
         )
 
     with pytest.raises(DatabaseError):
-        _raw("DELETE FROM email_log WHERE id = %s", [str(log.id)])
+        _raw("DELETE FROM email_log WHERE id = %s", [_db_id(log.id)])
 
 
 def test_email_log_recorded():

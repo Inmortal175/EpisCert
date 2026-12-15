@@ -1,9 +1,9 @@
-name: cert_ceis
+name: cert_ceis_d1
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: cert_postgres
+    container_name: cert_d1_postgres
     env_file: .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -22,7 +22,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    container_name: cert_redis
+    container_name: cert_d1_redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -36,7 +36,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: cert_backend
+    container_name: cert_d1_backend
     env_file: .env
     volumes:
       - ./backend:/app
@@ -55,7 +55,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
-    container_name: cert_frontend
+    container_name: cert_d1_frontend
     env_file: .env
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
@@ -84,7 +84,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: cert_worker
+    container_name: cert_d1_worker
     env_file: .env
     volumes:
       - ./backend:/app
@@ -98,7 +98,7 @@ services:
 
   mailhog:
     image: mailhog/mailhog:latest
-    container_name: cert_mailhog
+    container_name: cert_d1_mailhog
     ports:
       - "1025:1025"
       - "8025:8025"

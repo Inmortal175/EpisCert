@@ -1,5 +1,7 @@
 from django.db import migrations
 
+from apps.persistence.migration_operations import PostgresSQL
+
 TRIGGER_SQL = """
 CREATE OR REPLACE FUNCTION template_version_is_published(p_tv_id uuid)
 RETURNS boolean
@@ -111,5 +113,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
+        PostgresSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
     ]

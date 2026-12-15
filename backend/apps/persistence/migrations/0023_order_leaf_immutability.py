@@ -1,5 +1,7 @@
 from django.db import migrations
 
+from apps.persistence.migration_operations import PostgresSQL
+
 # INV-15: las hojas comprometidas de una orden no se modifican ni se borran.
 TRIGGER_SQL = """
 CREATE OR REPLACE FUNCTION assert_order_leaf_immutable()
@@ -28,5 +30,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
+        PostgresSQL(sql=TRIGGER_SQL, reverse_sql=REVERSE_SQL),
     ]
