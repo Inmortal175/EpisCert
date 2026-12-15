@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cert-ceis-frontend",
+  "name": "episcert",
   // Conserva las variables definidas en el panel (BACKEND_URL); no se publican en el repositorio.
   "keep_vars": true,
   "main": ".open-next/worker.js",
@@ -13,7 +13,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "cert-ceis-frontend"
+      "service": "episcert"
     }
   ],
   "observability": { "enabled": true }
