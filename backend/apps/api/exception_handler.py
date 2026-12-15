@@ -1,6 +1,7 @@
 """RFC 7807 (`application/problem+json`) exception handler."""
 import logging
 import math
+import os
 import uuid
 
 from rest_framework import status
@@ -266,12 +267,17 @@ def problem_json_exception_handler(exc, context):
     response = drf_exception_handler(exc, context)
     if response is None:
         logger.exception("unhandled exception")
-        return problem_response(
+        response = problem_response(
             request,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             code="internal_error",
             detail="Ocurrió un error interno.",
         )
+        if os.environ.get("DIAGNOSTIC_ERRORS") == "1":
+            # Solo al diagnosticar un despliegue: tipo y mensaje, sin traza ni datos de la petición.
+            cause = f"{type(exc).__module__}.{type(exc).__name__}: {' '.join(str(exc).split())}"
+            response["X-Diagnostic-Error"] = cause.encode("ascii", "replace").decode()[:400]
+        return response
 
     status_code = response.status_code
     if status_code == 401:
