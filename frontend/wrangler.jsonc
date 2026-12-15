@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "episcert",
-  // Conserva las variables definidas en el panel (BACKEND_URL); no se publican en el repositorio.
-  "keep_vars": true,
+  // Dominio público del backend (no es un secreto). EDGE_SECRET es un Secret del panel y no se toca.
+  "vars": { "BACKEND_URL": "https://apicert.codemakers.lat" },
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
