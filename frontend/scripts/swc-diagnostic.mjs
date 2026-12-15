@@ -30,3 +30,26 @@ for (const name of ["@next/swc-linux-x64-gnu", "@next/swc-linux-x64-musl"]) {
     console.log(`[swc-diagnostic] ${name}: ${error.code ?? ""} ${error.message.split("\n")[0]}`);
   }
 }
+
+// El error "Failed to load native binding" también lo lanza @swc/core (usado por next-intl).
+const detail = (error) => {
+  const causes = Array.isArray(error.cause) ? error.cause : [error.cause];
+  return causes
+    .filter(Boolean)
+    .map((cause) => `${cause.code ?? ""} ${String(cause.message).split("\n")[0]}`)
+    .join(" | ");
+};
+for (const name of [
+  "next-intl/node_modules/@swc/core",
+  "@swc/core-linux-x64-gnu",
+  "@swc/core-linux-x64-musl",
+]) {
+  try {
+    require(`${process.cwd()}/node_modules/${name}`);
+    console.log(`[swc-diagnostic] ${name}: carga bien`);
+  } catch (error) {
+    console.log(`[swc-diagnostic] ${name}: ${error.message.split("\n")[0]} :: ${detail(error)}`);
+  }
+}
+console.log("[swc-diagnostic] swc dentro de node_modules/@swc:", run("ls node_modules/@swc"));
+console.log("[swc-diagnostic] version core:", run("cat node_modules/next-intl/node_modules/@swc/core/package.json | grep '\"version\"'"));
