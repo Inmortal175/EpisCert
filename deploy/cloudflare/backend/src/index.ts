@@ -29,8 +29,39 @@ export class Backend extends Container<Env> {
   enableInternet = true; // RENIEC (OCSP/CRL) y SMTP; D1 no pasa por aquí
 
   static outboundByHost = {
-    "d1.internal": (request: Request, env: Env) => handle(request, env),
+    "d1.internal": async (request: Request, env: Env) => {
+      const path = new URL(request.url).pathname;
+      try {
+        const response = await handle(request, env);
+        // Solo se registran los fallos (nunca el SQL ni los parámetros, que llevan datos).
+        if (response.status >= 400) {
+          console.error("d1: respuesta", response.status, path);
+        } else if (path !== "/") {
+          const body = await response.clone().text();
+          if (body.startsWith('{"ok":false')) console.error("d1: error de la consulta", path, body.slice(0, 300));
+        }
+        return response;
+      } catch (error) {
+        console.error("d1: excepción", path, String(error));
+        return new Response(JSON.stringify({ ok: false, error: String(error) }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    },
   };
+
+  override onStart(): void {
+    console.log("contenedor iniciado");
+  }
+
+  override onStop(): void {
+    console.log("contenedor detenido");
+  }
+
+  override onError(error: unknown): void {
+    console.error("contenedor con error:", String(error));
+  }
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
