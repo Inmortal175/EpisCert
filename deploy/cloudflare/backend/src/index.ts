@@ -23,33 +23,32 @@ const PASSED = [
   "SIGNING_TRUST_ROOTS_DIR", "SIGNING_FETCH_REVOCATION", "DIAGNOSTIC_ERRORS",
 ] as const;
 
+// Atiende `http://d1.internal`: el contenedor llega a D1 solo por aquí.
+const d1Outbound = async (request: Request, env: Env) => {
+  const path = new URL(request.url).pathname;
+  try {
+    const response = await handle(request, env);
+    // Solo se registran los fallos (nunca el SQL ni los parámetros, que llevan datos).
+    if (response.status >= 400) {
+      console.error("d1: respuesta", response.status, path);
+    } else if (path !== "/") {
+      const body = await response.clone().text();
+      if (body.startsWith('{"ok":false')) console.error("d1: error de la consulta", path, body.slice(0, 300));
+    }
+    return response;
+  } catch (error) {
+    console.error("d1: excepción", path, String(error));
+    return new Response(JSON.stringify({ ok: false, error: String(error) }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+};
+
 export class Backend extends Container<Env> {
   defaultPort = 8000;
   sleepAfter = "15m";
   enableInternet = true; // RENIEC (OCSP/CRL) y SMTP; D1 no pasa por aquí
-
-  static outboundByHost = {
-    "d1.internal": async (request: Request, env: Env) => {
-      const path = new URL(request.url).pathname;
-      try {
-        const response = await handle(request, env);
-        // Solo se registran los fallos (nunca el SQL ni los parámetros, que llevan datos).
-        if (response.status >= 400) {
-          console.error("d1: respuesta", response.status, path);
-        } else if (path !== "/") {
-          const body = await response.clone().text();
-          if (body.startsWith('{"ok":false')) console.error("d1: error de la consulta", path, body.slice(0, 300));
-        }
-        return response;
-      } catch (error) {
-        console.error("d1: excepción", path, String(error));
-        return new Response(JSON.stringify({ ok: false, error: String(error) }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-    },
-  };
 
   override onStart(): void {
     console.log("contenedor iniciado");
@@ -82,6 +81,12 @@ export class Backend extends Container<Env> {
     this.envVars = values;
   }
 }
+
+// OJO: se asigna después de la clase y no como `static outboundByHost = ...` dentro de ella.
+// Un campo estático *define* una propiedad propia y se salta el setter del paquete, que es
+// quien registra los manejadores: sin registro, la petición a d1.internal sale a Internet y
+// falla con un 530. La asignación sí pasa por el setter.
+Backend.outboundByHost = { "d1.internal": d1Outbound };
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
