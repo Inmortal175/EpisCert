@@ -4,7 +4,7 @@
   "private": true,
   "description": "Frontend del Sistema de Generación de Certificados (Next.js 15)",
   "scripts": {
-    "cf:build": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build",
+    "cf:build": "node scripts/swc-diagnostic.mjs; DEPLOY_TARGET=cloudflare opennextjs-cloudflare build",
     "cf:preview": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "DEPLOY_TARGET=cloudflare opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "dev": "next dev --turbopack",
