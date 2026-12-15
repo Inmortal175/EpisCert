@@ -1050,6 +1050,8 @@ export interface paths {
                     page?: components["parameters"]["Page"];
                     page_size?: components["parameters"]["PageSize"];
                     status?: components["schemas"]["PersonEnrollmentStatus"];
+                    /** @description Filtra por coincidencia parcial del DNI (RN-03.8). */
+                    dni?: string;
                 };
                 header?: never;
                 path: {

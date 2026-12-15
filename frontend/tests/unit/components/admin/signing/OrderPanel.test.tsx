@@ -149,3 +149,15 @@ describe("OrderPanel", () => {
     expect(await screen.findByText("Anulada")).toBeInTheDocument();
   });
 });
+
+describe("Limitación de la firma digital (RN-26.31)", () => {
+  it("avisa que los certificados no llevan firma digital propia", async () => {
+    listMock.mockResolvedValue([]);
+
+    renderWithIntl(<OrderPanel enrollmentId="e1" />);
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "los certificados no llevan firma digital propia",
+    );
+  });
+});

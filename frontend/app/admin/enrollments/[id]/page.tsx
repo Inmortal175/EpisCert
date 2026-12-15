@@ -20,6 +20,7 @@ import { Pagination } from "@/components/data/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useApiQuery } from "@/lib/api/hooks";
 import {
   listPersonEnrollments,
@@ -50,6 +51,7 @@ export default function EnrollmentDetailPage() {
   const id = params.id;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [dni, setDni] = useState("");
 
   const enrollment = useApiQuery(`enrollment:${id}`, () =>
     retrieveEnrollment(id),
@@ -60,8 +62,9 @@ export default function EnrollmentDetailPage() {
     { label: t("title"), href: "/admin/enrollments" },
     { label: enrollment.data?.name ?? "Cargando..." },
   ];
-  const people = useApiQuery(`enrollment:${id}:people:${page}:${pageSize}`, () =>
-    listPersonEnrollments(id, { page, pageSize }),
+  const people = useApiQuery(
+    `enrollment:${id}:people:${page}:${pageSize}:${dni}`,
+    () => listPersonEnrollments(id, { page, pageSize, dni }),
   );
 
   if (enrollment.isLoading) {
@@ -186,7 +189,22 @@ export default function EnrollmentDetailPage() {
 
       <OrderPanel enrollmentId={id} />
 
-      <h2 className="text-lg font-semibold">{t("people")}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{t("people")}</h2>
+        <Input
+          type="search"
+          inputMode="numeric"
+          maxLength={20}
+          className="w-full sm:w-64"
+          aria-label={t("searchDni")}
+          placeholder={t("searchDni")}
+          value={dni}
+          onChange={(event) => {
+            setDni(event.target.value.trim());
+            setPage(1);
+          }}
+        />
+      </div>
       <DataTable
         columns={columns}
         rows={people.data?.results ?? []}

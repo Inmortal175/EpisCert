@@ -128,6 +128,10 @@ export function UploadPdfField({
         </p>
       ) : null}
 
+      <p role="note" className="text-xs text-muted-foreground">
+        {t("signedPdfLimitation")}
+      </p>
+
       {displayError ? (
         <p role="alert" className="text-sm text-destructive">
           {displayError}

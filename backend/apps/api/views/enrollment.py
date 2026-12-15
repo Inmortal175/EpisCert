@@ -237,6 +237,15 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         enrollment = EnrollmentService().mark_ready(pk)
         return Response(EnrollmentReadSerializer(enrollment).data)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "dni",
+                OpenApiTypes.STR,
+                description="Filtra por coincidencia parcial del DNI (RN-03.8).",
+            )
+        ]
+    )
     @action(detail=True, methods=["get"], url_path="person-enrollments")
     def person_enrollments(self, request, pk=None):
         enrollment = self.get_object()
@@ -248,6 +257,9 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
         status_param = request.query_params.get("status")
         if status_param:
             queryset = queryset.filter(status=status_param)
+        dni = request.query_params.get("dni", "").strip()
+        if dni:
+            queryset = queryset.filter(person__dni__contains=dni)
         page = self.paginate_queryset(queryset)
         serializer = PersonEnrollmentReadSerializer(page, many=True)
         return self.get_paginated_response(serializer.data)

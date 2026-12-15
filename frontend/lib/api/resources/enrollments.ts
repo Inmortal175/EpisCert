@@ -83,7 +83,12 @@ export async function updatePersonEnrollmentRowData(
 
 export async function listPersonEnrollments(
   id: string,
-  params: { page?: number; pageSize?: number; status?: PersonEnrollmentStatus } = {},
+  params: {
+    page?: number;
+    pageSize?: number;
+    status?: PersonEnrollmentStatus;
+    dni?: string;
+  } = {},
 ): Promise<PersonEnrollmentList> {
   const { data } = await apiClient.GET(
     "/enrollments/{id}/person-enrollments",
@@ -94,6 +99,7 @@ export async function listPersonEnrollments(
           page: params.page,
           page_size: params.pageSize,
           status: params.status,
+          dni: params.dni || undefined,
         },
       },
     },

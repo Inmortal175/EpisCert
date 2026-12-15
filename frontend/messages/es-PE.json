@@ -261,6 +261,7 @@
     "cancel": "Cancelar",
     "upload": {
       "label": "Archivo PDF",
+      "signedPdfLimitation": "Limitación: si el PDF está firmado digitalmente, la firma y su sello visible no aparecerán en los certificados, porque al escribir los datos dejaría de ser válida.",
       "dropHint": "Arrastre el PDF aquí o haga clic para seleccionar.",
       "choose": "Seleccionar archivo",
       "invalidType": "El archivo debe ser un PDF válido.",
@@ -420,6 +421,7 @@
       "skipped": "Omitidos"
     },
     "people": "Inscripciones",
+    "searchDni": "Buscar por DNI",
     "peopleColumns": {
       "person": "Persona",
       "sourceRow": "Fila",

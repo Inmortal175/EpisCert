@@ -89,6 +89,12 @@ export function OrderPanel({ enrollmentId }: { enrollmentId: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <p role="note" className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+          Limitación: los certificados no llevan firma digital propia, por lo que Adobe Acrobat no mostrará
+          una firma en ellos. La firma con DNIe se aplica solo a la orden de emisión; cada certificado se
+          comprueba con su código QR.
+        </p>
+
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}

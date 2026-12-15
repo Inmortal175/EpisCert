@@ -78,3 +78,13 @@ describe("UploadPdfField", () => {
     expect(onFileChange).toHaveBeenLastCalledWith(null);
   });
 });
+
+describe("Aviso de PDF firmado (RN-26.31)", () => {
+  it("avisa que la firma de la plantilla no pasa a los certificados", () => {
+    renderWithIntl(<UploadPdfField file={null} onFileChange={vi.fn()} />);
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "no aparecerán en los certificados",
+    );
+  });
+});

@@ -235,3 +235,40 @@ def test_retry_non_error_returns_409(auth_client):
 
     assert response.status_code == 409
     assert response.json()["code"] == "participant_not_error"
+
+
+def _participant(enrollment, dni, status="pending"):
+    from apps.persistence.models import Person
+
+    person = Person.objects.create(dni=dni, full_name=f"Persona {dni}")
+    return PersonEnrollment.objects.create(
+        enrollment=enrollment,
+        person=person,
+        source_row=PersonEnrollment.objects.count() + 1,
+        status=status,
+    )
+
+
+def _listed_dnis(client, enrollment, query):
+    response = client.get(f"/api/v1/enrollments/{enrollment.id}/person-enrollments{query}")
+    assert response.status_code == 200
+    return [row["dni"] for row in response.json()["results"]]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("?dni=71771466", ["71771466"]),
+        ("?dni=7177", ["71771466"]),
+        ("?dni=%2012345678%20", ["12345678"]),
+        ("?dni=99999999", []),
+        ("?dni=", ["71771466", "12345678"]),
+        ("?dni=1&status=issued", ["12345678"]),
+    ],
+)
+def test_list_participants_filters_by_dni(auth_client, query, expected):
+    enrollment = _enrollment()
+    _participant(enrollment, "71771466")
+    _participant(enrollment, "12345678", status="issued")
+
+    assert _listed_dnis(auth_client, enrollment, query) == expected
